@@ -324,7 +324,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            'O.  Access to Schemes & Services',
+            'Section N: Access to Government Schemes & Services',
             style: GoogleFonts.manrope(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -419,7 +419,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'O-01',
+                  'N-01',
                   style: GoogleFonts.manrope(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -526,7 +526,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'O-02',
+                  'N-02',
                   style: GoogleFonts.manrope(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

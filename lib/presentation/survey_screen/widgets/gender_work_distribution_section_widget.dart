@@ -196,7 +196,7 @@ class _GenderWorkDistributionSectionWidgetState
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'Section T',
+                  'Section Q',
                   style: GoogleFonts.manrope(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

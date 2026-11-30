@@ -363,7 +363,7 @@ class EmploymentSeasonalitySectionWidgetState
 
       if (mounted) setState(() => _isSaving = false);
       Fluttertoast.showToast(
-        msg: isOnline ? 'Section L saved' : 'Section L saved locally',
+        msg: isOnline ? 'Seasonality data saved' : 'Seasonality data saved locally',
         backgroundColor: AppTheme.success,
         textColor: Colors.white,
       );
@@ -371,7 +371,7 @@ class EmploymentSeasonalitySectionWidgetState
       debugPrint('EmploymentSeasonality save error: $e');
       if (mounted) setState(() => _isSaving = false);
       Fluttertoast.showToast(
-        msg: 'Failed to save Section L data',
+        msg: 'Failed to save seasonality data',
         backgroundColor: AppTheme.error,
         textColor: Colors.white,
       );
@@ -406,7 +406,7 @@ class EmploymentSeasonalitySectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'L: Seasonality — Employment Calendar',
+                'Section K: Seasonality / Employment Calendar',
                 style: GoogleFonts.manrope(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

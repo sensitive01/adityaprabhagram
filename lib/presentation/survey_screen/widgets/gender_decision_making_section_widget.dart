@@ -275,7 +275,7 @@ class _GenderDecisionMakingSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'R. Gender & Decision Making',
+            'Section Q: Gender, Women & Youth Participation (Decision Making)',
             style: GoogleFonts.manrope(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -877,7 +877,7 @@ class GenderDecisionMakingReviewWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'R. Gender & Decision Making',
+                  'Section Q: Gender, Women & Youth Participation (Decision Making)',
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

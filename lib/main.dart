@@ -10,9 +10,13 @@ import './services/supabase_service.dart';
 import './services/sync_service.dart';
 import './widgets/custom_error_widget.dart';
 import 'core/app_export.dart';
+import 'core/network/http_overrides.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Accept self-signed SSL certificates for dev/testing backend
+  setupHttpOverrides();
 
   // Initialize Supabase
   try {

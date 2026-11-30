@@ -67,6 +67,7 @@ class SurveyReviewWidget extends StatelessWidget {
   /// Rendered at the position of the section with section_code == 'C' or 'SEC-C'.
   final Widget? householdAssetsWidget;
   final Widget? agriculturalInfoWidget;
+  final Widget? seasonalityWidget;
 
   const SurveyReviewWidget({
     super.key,
@@ -89,6 +90,7 @@ class SurveyReviewWidget extends StatelessWidget {
     this.householdProfileWidget,
     this.householdAssetsWidget,
     this.agriculturalInfoWidget,
+    this.seasonalityWidget,
   });
 
   @override
@@ -240,18 +242,33 @@ class SurveyReviewWidget extends StatelessWidget {
           continue;
         }
 
-        if ((code == 'E' || code == 'SEC-E') && pestWidget != null) {
-          sectionSlivers.add(pestWidget!);
+        // Section E: render the Livestock Inventory & Management widget
+        if ((code == 'E' || code == 'SEC-E' || title.contains('Livestock')) && livestockWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: livestockWidget!,
+            ),
+          );
           continue;
         }
 
-        if ((code == 'F' || code == 'SEC-F') && livestockWidget != null) {
-          sectionSlivers.add(livestockWidget!);
+        // Section K / L: render Seasonality / Employment Calendar widget
+        if ((code == 'K' || code == 'SEC-K' || code == 'L' || code == 'SEC-L' || title.contains('Seasonality') || title.contains('Employment Calendar')) &&
+            seasonalityWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: seasonalityWidget!,
+            ),
+          );
           continue;
         }
 
-        // Section O: render the combined scheme matrix widget (includes O-01, O-02, matrix)
-        if ((code == 'O' || code == 'SEC-O') && schemeMatrixWidget != null) {
+        // Section N / O: render the combined scheme matrix widget (Govt Schemes)
+        if ((code == 'N' || code == 'SEC-N' || code == 'O' || code == 'SEC-O') && schemeMatrixWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(
             Padding(
@@ -262,8 +279,8 @@ class SurveyReviewWidget extends StatelessWidget {
           continue;
         }
 
-        // Section P: render the P2 training needs widget
-        if ((code == 'P' || code == 'SEC-P') && p2TrainingNeedsWidget != null) {
+        // Section U / P: render the training needs widget
+        if ((code == 'U' || code == 'SEC-U' || code == 'P' || code == 'SEC-P' || title.contains('Training') || title.contains('Need Assessment')) && p2TrainingNeedsWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(
             Padding(
@@ -274,46 +291,50 @@ class SurveyReviewWidget extends StatelessWidget {
           continue;
         }
 
-        // Section R: render the gender & decision making widget
-        if ((code == 'R' || code == 'SEC-R') &&
-            genderDecisionMakingWidget != null) {
+        // Section Q: render unified gender widgets (Decision Making + Work Distribution)
+        if ((code == 'Q' || code == 'SEC-Q' || title.contains('Gender')) &&
+            (genderDecisionMakingWidget != null || genderWorkDistributionWidget != null)) {
           handledTitles.add(title);
-          sectionSlivers.add(genderDecisionMakingWidget!);
+          if (genderDecisionMakingWidget != null) {
+            sectionSlivers.add(genderDecisionMakingWidget!);
+          }
+          if (genderWorkDistributionWidget != null) {
+            sectionSlivers.add(genderWorkDistributionWidget!);
+          }
           continue;
         }
 
-        // Section S: render the household expenditure widget
-        if ((code == 'S' || code == 'SEC-S') &&
+        // Section R / S: render the household expenditure widget
+        if ((code == 'R' || code == 'SEC-R' || code == 'S' || code == 'SEC-S' || title.contains('Expenditure')) &&
             householdExpenditureWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(householdExpenditureWidget!);
           continue;
         }
 
-        // Section T: render the gender work distribution widget
-        if ((code == 'T' || code == 'SEC-T') &&
-            genderWorkDistributionWidget != null) {
+        // Legacy standalone fallback for T (Gender Work Distribution)
+        if ((code == 'T' || code == 'SEC-T') && genderWorkDistributionWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(genderWorkDistributionWidget!);
           continue;
         }
 
-        // Section X: render the border-specific constraints widget
-        if (code == 'X' && borderSpecificConstraintsWidget != null) {
+        // Section V / X: render the border-specific constraints widget
+        if ((code == 'V' || code == 'SEC-V' || code == 'X' || code == 'SEC-X') && borderSpecificConstraintsWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(borderSpecificConstraintsWidget!);
           continue;
         }
 
-        // Section Y: render the household priority needs widget
-        if (code == 'Y' && householdPriorityNeedsWidget != null) {
+        // Section W / Y: render the household priority needs widget
+        if ((code == 'W' || code == 'SEC-W' || code == 'Y' || code == 'SEC-Y') && householdPriorityNeedsWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(householdPriorityNeedsWidget!);
           continue;
         }
 
-        // Section Z: render the enumerator observation widget
-        if (code == 'Z' && enumeratorObservationWidget != null) {
+        // Section X / Z: render the enumerator observation widget
+        if ((code == 'X' || code == 'SEC-X' || code == 'Z' || code == 'SEC-Z') && enumeratorObservationWidget != null) {
           handledTitles.add(title);
           sectionSlivers.add(enumeratorObservationWidget!);
           continue;

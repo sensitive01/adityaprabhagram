@@ -31,6 +31,7 @@ import './widgets/enumerator_observation_section_widget.dart';
 import './widgets/survey_nav_bar_widget.dart';
 import './widgets/survey_progress_header_widget.dart';
 import './widgets/survey_review_widget.dart';
+import '../../core/constants/survey_canonical_sections.dart';
 
 // --- DATA MODELS ---
 
@@ -532,18 +533,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   // ── B.1 virtual section helpers ────────────────────────────────────────────
 
-  /// True when B.1 virtual questions exist in the current question list.
-  bool get _hasB1Section => _questions.any((q) => q.sectionId == _kB1SectionId);
-
   // ── Existing section helpers ───────────────────────────────────────────────
-
-  List<String> get _sectionIds {
-    final ids = <String>[];
-    for (final q in _questions) {
-      if (!ids.contains(q.sectionId)) ids.add(q.sectionId);
-    }
-    return ids;
-  }
 
   /// Returns true when Section E (section_code == 'E') exists in the active
   /// sections list AND a valid survey ID is available (so records can be saved).
@@ -563,15 +553,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
     return -1;
-  }
-
-  /// The section_id of Section E, or null if not found.
-  String? get _pestSectionId {
-    for (final s in _orderedSections) {
-      final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'E' || c == 'SEC-E') return s['id'] as String?;
-    }
-    return null;
   }
 
   /// Returns the section_id of the last section whose display_order is strictly
@@ -670,33 +651,48 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section K (Household Income Distribution) helpers ─────────────────────
+  // ── Section J (Household Income Distribution) helpers ─────────────────────
 
-  /// Returns true when Section K (section_code == 'K') exists in the active sections.
+  /// Returns true when Section J / Income section exists in the active sections.
   bool get _hasKSection => _orderedSections.any((s) {
-    final c = s['code'] as String;
-    return c == 'K';
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'J' || c == 'SEC-J' || c == 'K' || c == 'SEC-K' || t.contains('income');
   });
 
-  /// The section_id of Section K, or null if not found.
+  /// The section_id of Section J / Income section, or null if not found.
   String? get _kSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'K') return s['id'] as String?;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'J' || c == 'SEC-J' || (c == 'K' && t.contains('income')) || t.contains('income distribution')) {
+        return s['id'] as String?;
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'K' || c == 'SEC-K') return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section K, or -1 if not found.
+  /// The display_order of Section J / Income section, or -1 if not found.
   int get _kSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'K') return (s['displayOrder'] as int? ?? -1);
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'J' || c == 'SEC-J' || (c == 'K' && t.contains('income')) || t.contains('income distribution')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'K' || c == 'SEC-K') return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
 
-  /// Section immediately before Section K (by display_order).
+  /// Section immediately before Section J / Income (by display_order).
   String? get _sectionBeforeK {
     final kOrder = _kSectionDisplayOrder;
     if (kOrder < 0) return null;
@@ -712,7 +708,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  /// Section immediately after Section K (by display_order).
+  /// Section immediately after Section J / Income (by display_order).
   String? get _sectionAfterK {
     final kOrder = _kSectionDisplayOrder;
     if (kOrder < 0) return null;
@@ -728,7 +724,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  /// All active numeric questions belonging to Section K, in display_order.
+  /// All active numeric questions belonging to Section J / Income, in display_order.
   List<SurveyQuestion> get _kNumericQuestions {
     final kId = _kSectionId;
     if (kId == null) return [];
@@ -737,30 +733,44 @@ class _SurveyScreenState extends State<SurveyScreen> {
         .toList();
   }
 
-  // ── Section L (Employment Seasonality) helpers ────────────────────────────
+  // ── Section K (Employment Seasonality) helpers ────────────────────────────
 
-  /// Returns true when Section L (section_code == 'L') exists and a valid
-  /// survey ID is available.
+  /// Returns true when Section K / Seasonality exists and a valid survey ID is available.
   bool get _hasLSection =>
       _currentSurveyId != null &&
       _orderedSections.any((s) {
-        final c = s['code'] as String;
-        return c == 'L' || c == 'SEC-L';
+        final c = (s['code'] as String? ?? '').toUpperCase();
+        final t = (s['title'] as String? ?? '').toLowerCase();
+        return c == 'K' || c == 'SEC-K' || c == 'L' || c == 'SEC-L' || t.contains('seasonality') || t.contains('calendar');
       });
 
-  /// The section_id of Section L, or null if not found.
+  /// The section_id of Section K / Seasonality, or null if not found.
   String? get _lSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'K' || c == 'SEC-K' || (c == 'L' && t.contains('seasonality')) || t.contains('seasonality') || t.contains('calendar')) {
+        return s['id'] as String?;
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
       if (c == 'L' || c == 'SEC-L') return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section L, or -1 if not found.
+  /// The display_order of Section K / Seasonality, or -1 if not found.
   int get _lSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'K' || c == 'SEC-K' || (c == 'L' && t.contains('seasonality')) || t.contains('seasonality') || t.contains('calendar')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
       if (c == 'L' || c == 'SEC-L') return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
@@ -998,23 +1008,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// Returns true when Section O (section_code == 'SEC-O' or 'O') exists.
   bool get _hasOSection => _orderedSections.any((s) {
-    final c = s['code'] as String;
-    return c == 'O' || c == 'SEC-O';
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'N' || c == 'SEC-N' || c == 'O' || c == 'SEC-O' || t.contains('scheme');
   });
 
-  /// The section_id of Section O, or null if not found.
+  /// The section_id of Section N / O (Government Schemes), or null if not found.
   String? get _oSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'N' || c == 'SEC-N' || (c == 'O' && t.contains('scheme')) || t.contains('schemes & services')) {
+        return s['id'] as String?;
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
       if (c == 'O' || c == 'SEC-O') return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section O, or -1 if not found.
+  /// The display_order of Section N / O (Government Schemes), or -1 if not found.
   int get _oSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'N' || c == 'SEC-N' || (c == 'O' && t.contains('scheme')) || t.contains('schemes & services')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
       if (c == 'O' || c == 'SEC-O') return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
@@ -1367,22 +1392,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return -1;
   }
 
-  /// Section immediately after Section Z (by display_order).
-  String? get _sectionAfterZ {
-    final zOrder = _zSectionDisplayOrder;
-    if (zOrder < 0) return null;
-    Map<String, dynamic>? best;
-    for (final s in _orderedSections) {
-      final order = s['displayOrder'] as int? ?? 0;
-      if (order > zOrder) {
-        if (best == null || order < (best['displayOrder'] as int? ?? 999)) {
-          best = s;
-        }
-      }
-    }
-    return best?['id'] as String?;
-  }
-
   /// Section immediately before Section Z (by display_order).
   String? get _sectionBeforeZ {
     final zOrder = _zSectionDisplayOrder;
@@ -1683,20 +1692,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   String get _currentSectionId => _questions[_currentQuestionIndex].sectionId;
   String get _currentSectionTitle {
-    if (_isASectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = (s['code'] as String? ?? '').toUpperCase();
-            return c == 'A' || c == 'SEC-A' || c.startsWith('A-');
-          }, orElse: () => {'title': 'A: Respondent Details'})['title']
-          as String);
-    }
-    if (_isBSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = (s['code'] as String? ?? '').toUpperCase();
-            return c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1';
-          }, orElse: () => {'title': 'B: Household Profile'})['title']
-          as String);
-    }
+    final order = _currentSectionNumber;
+    final canonical = SurveySectionHelper.getByOrder(order);
+
     if (_isCSectionMode) {
       const subTitles = [
         'C: Land Details (C1 – C10)',
@@ -1706,247 +1704,54 @@ class _SurveyScreenState extends State<SurveyScreen> {
       ];
       final subTitle = _cSectionPageIndex < subTitles.length
           ? subTitles[_cSectionPageIndex]
-          : 'C: Land, Water, Assets & Livestock';
-      return (_orderedSections.firstWhere((s) {
-            final c = (s['code'] as String? ?? '').toUpperCase();
-            return c == 'C' || c == 'SEC-C' || c.startsWith('C-');
-          }, orElse: () => {'title': subTitle})['title']
-          as String);
+          : (canonical?.title ?? 'C: Household Assets (Land, Water, Machinery)');
+      return subTitle;
     }
-    if (_isAssetMatrixMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'C' || c == 'SEC-C';
-          }, orElse: () => {'title': 'C: Asset Matrix'})['title']
-          as String);
+
+    if (canonical != null) {
+      return canonical.title;
     }
-    if (_isLivestockSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'C' || c == 'SEC-C';
-          }, orElse: () => {'title': 'C: Livestock / Enterprises'})['title']
-          as String);
+
+    if (_questions.isNotEmpty && _currentQuestionIndex < _questions.length) {
+      return _questions[_currentQuestionIndex].sectionTitle;
     }
-    if (_isCroppingPatternMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'D' || c == 'SEC-D';
-          }, orElse: () => {'title': 'D: Cropping Pattern'})['title']
-          as String);
-    }
-    if (_isPestSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) {
-              final c = s['code'] as String;
-              return c == 'E' || c == 'SEC-E';
-            },
-            orElse: () => {'title': 'E: Crop Pest & Disease Management'},
-          )['title']
-          as String);
-    }
-    if (_isFSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'F' || c == 'SEC-F';
-          }, orElse: () => {'title': 'F: Livestock Pest & Disease'})['title']
-          as String);
-    }
-    if (_isKSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) => (s['code'] as String) == 'K',
-            orElse: () => {'title': 'K: Household Income Distribution'},
-          )['title']
-          as String);
-    }
-    if (_isLSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) {
-              final c = s['code'] as String;
-              return c == 'L' || c == 'SEC-L';
-            },
-            orElse: () => {'title': 'L: Seasonality – Employment Calendar'},
-          )['title']
-          as String);
-    }
-    if (_isOSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'O' || c == 'SEC-O';
-          }, orElse: () => {'title': 'O: Government Schemes'})['title']
-          as String);
-    }
-    if (_isPSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'P' || c == 'SEC-P';
-          }, orElse: () => {'title': 'P: Extension Services'})['title']
-          as String);
-    }
-    if (_isRSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'R' || c == 'SEC-R';
-          }, orElse: () => {'title': 'R: Gender & Decision Making'})['title']
-          as String);
-    }
-    if (_isSSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'S' || c == 'SEC-S';
-          }, orElse: () => {'title': 'S: Major Household Expenditure'})['title']
-          as String);
-    }
-    if (_isTSectionMode) {
-      return (_orderedSections.firstWhere((s) {
-            final c = s['code'] as String;
-            return c == 'T' || c == 'SEC-T';
-          }, orElse: () => {'title': 'T: Gender Work Distribution'})['title']
-          as String);
-    }
-    if (_isXSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) => (s['code'] as String) == 'X',
-            orElse: () => {'title': 'X: Border-Specific Constraints'},
-          )['title']
-          as String);
-    }
-    if (_isYSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) => (s['code'] as String) == 'Y',
-            orElse: () => {'title': 'Y: Household Priority Needs'},
-          )['title']
-          as String);
-    }
-    if (_isZSectionMode) {
-      return (_orderedSections.firstWhere(
-            (s) => (s['code'] as String) == 'Z',
-            orElse: () => {'title': 'Z: Enumerator Observation'},
-          )['title']
-          as String);
-    }
-    return _questions[_currentQuestionIndex].sectionTitle;
+    return 'Survey';
   }
 
   int get _currentSectionNumber {
-    if (_isASectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'A' || c == 'SEC-A' || c.startsWith('A-')) return i + 1;
-      }
-      return 1;
-    }
-    if (_isBSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1') return i + 1;
-      }
-      return 2;
-    }
-    if (_isPestSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c2 = _orderedSections[i]['code'] as String;
-        if (c2 == 'E' || c2 == 'SEC-E') return i + 1;
-      }
-    }
-    if (_isFSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c2 = _orderedSections[i]['code'] as String;
-        if (c2 == 'F' || c2 == 'SEC-F') return i + 1;
-      }
-    }
-    if (_isKSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        if ((_orderedSections[i]['code'] as String) == 'K') return i + 1;
-      }
-    }
-    if (_isLSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = _orderedSections[i]['code'] as String;
-        if (c == 'L' || c == 'SEC-L') return i + 1;
-      }
-    }
-    if (_isCSectionMode || _isAssetMatrixMode || _isLivestockSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'C' || c == 'SEC-C' || c.startsWith('C-')) return i + 1;
-      }
-    }
-    if (_isDSectionMode || _isCroppingPatternMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'D' || c == 'SEC-D' || c.startsWith('D-')) return i + 1;
-      }
-    }
-    if (_isOSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'O' || c == 'SEC-O') return i + 1;
-      }
-    }
-    if (_isPSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'P' || c == 'SEC-P') return i + 1;
-      }
-    }
-    if (_isRSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'R' || c == 'SEC-R') return i + 1;
-      }
-    }
-    if (_isSSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'S' || c == 'SEC-S') return i + 1;
-      }
-    }
-    if (_isTSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'T' || c == 'SEC-T') return i + 1;
-      }
-    }
-    if (_isXSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'X' || c == 'SEC-X') return i + 1;
-      }
-    }
-    if (_isYSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'Y' || c == 'SEC-Y') return i + 1;
-      }
-    }
-    if (_isZSectionMode) {
-      for (int i = 0; i < _orderedSections.length; i++) {
-        final c = (_orderedSections[i]['code'] as String? ?? '').toUpperCase();
-        if (c == 'Z' || c == 'SEC-Z') return i + 1;
-      }
-    }
-    // B.1 virtual section: find its position relative to DB sections
-    if (_currentSectionId == _kB1SectionId) {
-      // B.1 appears after Q-BASIC-01's section — find that section's position
-      final fsq = _familySizeQuestion;
-      if (fsq != null) {
-        for (int i = 0; i < _orderedSections.length; i++) {
-          if (_orderedSections[i]['id'] == fsq.sectionId) return i + 2;
+    if (_isASectionMode) return 1;
+    if (_isBSectionMode || _currentSectionId == _kB1SectionId) return 2;
+    if (_isCSectionMode || _isAssetMatrixMode) return 3;
+    if (_isCroppingPatternMode || _isDSectionMode || _isPestSectionMode) return 4;
+    if (_isLivestockSectionMode || _isFSectionMode) return 5;
+    if (_isKSectionMode) return 10;
+    if (_isLSectionMode) return 11;
+    if (_isOSectionMode) return 14;
+    if (_isPSectionMode) return 21;
+    if (_isRSectionMode || _isTSectionMode) return 17;
+    if (_isSSectionMode) return 18;
+    if (_isXSectionMode) return 22;
+    if (_isYSectionMode) return 23;
+    if (_isZSectionMode) return 24;
+
+    if (_questions.isNotEmpty && _currentQuestionIndex < _questions.length) {
+      final currentQ = _questions[_currentQuestionIndex];
+      for (final s in _orderedSections) {
+        if (s['id'] == currentQ.sectionId) {
+          final code = (s['code'] as String? ?? '').trim();
+          final title = (s['title'] as String? ?? '').trim();
+          final resolved = SurveySectionHelper.resolveSectionOrder(
+            code.isNotEmpty ? code : title,
+          );
+          if (resolved > 0) return resolved;
         }
       }
-      return _sectionIds.indexOf(_currentSectionId) + 1;
+      return SurveySectionHelper.resolveSectionOrder(currentQ.sectionTitle);
     }
-    // Map the current question's sectionId to its position in _orderedSections
-    final secId = _currentSectionId;
-    for (int i = 0; i < _orderedSections.length; i++) {
-      if (_orderedSections[i]['id'] == secId) return i + 1;
-    }
-    return _sectionIds.indexOf(_currentSectionId) + 1;
+    return 1;
   }
 
-  int get _totalSections => _orderedSections.isNotEmpty
-      ? _orderedSections.length + (_hasB1Section ? 1 : 0)
-      : _sectionIds.length;
+  int get _totalSections => SurveySectionHelper.totalCanonicalSections;
 
   int get _answeredCount => _answers.values.where((v) {
     if (v == null) return false;
@@ -3118,84 +2923,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
         state.saveData();
       }
       _dSectionPageIndex = 0;
-      if (_hasPestSection) {
-        final pestId = _pestSectionId;
-        final pestIdx = pestId != null ? _questions.indexWhere((q) => q.sectionId == pestId) : -1;
-        setState(() {
-          _isPestSectionMode = true;
-          if (pestIdx >= 0) {
-            _currentQuestionIndex = pestIdx;
-          } else {
-            final dOrder = _dSectionDisplayOrder;
-            for (int i = 0; i < _questions.length; i++) {
-              final secOrder = (_orderedSections.firstWhere(
-                (s) => s['id'] == _questions[i].sectionId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder'] as int?) ?? -1;
-              if (secOrder > dOrder) {
-                _currentQuestionIndex = i;
-                break;
-              }
-            }
-          }
-        });
-        return;
-      }
-      if (_hasFSection) {
-        final fId = _fSectionId;
-        final fIdx = fId != null ? _questions.indexWhere((q) => q.sectionId == fId) : -1;
-        setState(() {
-          _isFSectionMode = true;
-          if (fIdx >= 0) {
-            _currentQuestionIndex = fIdx;
-          } else {
-            final dOrder = _dSectionDisplayOrder;
-            for (int i = 0; i < _questions.length; i++) {
-              final secOrder = (_orderedSections.firstWhere(
-                (s) => s['id'] == _questions[i].sectionId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder'] as int?) ?? -1;
-              if (secOrder > dOrder) {
-                _currentQuestionIndex = i;
-                break;
-              }
-            }
-          }
-        });
-        return;
-      }
-      final afterDId = _sectionAfterD;
-      if (afterDId != null) {
-        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterDId);
-        if (firstIdx >= 0) {
-          setState(() {
-            _currentQuestionIndex = firstIdx;
-          });
-          return;
-        }
-      }
-      // Strictly search forward: questions belonging to sections with display_order > dOrder
-      final dOrder = _dSectionDisplayOrder;
-      int nextVisibleAfterD = -1;
-      for (int i = 0; i < _questions.length; i++) {
-        final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
-        if (secOrder > dOrder && _isQuestionVisible(q)) {
-          nextVisibleAfterD = i;
-          break;
-        }
-      }
-      if (nextVisibleAfterD >= 0) {
-        setState(() {
-          _currentQuestionIndex = nextVisibleAfterD;
-        });
-        return;
-      }
+      // Advance to canonical Section E: Livestock Inventory & Management
       setState(() {
-        _isReviewMode = true;
+        _isLivestockSectionMode = true;
       });
       return;
     }
@@ -3210,19 +2940,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    // ── C-10 Livestock mode: save data and advance to section after C ─────
+    // ── Section E Livestock mode: save data and advance to Section F (Climate Change) ─────
     if (_isLivestockSectionMode) {
       _livestockSectionKey.currentState?.saveData();
-      final afterCId = _sectionAfterAssetMatrix;
-      if (afterCId != null) {
-        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterCId);
-        if (firstIdx >= 0) {
-          setState(() {
-            _isLivestockSectionMode = false;
-            _currentQuestionIndex = firstIdx;
-          });
-          return;
+      final fId = _fSectionId;
+      int fIdx = fId != null ? _questions.indexWhere((q) => q.sectionId == fId) : -1;
+      if (fIdx < 0) {
+        for (int i = 0; i < _questions.length; i++) {
+          final s = _orderedSections.firstWhere(
+            (sec) => sec['id'] == _questions[i].sectionId,
+            orElse: () => {'displayOrder': -1, 'code': ''},
+          );
+          final code = (s['code'] as String? ?? '').toUpperCase();
+          final order = s['displayOrder'] as int? ?? -1;
+          if (code == 'F' || code == 'SEC-F' || order == 6) {
+            fIdx = i;
+            break;
+          }
         }
+      }
+      if (fIdx >= 0) {
+        setState(() {
+          _isLivestockSectionMode = false;
+          _currentQuestionIndex = fIdx;
+        });
+        return;
       }
       setState(() {
         _isLivestockSectionMode = false;
@@ -4203,10 +3945,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
 
     // ── In C-10 Livestock mode: go back to Asset Matrix ───────────────────
+    // ── In Section E mode: go back to Section D ───────────────────
     if (_isLivestockSectionMode) {
+      final dId = _dSectionId;
+      final dIdx = dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
       setState(() {
         _isLivestockSectionMode = false;
-        _isAssetMatrixMode = true;
+        _dSectionPageIndex = 1;
+        if (dIdx >= 0) _currentQuestionIndex = dIdx;
       });
       return;
     }
@@ -4981,6 +4727,21 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
 
+    // ── At first question of Section F: go back into Section E (Livestock) mode ─────────
+    final fSecId = _fSectionId;
+    if (fSecId != null) {
+      final currentSecId = _questions[_currentQuestionIndex].sectionId;
+      if (currentSecId == fSecId) {
+        final firstVisibleInF = _questions.indexWhere(
+          (q) => q.sectionId == fSecId && _isQuestionVisible(q),
+        );
+        if (firstVisibleInF == _currentQuestionIndex) {
+          setState(() => _isLivestockSectionMode = true);
+          return;
+        }
+      }
+    }
+
     // ── At first question of section after D: go back into Section D mode ─────────
     if (_hasDSection) {
       final afterDId = _sectionAfterD;
@@ -5639,6 +5400,71 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return parentStr == requiredValue.trim().toLowerCase();
   }
 
+  /// Resolves the set of enterprise codes practiced based on Sections D, E, and I.
+  Set<String> _resolvePracticingEnterprises() {
+    final Set<String> practicing = {};
+
+    // 1. Check Section D (Agriculture & Cropping)
+    final dPractices = _answers['D2_farming_practices'] ?? _answers['farming_practices'];
+    final dominant = (_answers['D3_dominant_farming_system'] ?? _answers['dominant_farming_system'])?.toString().toLowerCase() ?? '';
+    final cropsList = _answers['D11_crops_repeatable'] ?? _answers[kSectionDCropsKey];
+
+    if (cropsList is List && cropsList.isNotEmpty) {
+      practicing.add('crop_production');
+      for (final crop in cropsList) {
+        if (crop is Map) {
+          final cName = (crop['crop_name'] ?? crop['cropName'] ?? '').toString().toLowerCase();
+          final cCategory = (crop['category'] ?? '').toString().toLowerCase();
+          if (cCategory.contains('horticulture') ||
+              cCategory.contains('fruit') ||
+              cCategory.contains('vegetable') ||
+              cCategory.contains('spice') ||
+              cName.contains('cardamom') ||
+              cName.contains('ginger') ||
+              cName.contains('orange') ||
+              cName.contains('chilli')) {
+            practicing.add('horticulture');
+          }
+        }
+      }
+    } else {
+      if (dominant.contains('crop') || dominant.isNotEmpty) {
+        practicing.add('crop_production');
+      }
+    }
+
+    if (dominant.contains('horticulture') ||
+        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('horticulture')))) {
+      practicing.add('horticulture');
+    }
+
+    if (dominant.contains('livestock') ||
+        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('livestock')))) {
+      practicing.add('livestock');
+    }
+
+    if (dominant.contains('fish') ||
+        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('fish')))) {
+      practicing.add('fishery');
+    }
+
+    // 2. Check Section E (Livestock)
+    if (_livestockSectionKey.currentState != null) {
+      practicing.addAll(_livestockSectionKey.currentState!.practicedLivestockEnterprises);
+    }
+
+    // 3. Check Section I (Processing & Value Addition Interest)
+    final iAnswer = _answers['I-01'] ?? _answers['Q-I-01'];
+    if (iAnswer != null) {
+      final iStr = iAnswer.toString().toLowerCase();
+      if (iStr == 'yes' || iStr.contains('yes')) {
+        practicing.add('food_processing');
+      }
+    }
+
+    return practicing;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isTablet = MediaQuery.of(context).size.width >= 600;
@@ -5909,10 +5735,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
                             )
                           : null,
                       livestockWidget: _currentSurveyId != null
-                          ? LivestockPestDiseaseSectionWidget(
+                          ? LivestockSectionWidget(
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
-                              isReadOnly: _isReadOnly,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      seasonalityWidget: _currentSurveyId != null
+                          ? EmploymentSeasonalitySectionWidget(
+                              householdId: widget.householdId,
+                              surveyId: _currentSurveyId!,
+                              isReadOnly: true,
                             )
                           : null,
                       schemeMatrixWidget: _hasOSection
@@ -5967,6 +5800,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       p2TrainingNeedsWidget: _hasPSection
                           ? P2TrainingNeedsSectionWidget(
                               answer: _answers[_kP2TrainingNeedsKey],
+                              practicingEnterprises: _resolvePracticingEnterprises(),
                               onAnswer: (_) {},
                               isReadOnly: true,
                             )
@@ -6142,6 +5976,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       ),
                       child: P2TrainingNeedsSectionWidget(
                         answer: _answers[_kP2TrainingNeedsKey],
+                        practicingEnterprises: _resolvePracticingEnterprises(),
                         onAnswer: _isReadOnly
                             ? (_) {}
                             : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
@@ -6399,9 +6234,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         vertical: 16,
                       ),
                       child:
-                          _questions[_currentQuestionIndex].id ==
-                              _kI07QuestionId
-                          ? _buildI07Card(isTablet)
+                          (_questions[_currentQuestionIndex].id ==
+                                      _kI07QuestionId ||
+                                  _questions[_currentQuestionIndex]
+                                          .questionCode ==
+                                      'I-07' ||
+                                  _questions[_currentQuestionIndex]
+                                          .questionCode ==
+                                      'H-07' ||
+                                  (_questions[_currentQuestionIndex]
+                                          .questionCode
+                                          ?.contains('ITK') ??
+                                      false))
+                              ? _buildI07Card(isTablet)
                           : QuestionCardWidget(
                               question: _questions[_currentQuestionIndex],
                               answer:
@@ -6833,7 +6678,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Household Income Distribution',
+                'Section J: Household Income Distribution',
                 style: GoogleFonts.manrope(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

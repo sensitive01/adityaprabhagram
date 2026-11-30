@@ -337,7 +337,7 @@ class _HouseholdExpenditureSectionWidgetState
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'Section S',
+              'Section R',
               style: GoogleFonts.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -983,7 +983,7 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            'Section S not answered.',
+            'Section R not answered.',
             style: GoogleFonts.inter(
               fontSize: 13,
               color: theme.colorScheme.onSurface.withAlpha(128),
@@ -1062,7 +1062,7 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'S. Major Household Expenditure (Annual Estimate)',
+              'Section R: Major Household Expenditure (Annual Estimate)',
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -1072,9 +1072,9 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // S-01 table
+          // R-01 table
           Text(
-            'S-01. Expenditure Category (Annual Estimate)',
+            'R-01. Expenditure Category (Annual Estimate)',
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w600,

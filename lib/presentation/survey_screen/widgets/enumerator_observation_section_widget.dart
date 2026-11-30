@@ -128,7 +128,7 @@ class _EnumeratorObservationSectionWidgetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Section Z',
+                      'Section X',
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -136,7 +136,7 @@ class _EnumeratorObservationSectionWidgetState
                       ),
                     ),
                     Text(
-                      'Enumerator Observation',
+                      'Enumerator Observation & Survey Closure',
                       style: GoogleFonts.manrope(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

@@ -57,6 +57,10 @@ class RespondentDetailsSectionWidgetState
     'Others',
   ];
   late TextEditingController _otherRelationshipController;
+  late TextEditingController _headNameController;
+  late TextEditingController _headAgeController;
+  String? _headSex;
+  late TextEditingController _headPhoneController;
 
   // A5: Location Hierarchy
   String? _selectedState;
@@ -117,6 +121,16 @@ class RespondentDetailsSectionWidgetState
     _relationshipToHead = ans['A4_relationship_to_head'] as String? ?? 'Head';
     _otherRelationshipController = TextEditingController(
       text: ans['A4_relationship_other'] as String? ?? '',
+    );
+    _headNameController = TextEditingController(
+      text: (ans['A4_head_name'] as String? ?? '').toUpperCase(),
+    );
+    _headAgeController = TextEditingController(
+      text: ans['A4_head_age']?.toString() ?? '',
+    );
+    _headSex = ans['A4_head_sex'] as String? ?? 'Male';
+    _headPhoneController = TextEditingController(
+      text: ans['A4_head_phone'] as String? ?? '',
     );
 
     // Location
@@ -236,6 +250,9 @@ class RespondentDetailsSectionWidgetState
   void dispose() {
     _nameController.dispose();
     _otherRelationshipController.dispose();
+    _headNameController.dispose();
+    _headAgeController.dispose();
+    _headPhoneController.dispose();
     _otherVillageController.dispose();
     _gramPanchayatController.dispose();
     _psPoController.dispose();
@@ -258,6 +275,16 @@ class RespondentDetailsSectionWidgetState
       'A4_relationship_to_head': _relationshipToHead,
       'A4_relationship_other': _relationshipToHead == 'Others'
           ? _otherRelationshipController.text.trim()
+          : null,
+      'A4_head_name': _relationshipToHead != 'Head'
+          ? _headNameController.text.trim().toUpperCase()
+          : null,
+      'A4_head_age': _relationshipToHead != 'Head'
+          ? int.tryParse(_headAgeController.text.trim())
+          : null,
+      'A4_head_sex': _relationshipToHead != 'Head' ? _headSex : null,
+      'A4_head_phone': _relationshipToHead != 'Head'
+          ? _headPhoneController.text.trim()
           : null,
       'A5_state': _selectedState,
       'A5_district': _selectedDistrict,
@@ -583,6 +610,133 @@ class RespondentDetailsSectionWidgetState
               readOnly: widget.isReadOnly,
               decoration: _inputDecoration(theme, 'Specify relationship'),
               onChanged: (_) => _notifyParent(),
+            ),
+          ],
+          if (_relationshipToHead != null && _relationshipToHead != 'Head') ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withAlpha(50),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.primary.withAlpha(40)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.person_outline, size: 18, color: AppTheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Head of Household Details',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Head of Household Full Name *',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextFormField(
+                    controller: _headNameController,
+                    readOnly: widget.isReadOnly,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: _inputDecoration(theme, 'Enter head of household name'),
+                    onChanged: (_) => _notifyParent(),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Age (Years)',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            TextFormField(
+                              controller: _headAgeController,
+                              readOnly: widget.isReadOnly,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: _inputDecoration(theme, 'Age'),
+                              onChanged: (_) => _notifyParent(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Gender',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: _headSex,
+                              decoration: _inputDecoration(theme, 'Gender'),
+                              items: ['Male', 'Female', 'Other']
+                                  .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                                  .toList(),
+                              onChanged: widget.isReadOnly
+                                  ? null
+                                  : (val) {
+                                      setState(() => _headSex = val);
+                                      _notifyParent();
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Head Contact Number (10 digits)',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextFormField(
+                    controller: _headPhoneController,
+                    readOnly: widget.isReadOnly,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 10,
+                    inputFormatters: [_IndianMobileInputFormatter()],
+                    decoration: _inputDecoration(theme, '10-digit mobile number')
+                        .copyWith(counterText: ''),
+                    onChanged: (_) => _notifyParent(),
+                  ),
+                ],
+              ),
             ),
           ],
         ],

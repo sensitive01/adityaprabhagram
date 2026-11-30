@@ -422,6 +422,31 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
         .toList();
   }
 
+  /// Returns the set of enterprise codes practiced based on livestock possessed.
+  Set<String> get practicedLivestockEnterprises {
+    final Set<String> practiced = {};
+    for (final r in _rows) {
+      final hasCount = r.count != null && r.count! > 0;
+      final hasData =
+          hasCount || r.breed.trim().isNotEmpty || r.selectedPurposes.isNotEmpty;
+      if (hasData) {
+        final t = r.animalType.toLowerCase();
+        if (t == 'pig') {
+          practiced.add('piggery');
+        } else if (t == 'poultry' || t == 'duck') {
+          practiced.add('poultry');
+        } else if (t == 'fishery' || r.isFishery) {
+          practiced.add('fishery');
+        } else if (t == 'bee keeping' || r.isBeeKeeping) {
+          practiced.add('beekeeping');
+        } else {
+          practiced.add('livestock');
+        }
+      }
+    }
+    return practiced;
+  }
+
   Future<void> _loadFromDb() async {
     if (!mounted) return;
     setState(() {
@@ -713,7 +738,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 children: [
                   Expanded(
                     child: Text(
-                      'C-10. Livestock / Enterprises Owned',
+                      'Section E: Livestock Inventory & Management',
                       style: GoogleFonts.manrope(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

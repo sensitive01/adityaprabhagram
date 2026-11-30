@@ -128,7 +128,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Section Y',
+                      'Section W',
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

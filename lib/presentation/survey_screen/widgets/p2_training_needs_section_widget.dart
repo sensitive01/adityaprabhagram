@@ -191,11 +191,16 @@ class P2TrainingNeedsSectionWidget extends StatefulWidget {
 
   final bool isReadOnly;
 
+  /// Optional set of enterprise codes automatically identified as practiced
+  /// from Section D (cropping/enterprises), Section E (livestock), and Section I (processing).
+  final Set<String>? practicingEnterprises;
+
   const P2TrainingNeedsSectionWidget({
     super.key,
     required this.answer,
     required this.onAnswer,
     this.isReadOnly = false,
+    this.practicingEnterprises,
   });
 
   @override
@@ -221,20 +226,26 @@ class _P2TrainingNeedsSectionWidgetState
   @override
   void didUpdateWidget(P2TrainingNeedsSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.answer != widget.answer) {
+    if (oldWidget.answer != widget.answer ||
+        oldWidget.practicingEnterprises != widget.practicingEnterprises) {
       final newItems = _buildInitialItems();
-      for (int i = 0; i < _items.length; i++) {
+      for (int i = 0; i < _items.length && i < newItems.length; i++) {
         final newItem = newItems[i];
-        _items[i].currentlyPracticing = newItem.currentlyPracticing;
-        _items[i].trainingReceived = newItem.trainingReceived;
-        _items[i].skillLevel = newItem.skillLevel;
-        _items[i].needTraining = newItem.needTraining;
-        _items[i].priorityLevel = newItem.priorityLevel;
-        _items[i].preferredTrainingAreas = newItem.preferredTrainingAreas;
-        _items[i].otherSpecify = newItem.otherSpecify;
-        _items[i].otherTrainingAreaText = newItem.otherTrainingAreaText;
-        if (_items[i].enterpriseCode == 'other') {
-          _items[i].enterpriseName = newItem.enterpriseName;
+        if (oldWidget.answer != widget.answer) {
+          _items[i].currentlyPracticing = newItem.currentlyPracticing;
+          _items[i].trainingReceived = newItem.trainingReceived;
+          _items[i].skillLevel = newItem.skillLevel;
+          _items[i].needTraining = newItem.needTraining;
+          _items[i].priorityLevel = newItem.priorityLevel;
+          _items[i].preferredTrainingAreas = newItem.preferredTrainingAreas;
+          _items[i].otherSpecify = newItem.otherSpecify;
+          _items[i].otherTrainingAreaText = newItem.otherTrainingAreaText;
+          if (_items[i].enterpriseCode == 'other') {
+            _items[i].enterpriseName = newItem.enterpriseName;
+          }
+        } else if (_items[i].currentlyPracticing.isEmpty &&
+            newItem.currentlyPracticing.isNotEmpty) {
+          _items[i].currentlyPracticing = newItem.currentlyPracticing;
         }
         _syncControllers(_items[i]);
       }
@@ -270,14 +281,22 @@ class _P2TrainingNeedsSectionWidgetState
     return _kFixedEnterprises.map((def) {
       final code = def['code'] as String;
       final defaultName = def['name'] as String;
+      final isAutoPracticed =
+          widget.practicingEnterprises?.contains(code) ?? false;
+
       if (savedByCode.containsKey(code)) {
-        return savedByCode[code]!;
+        final existing = savedByCode[code]!;
+        if (existing.currentlyPracticing.isEmpty && isAutoPracticed) {
+          existing.currentlyPracticing = 'yes';
+        }
+        return existing;
       }
       // New item — generate a stable UUID now
       return _EnterpriseItem(
         id: const Uuid().v4(),
         enterpriseCode: code,
         enterpriseName: defaultName,
+        currentlyPracticing: isAutoPracticed ? 'yes' : '',
       );
     }).toList();
   }
@@ -337,7 +356,7 @@ class _P2TrainingNeedsSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'P2. Enterprise-wise Training Needs Assessment',
+                'Section U: Skill-Based Need Assessment & Training',
                 style: GoogleFonts.manrope(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -445,13 +464,50 @@ class _P2TrainingNeedsSectionWidgetState
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      displayName,
-                      style: GoogleFonts.manrope(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1A2B4A),
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            displayName,
+                            style: GoogleFonts.manrope(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF1A2B4A),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (widget.practicingEnterprises?.contains(item.enterpriseCode) == true) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFA5D6A7)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 11,
+                                  color: Color(0xFF2E7D32),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Practiced',
+                                  style: GoogleFonts.manrope(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF2E7D32),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Icon(
