@@ -551,10 +551,6 @@ class AgriculturalInformationSectionWidgetState
           'category': crop['category']?.toString() ?? 'Agriculture crop',
           'crop_rank': rank,
           'crop_data_json': jsonEncode(crop),
-          'crop_name': crop['crop_name']?.toString(),
-          'area_acres': crop['area_acres'],
-          'yield_kg': crop['production_yield'],
-          'variety': crop['variety']?.toString(),
           'created_at': DateTime.now().toIso8601String(),
           'updated_at': DateTime.now().toIso8601String(),
         };

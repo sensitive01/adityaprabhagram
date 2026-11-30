@@ -232,7 +232,7 @@ class SyncService {
       case 'livestock':
         await client
             .from('livestock')
-            .upsert(payload, onConflict: 'survey_id,animal_type');
+            .upsert(payload, onConflict: 'id');
         break;
       case 'cropping_pattern':
         await client

@@ -855,6 +855,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// True when any standalone/specialized section mode is active.
   /// Prevents questionnaire question-based section getters (A, B, C, D) from falsely intercepting.
   bool get _isAnySpecializedModeActive =>
+      _isLivestockSectionMode ||
       _isPestSectionMode ||
       _isFSectionMode ||
       _isKSectionMode ||
@@ -997,7 +998,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// True when the questionnaire is showing Section D (Agricultural Information)
   /// as a unified 2-page experience (Practices/Seeds & Cropping Pattern/Repeatable Crops).
   bool get _isDSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) return false;
     if (_questions.isEmpty) return false;
     final dId = _dSectionId;
     if (dId == null) return false;
@@ -1285,6 +1286,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return c == 'X' || c == 'SEC-X' || c.startsWith('X-');
   });
 
+  /// The section_id of Section X, or null if not found.
+  String? get _xSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'X' || c == 'SEC-X' || c.startsWith('X-')) return s['id'] as String?;
+    }
+    return null;
+  }
+
   /// The display_order of Section X, or -1 if not found.
   int get _xSectionDisplayOrder {
     for (final s in _orderedSections) {
@@ -1334,6 +1344,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-');
   });
 
+  /// The section_id of Section Y, or null if not found.
+  String? get _ySectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-')) return s['id'] as String?;
+    }
+    return null;
+  }
+
   /// The display_order of Section Y, or -1 if not found.
   int get _ySectionDisplayOrder {
     for (final s in _orderedSections) {
@@ -1382,6 +1401,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final c = (s['code'] as String? ?? '').toUpperCase();
     return c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-');
   });
+
+  /// The section_id of Section Z, or null if not found.
+  String? get _zSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-')) return s['id'] as String?;
+    }
+    return null;
+  }
 
   /// The display_order of Section Z, or -1 if not found.
   int get _zSectionDisplayOrder {
@@ -1613,6 +1641,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return null;
   }
 
+  /// The section_id of Section E (Livestock), or null if not found.
+  String? get _eSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'E' || c == 'SEC-E' || c.startsWith('E-') || c == 'C10' || c == 'SEC-C10') {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
   /// The display_order of Section D, or -1 if not found.
   int get _dSectionDisplayOrder {
     for (final s in _orderedSections) {
@@ -1753,16 +1792,161 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   int get _totalSections => SurveySectionHelper.totalCanonicalSections;
 
-  int get _answeredCount => _answers.values.where((v) {
+  bool _isAnswerFilled(dynamic v) {
     if (v == null) return false;
-    if (v is String) return v.isNotEmpty;
-    if (v is List) return (v).isNotEmpty;
-    // Q-G-03 / Q-G-09 Map format
-    if (v is Map && v.containsKey('selections')) {
-      return ((v['selections'] as List?) ?? []).isNotEmpty;
+    if (v is String) return v.trim().isNotEmpty;
+    if (v is List) return v.isNotEmpty;
+    if (v is Map) {
+      if (v.containsKey('selections')) {
+        final sel = v['selections'];
+        return sel is List && sel.isNotEmpty;
+      }
+      return v.isNotEmpty;
     }
+    if (v is bool || v is num) return true;
     return true;
-  }).length;
+  }
+
+  int get _answeredCount {
+    if (_questions.isEmpty) return 0;
+    int count = 0;
+    final Set<String> countedCollapsedSections = {};
+
+    // 1. Iterate through questions in _questions
+    for (final q in _questions) {
+      // Handle Section K collapse: all K questions collapse to 1 logical screen
+      if (_hasKSection && q.sectionId == _kSectionId) {
+        if (!countedCollapsedSections.contains('K')) {
+          countedCollapsedSections.add('K');
+          final hasAnyK = _questions
+              .where((item) => item.sectionId == _kSectionId)
+              .any((item) => _isAnswerFilled(_answers[item.id]));
+          if (hasAnyK) count++;
+        }
+        continue;
+      }
+
+      // Handle Section L collapse: all L questions collapse to 1 logical screen
+      if (_hasLSection && q.sectionId == _lSectionId) {
+        if (!countedCollapsedSections.contains('L')) {
+          countedCollapsedSections.add('L');
+          final hasAnyL = _questions
+              .where((item) => item.sectionId == _lSectionId)
+              .any((item) => _isAnswerFilled(_answers[item.id]));
+          if (hasAnyL) count++;
+        }
+        continue;
+      }
+
+      // Handle Section A consolidated unit
+      if (_hasASection && q.sectionId == _aSectionId) {
+        if (!countedCollapsedSections.contains('A')) {
+          countedCollapsedSections.add('A');
+          final aAnswered = _isAnswerFilled(_answers['A-01']) ||
+              _isAnswerFilled(_answers['respondent_name']) ||
+              _isAnswerFilled(_answers[q.id]);
+          if (aAnswered) count++;
+        }
+        continue;
+      }
+
+      // Handle Section B consolidated unit
+      if (_hasBSection &&
+          (q.sectionId == _bSectionId || q.sectionId == _kB1SectionId)) {
+        if (!countedCollapsedSections.contains('B')) {
+          countedCollapsedSections.add('B');
+          final bAnswered = _isAnswerFilled(_answers['b1_members']) ||
+              _isAnswerFilled(_answers['b1_family_size']) ||
+              (_familySizeQuestion != null &&
+                  _isAnswerFilled(_answers[_familySizeQuestion!.id])) ||
+              _isAnswerFilled(_answers[q.id]);
+          if (bAnswered) count++;
+        }
+        continue;
+      }
+
+      // Handle Section C consolidated unit
+      if (_hasCSection && q.sectionId == _cSectionId) {
+        if (!countedCollapsedSections.contains('C')) {
+          countedCollapsedSections.add('C');
+          final cAnswered = _answers.keys.any((k) =>
+                  (k.startsWith('c_') || k.startsWith('C_')) &&
+                  _isAnswerFilled(_answers[k])) ||
+              _isAnswerFilled(_answers[q.id]);
+          if (cAnswered) count++;
+        }
+        continue;
+      }
+
+      // Handle Section D consolidated unit
+      if (_hasDSection && q.sectionId == _dSectionId) {
+        if (!countedCollapsedSections.contains('D')) {
+          countedCollapsedSections.add('D');
+          final dAnswered = _answers.keys.any((k) =>
+                  (k.startsWith('d_') || k.startsWith('D_')) &&
+                  _isAnswerFilled(_answers[k])) ||
+              _isAnswerFilled(_answers[q.id]);
+          if (dAnswered) count++;
+        }
+        continue;
+      }
+
+      // Handle Section E consolidated unit
+      if (_eSectionId != null && q.sectionId == _eSectionId) {
+        if (!countedCollapsedSections.contains('E')) {
+          countedCollapsedSections.add('E');
+          final eAnswered = _answers.keys.any((k) =>
+                  (k.startsWith('e_') ||
+                      k.startsWith('E_') ||
+                      k.contains('livestock')) &&
+                  _isAnswerFilled(_answers[k])) ||
+              _isAnswerFilled(_answers[q.id]);
+          if (eAnswered) count++;
+        }
+        continue;
+      }
+
+      // Normal individual question
+      if (_isAnswerFilled(_answers[q.id])) {
+        count++;
+      }
+    }
+
+    // 2. Check registered specialized screens (e.g. Section O Scheme Matrix, Section P Training Needs)
+    for (final entry in _specializedScreenRegistry) {
+      final triggerExists =
+          _questions.any((q) => q.id == entry.triggerQuestionId);
+      if (triggerExists) {
+        if (entry.triggerQuestionId == _kO02QuestionId) {
+          if (_isAnswerFilled(_answers[_kOSchemeMatrixKey])) count++;
+        } else if (entry.triggerQuestionId == _kLastPQuestionId) {
+          if (_isAnswerFilled(_answers[_kP2TrainingNeedsKey])) count++;
+        }
+      }
+    }
+
+    // 3. Check standalone specialized sections without questions in _questions
+    if (_hasRSection && !_questions.any((q) => q.sectionId == _rSectionId)) {
+      if (_isAnswerFilled(_answers[_kRGenderDecisionMakingKey])) count++;
+    }
+    if (_hasSSSection && !_questions.any((q) => q.sectionId == _sSectionId)) {
+      if (_isAnswerFilled(_answers[_kSHouseholdExpenditureKey])) count++;
+    }
+    if (_hasTSection && !_questions.any((q) => q.sectionId == _tSectionId)) {
+      if (_isAnswerFilled(_answers[_kTGenderWorkDistributionKey])) count++;
+    }
+    if (_hasXSection && !_questions.any((q) => q.sectionId == _xSectionId)) {
+      if (_isAnswerFilled(_answers[_kXBorderSpecificConstraintsKey])) count++;
+    }
+    if (_hasYSection && !_questions.any((q) => q.sectionId == _ySectionId)) {
+      if (_isAnswerFilled(_answers[_kYHouseholdPriorityNeedsKey])) count++;
+    }
+    if (_hasZSection && !_questions.any((q) => q.sectionId == _zSectionId)) {
+      if (_isAnswerFilled(_answers[_kZEnumeratorObservationKey])) count++;
+    }
+
+    return count;
+  }
 
   bool get _canGoNext {
     if (_isASectionMode) {
@@ -2623,6 +2807,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _isLoadingAnswers = false;
           if (_isReadOnly) {
             _isReviewMode = true;
+          } else if (widget.surveyMode == 'edit') {
+            _jumpToFirstUnanswered();
           }
         });
       }
@@ -2668,8 +2854,125 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (mounted) {
         setState(() {
           _isLoadingAnswers = false;
-          if (_isReadOnly) _isReviewMode = true;
+          if (_isReadOnly) {
+            _isReviewMode = true;
+          } else if (widget.surveyMode == 'edit') {
+            _jumpToFirstUnanswered();
+          }
         });
+      }
+    }
+  }
+
+  /// When resuming a draft in edit mode, jumps directly to the first unanswered question
+  /// instead of resetting the user to Section A (page 1).
+  void _jumpToFirstUnanswered() {
+    if (widget.surveyMode != 'edit') return;
+    if (_questions.isEmpty) return;
+
+    // Check Section A (Respondent Details)
+    final aCompleted = _hasASection &&
+        (_isAnswerFilled(_answers['A-01']) ||
+            _isAnswerFilled(_answers['respondent_name']));
+    if (!aCompleted) return; // Stays on index 0 (Section A)
+
+    // Check Section B (Household Profile)
+    final bCompleted = _hasBSection &&
+        (_isAnswerFilled(_answers['b1_members']) ||
+            _isAnswerFilled(_answers['b1_family_size']) ||
+            (_familySizeQuestion != null &&
+                _isAnswerFilled(_answers[_familySizeQuestion!.id])));
+    if (!bCompleted) {
+      final bId = _bSectionId;
+      final bIdx =
+          bId != null ? _questions.indexWhere((q) => q.sectionId == bId) : -1;
+      if (bIdx >= 0) _goToQuestion(bIdx);
+      return;
+    }
+
+    // Check Section C (Land Holding)
+    final cCompleted = _hasCSection &&
+        _answers.keys.any((k) =>
+            (k.startsWith('c_') || k.startsWith('C_')) &&
+            _isAnswerFilled(_answers[k]));
+    if (!cCompleted) {
+      final cId = _cSectionId;
+      final cIdx =
+          cId != null ? _questions.indexWhere((q) => q.sectionId == cId) : -1;
+      if (cIdx >= 0) _goToQuestion(cIdx);
+      return;
+    }
+
+    // Check Section D (Cropping Pattern & Agriculture)
+    final dCompleted = _hasDSection &&
+        _answers.keys.any((k) =>
+            (k.startsWith('d_') || k.startsWith('D_')) &&
+            _isAnswerFilled(_answers[k]));
+    if (!dCompleted) {
+      final dId = _dSectionId;
+      final dIdx =
+          dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
+      if (dIdx >= 0) _goToQuestion(dIdx);
+      return;
+    }
+
+    // Check Section E (Livestock)
+    final eCompleted = _eSectionId != null &&
+        _answers.keys.any((k) =>
+            (k.startsWith('e_') ||
+                k.startsWith('E_') ||
+                k.contains('livestock')) &&
+            _isAnswerFilled(_answers[k]));
+    if (!eCompleted) {
+      final eId = _eSectionId;
+      final eIdx =
+          eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
+      setState(() {
+        _isLivestockSectionMode = true;
+        _isReviewMode = false;
+        if (eIdx >= 0) _currentQuestionIndex = eIdx;
+      });
+      return;
+    }
+
+    // Check individual questionnaire questions from Section F onwards
+    for (int i = 0; i < _questions.length; i++) {
+      final q = _questions[i];
+      if (!_isQuestionVisible(q)) continue;
+      if (q.sectionId == _aSectionId ||
+          q.sectionId == _bSectionId ||
+          q.sectionId == _kB1SectionId ||
+          q.sectionId == _cSectionId ||
+          q.sectionId == _dSectionId ||
+          q.sectionId == _eSectionId) {
+        continue;
+      }
+
+      if (_hasKSection && q.sectionId == _kSectionId) {
+        final anyK = _questions
+            .where((item) => item.sectionId == _kSectionId)
+            .any((item) => _isAnswerFilled(_answers[item.id]));
+        if (!anyK) {
+          _goToQuestion(i);
+          return;
+        }
+        continue;
+      }
+
+      if (_hasLSection && q.sectionId == _lSectionId) {
+        final anyL = _questions
+            .where((item) => item.sectionId == _lSectionId)
+            .any((item) => _isAnswerFilled(_answers[item.id]));
+        if (!anyL) {
+          _goToQuestion(i);
+          return;
+        }
+        continue;
+      }
+
+      if (!_isAnswerFilled(_answers[q.id])) {
+        _goToQuestion(i);
+        return;
       }
     }
   }
@@ -2923,9 +3226,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
         state.saveData();
       }
       _dSectionPageIndex = 0;
+      final eId = _eSectionId;
+      final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
       // Advance to canonical Section E: Livestock Inventory & Management
       setState(() {
         _isLivestockSectionMode = true;
+        if (eIdx >= 0) _currentQuestionIndex = eIdx;
       });
       return;
     }
@@ -5648,25 +5954,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 answeredCount: _answeredCount.clamp(0, _logicalTotalQuestions),
                 totalQuestions: _logicalTotalQuestions,
                 progressPercent: _logicalTotalQuestions > 0
-                    ? (_answeredCount / _logicalTotalQuestions).clamp(0.0, 1.0)
+                    ? (_logicalDisplayIndex / _logicalTotalQuestions).clamp(0.0, 1.0)
                     : 0.0,
-                currentQuestionIndex:
-                    (_isKSectionMode ||
-                        _isLSectionMode ||
-                        _isOSectionMode ||
-                        _isPSectionMode ||
-                        _isRSectionMode ||
-                        _isSSectionMode ||
-                        _isTSectionMode ||
-                        _isXSectionMode ||
-                        _isYSectionMode ||
-                        _isZSectionMode ||
-                        _isDSectionMode ||
-                        _isCSectionMode ||
-                        _isAssetMatrixMode ||
-                        _isLivestockSectionMode)
-                    ? _logicalDisplayIndex - 1
-                    : _currentQuestionIndex,
+                currentQuestionIndex: _logicalDisplayIndex - 1,
                 totalInSection:
                     (_isASectionMode ||
                         _isBSectionMode ||

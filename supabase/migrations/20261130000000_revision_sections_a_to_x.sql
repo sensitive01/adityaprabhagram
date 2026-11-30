@@ -354,6 +354,36 @@ BEGIN
     -- STEP 2: Remap Questions to Canonical Sections Safely (with LIMIT 1)
     -- -------------------------------------------------------------
 
+    -- A: Respondent Details (link questions previously in old SEC-A / A)
+    UPDATE public.survey_questions
+    SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-A' AND is_active = true ORDER BY id ASC LIMIT 1)
+    WHERE section_id IN (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND (section_code = 'A' OR display_order = 1001))
+       OR (question_code LIKE 'A-%' OR question_code LIKE 'Q-A-%' OR question_code LIKE 'Q-BASIC-%');
+
+    -- B1: Household Profile & Members (link questions previously in old SEC-B / B / B2 / B3)
+    UPDATE public.survey_questions
+    SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-B1' AND is_active = true ORDER BY id ASC LIMIT 1)
+    WHERE section_id IN (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND (section_code IN ('B', 'SEC-B', 'SEC-B2', 'SEC-B3') OR display_order = 1002))
+       OR (question_code LIKE 'B-%' OR question_code LIKE 'Q-B-%' OR question_code LIKE 'Q-B2-%' OR question_code LIKE 'Q-B3-%');
+
+    -- C: Household Assets (link questions previously in old SEC-C / C)
+    UPDATE public.survey_questions
+    SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-C' AND is_active = true ORDER BY id ASC LIMIT 1)
+    WHERE section_id IN (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND (section_code = 'C' OR display_order = 1003))
+       OR ((question_code LIKE 'C-%' OR question_code LIKE 'Q-C-%') AND question_code NOT LIKE '%LIVESTOCK%' AND question_code NOT LIKE '%C10%');
+
+    -- D: Agricultural Information (link questions previously in old SEC-D / D / E_crop / F3_weed)
+    UPDATE public.survey_questions
+    SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-D' AND is_active = true ORDER BY id ASC LIMIT 1)
+    WHERE section_id IN (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND (section_code IN ('D', 'E', 'SEC-F3') OR display_order IN (1004, 1005, 1007)))
+       OR (question_code LIKE 'D-%' OR question_code LIKE 'Q-D-%' OR question_code LIKE 'F3-%' OR question_code LIKE 'Q-F3-%' OR question_code LIKE '%PEST%CROP%');
+
+    -- E: Livestock Inventory & Management (link questions previously in old C10 / F_livestock)
+    UPDATE public.survey_questions
+    SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-E' AND is_active = true ORDER BY id ASC LIMIT 1)
+    WHERE section_id IN (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND (section_code IN ('C10', 'SEC-C10', 'F') OR display_order = 1006))
+       OR (question_code LIKE 'E-%' OR question_code LIKE 'Q-E-%' OR question_code LIKE 'C10-%' OR question_code LIKE 'Q-C10-%' OR question_code LIKE '%PEST%LIVESTOCK%');
+
     -- F: Climate Change (link questions previously in old SEC-G)
     UPDATE public.survey_questions
     SET section_id = (SELECT id FROM public.survey_sections WHERE template_id = v_template_id AND section_code = 'SEC-F' AND is_active = true ORDER BY id ASC LIMIT 1)
