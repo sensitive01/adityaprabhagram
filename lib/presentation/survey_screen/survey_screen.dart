@@ -506,6 +506,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
   ///
   /// Preserves _currentQuestionIndex as best as possible.
   void _rebuildQuestionsWithB1({bool preserveIndex = true}) {
+    // When Section B1 is rendered via the dedicated HouseholdProfileSectionWidget,
+    // do not inject legacy VIRTUAL_B1 questions into _questions (prevents B1 from
+    // appearing mid-survey if Q-BASIC-01 resides in a later DB section).
+    if (_hasBSection) {
+      _questions = List<SurveyQuestion>.from(_dbQuestions);
+      if (preserveIndex && _questions.isNotEmpty && _currentQuestionIndex >= _questions.length) {
+        _currentQuestionIndex = _questions.length - 1;
+      }
+      if (_currentQuestionIndex < 0) _currentQuestionIndex = 0;
+      return;
+    }
+
     final familySize = _currentFamilySize;
     final b1Questions = _buildB1VirtualQuestions(familySize);
 
@@ -4010,6 +4022,131 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
   }
 
+  /// Navigates backward to the nearest preceding section (specialized or
+  /// standard) whose display_order is strictly less than [currentOrder].
+  /// Calls [clearCurrentMode] inside `setState` before activating the target
+  /// section or setting `_currentQuestionIndex`.
+  void _goToPreviousSectionBefore(
+    int currentOrder,
+    VoidCallback clearCurrentMode,
+  ) {
+    final prevSections =
+        _orderedSections
+            .where((s) => ((s['displayOrder'] as int?) ?? -1) < currentOrder)
+            .toList()
+          ..sort(
+            (a, b) => ((b['displayOrder'] as int?) ?? -1)
+                .compareTo((a['displayOrder'] as int?) ?? -1),
+          );
+
+    for (final sec in prevSections) {
+      final secId = sec['id'] as String?;
+      if (secId == null) continue;
+      final secOrder = (sec['displayOrder'] as int?) ?? -1;
+
+      if (_hasZSection && secOrder == _zSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isZSectionMode = true;
+        });
+        return;
+      }
+      if (_hasYSection && secOrder == _ySectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isYSectionMode = true;
+        });
+        return;
+      }
+      if (_hasXSection && secOrder == _xSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isXSectionMode = true;
+        });
+        return;
+      }
+      if (_hasTSection && secOrder == _tSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isTSectionMode = true;
+        });
+        return;
+      }
+      if (_hasSSSection && secOrder == _sSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isSSectionMode = true;
+        });
+        return;
+      }
+      if (_hasRSection && secOrder == _rSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isRSectionMode = true;
+        });
+        return;
+      }
+      if (_hasLSection && secId == _lSectionId) {
+        setState(() {
+          clearCurrentMode();
+          _isLSectionMode = true;
+        });
+        return;
+      }
+      if (_hasKSection && secId == _kSectionId) {
+        setState(() {
+          clearCurrentMode();
+          _isKSectionMode = true;
+        });
+        return;
+      }
+      if (_hasFSection && secId == _fSectionId) {
+        setState(() {
+          clearCurrentMode();
+          _isFSectionMode = true;
+        });
+        return;
+      }
+      if (_hasPestSection && secOrder == _pestSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isPestSectionMode = true;
+        });
+        return;
+      }
+
+      int lastIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        if (_questions[i].sectionId == secId &&
+            _isQuestionVisible(_questions[i])) {
+          lastIdx = i;
+          break;
+        }
+      }
+      if (lastIdx >= 0) {
+        setState(() {
+          clearCurrentMode();
+          if (_hasDSection && secId == _dSectionId) {
+            _dSectionPageIndex = 2;
+          } else if (_hasCSection && secId == _cSectionId) {
+            _cSectionPageIndex = 3;
+          } else if (_hasOSection && secId == _oSectionId) {
+            _isOSectionMode = true;
+          } else if (_questions[lastIdx].id == _kLastPQuestionId) {
+            _isPSectionMode = true;
+          }
+          _currentQuestionIndex = lastIdx;
+        });
+        return;
+      }
+    }
+
+    setState(() {
+      clearCurrentMode();
+      _currentQuestionIndex = 0;
+    });
+  }
+
   void _goPrev() {
     if (_isReviewMode) {
       // Going back from review: find the last logical screen before review.
@@ -4443,355 +4580,55 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     // ── In Section X mode: go back to T or section before X ──────────────
     if (_isXSectionMode) {
-      // Check if T comes before X
-      if (_hasTSection) {
-        final tOrder = _tSectionDisplayOrder;
-        final xOrder = _xSectionDisplayOrder;
-        if (tOrder < xOrder && tOrder >= 0) {
-          setState(() {
-            _isXSectionMode = false;
-            _isTSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if S comes before X (and no T between them)
-      if (_hasSSSection) {
-        final sOrder = _sSectionDisplayOrder;
-        final xOrder = _xSectionDisplayOrder;
-        if (sOrder < xOrder && sOrder >= 0) {
-          setState(() {
-            _isXSectionMode = false;
-            _isSSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if R comes before X
-      if (_hasRSection) {
-        final rOrder = _rSectionDisplayOrder;
-        final xOrder = _xSectionDisplayOrder;
-        if (rOrder < xOrder && rOrder >= 0) {
-          setState(() {
-            _isXSectionMode = false;
-            _isRSectionMode = true;
-          });
-          return;
-        }
-      }
-      final beforeXId = _sectionBeforeX;
-      if (beforeXId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeXId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isXSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isXSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _xSectionDisplayOrder,
+        () => _isXSectionMode = false,
+      );
       return;
     }
 
     // ── In Section Y mode: go back to X or section before Y ──────────────
     if (_isYSectionMode) {
-      // Check if X comes before Y
-      if (_hasXSection) {
-        final xOrder = _xSectionDisplayOrder;
-        final yOrder = _ySectionDisplayOrder;
-        if (xOrder < yOrder && xOrder >= 0) {
-          setState(() {
-            _isYSectionMode = false;
-            _isXSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if T comes before Y
-      if (_hasTSection) {
-        final tOrder = _tSectionDisplayOrder;
-        final yOrder = _ySectionDisplayOrder;
-        if (tOrder < yOrder && tOrder >= 0) {
-          setState(() {
-            _isYSectionMode = false;
-            _isTSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if S comes before Y
-      if (_hasSSSection) {
-        final sOrder = _sSectionDisplayOrder;
-        final yOrder = _ySectionDisplayOrder;
-        if (sOrder < yOrder && sOrder >= 0) {
-          setState(() {
-            _isYSectionMode = false;
-            _isSSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if R comes before Y
-      if (_hasRSection) {
-        final rOrder = _rSectionDisplayOrder;
-        final yOrder = _ySectionDisplayOrder;
-        if (rOrder < yOrder && rOrder >= 0) {
-          setState(() {
-            _isYSectionMode = false;
-            _isRSectionMode = true;
-          });
-          return;
-        }
-      }
-      final beforeYId = _sectionBeforeY;
-      if (beforeYId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeYId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isYSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isYSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _ySectionDisplayOrder,
+        () => _isYSectionMode = false,
+      );
       return;
     }
 
     // ── In Section Z mode: go back to Y or section before Z ──────────────
     if (_isZSectionMode) {
-      // Check if Y comes before Z
-      if (_hasYSection) {
-        final yOrder = _ySectionDisplayOrder;
-        final zOrder = _zSectionDisplayOrder;
-        if (yOrder < zOrder && yOrder >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _isYSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if X comes before Z
-      if (_hasXSection) {
-        final xOrder = _xSectionDisplayOrder;
-        final zOrder = _zSectionDisplayOrder;
-        if (xOrder < zOrder && xOrder >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _isXSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if T comes before Z
-      if (_hasTSection) {
-        final tOrder = _tSectionDisplayOrder;
-        final zOrder = _zSectionDisplayOrder;
-        if (tOrder < zOrder && tOrder >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _isTSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if S comes before Z
-      if (_hasSSSection) {
-        final sOrder = _sSectionDisplayOrder;
-        final zOrder = _zSectionDisplayOrder;
-        if (sOrder < zOrder && sOrder >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _isSSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if R comes before Z
-      if (_hasRSection) {
-        final rOrder = _rSectionDisplayOrder;
-        final zOrder = _zSectionDisplayOrder;
-        if (rOrder < zOrder && rOrder >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _isRSectionMode = true;
-          });
-          return;
-        }
-      }
-      final beforeZId = _sectionBeforeZ;
-      if (beforeZId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeZId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isZSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isZSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _zSectionDisplayOrder,
+        () => _isZSectionMode = false,
+      );
       return;
     }
 
     // ── In Section T mode: go back to last question of section before T ────
     if (_isTSectionMode) {
-      // Check if S comes before T
-      if (_hasSSSection) {
-        final sOrder = _sSectionDisplayOrder;
-        final tOrder = _tSectionDisplayOrder;
-        if (sOrder < tOrder && sOrder >= 0) {
-          setState(() {
-            _isTSectionMode = false;
-            _isSSectionMode = true;
-          });
-          return;
-        }
-      }
-      // Check if R comes before T (and no S between them)
-      if (_hasRSection) {
-        final rOrder = _rSectionDisplayOrder;
-        final tOrder = _tSectionDisplayOrder;
-        if (rOrder < tOrder && rOrder >= 0) {
-          setState(() {
-            _isTSectionMode = false;
-            _isRSectionMode = true;
-          });
-          return;
-        }
-      }
-      final beforeTId = _sectionBeforeT;
-      if (beforeTId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeTId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isTSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isTSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _tSectionDisplayOrder,
+        () => _isTSectionMode = false,
+      );
       return;
     }
 
     // ── In Section S mode: go back to last question of section before S ────
     if (_isSSectionMode) {
-      // Check if R comes before S
-      if (_hasRSection) {
-        final rOrder = _rSectionDisplayOrder;
-        final sOrder = _sSectionDisplayOrder;
-        if (rOrder < sOrder && rOrder >= 0) {
-          setState(() {
-            _isSSectionMode = false;
-            _isRSectionMode = true;
-          });
-          return;
-        }
-      }
-      final beforeSId = _sectionBeforeS;
-      if (beforeSId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeSId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isSSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isSSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _sSectionDisplayOrder,
+        () => _isSSectionMode = false,
+      );
       return;
     }
 
     // ── In Section R mode: go back to last question of section before R ────
     if (_isRSectionMode) {
-      final beforeRId = _sectionBeforeR;
-      if (beforeRId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeRId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isRSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isRSectionMode = false;
-        _currentQuestionIndex = _questions.isNotEmpty
-            ? _questions.length - 1
-            : 0;
-      });
+      _goToPreviousSectionBefore(
+        _rSectionDisplayOrder,
+        () => _isRSectionMode = false,
+      );
       return;
     }
 
@@ -4799,63 +4636,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isLSectionMode) {
       // Auto-save Section L data when navigating away
       _lSectionKey.currentState?.saveData();
-      // Check if K section is immediately before L
-      if (_hasKSection && _sectionBeforeL == _kSectionId) {
-        setState(() {
-          _isLSectionMode = false;
-          _isKSectionMode = true;
-        });
-        return;
-      }
-      // Check if F section is immediately before L
-      if (_hasFSection && _sectionBeforeL == _fSectionId) {
-        setState(() {
-          _isLSectionMode = false;
-          _isFSectionMode = true;
-        });
-        return;
-      }
-      if (_hasPestSection && _sectionAfterPest == _lSectionId) {
-        setState(() {
-          _isLSectionMode = false;
-          _isPestSectionMode = true;
-        });
-        return;
-      }
-      final beforeLId = _sectionBeforeL;
-      if (beforeLId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeLId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isLSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      // Fallback: find the last visible question in any section before L
-      final lOrder = _lSectionDisplayOrder;
-      for (int i = _questions.length - 1; i >= 0; i--) {
-        if (_sectionDisplayOrder(_questions[i].sectionId) < lOrder &&
-            _isQuestionVisible(_questions[i])) {
-          setState(() {
-            _isLSectionMode = false;
-            _currentQuestionIndex = i;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isLSectionMode = false;
-        _currentQuestionIndex = 0;
-      });
+      _goToPreviousSectionBefore(
+        _lSectionDisplayOrder,
+        () => _isLSectionMode = false,
+      );
       return;
     }
 
@@ -4871,99 +4655,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     // ── In K section mode: go back to section before K ─────────────────────
     if (_isKSectionMode) {
-      final beforeKId = _sectionBeforeK;
-      if (beforeKId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeKId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isKSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isKSectionMode = false;
-        _currentQuestionIndex = 0;
-      });
+      _goToPreviousSectionBefore(
+        _kSectionDisplayOrder,
+        () => _isKSectionMode = false,
+      );
       return;
     }
 
     // ── In F section mode: go back to E section or section before F ────────
     if (_isFSectionMode) {
-      if (_hasPestSection) {
-        setState(() {
-          _isFSectionMode = false;
-          _isPestSectionMode = true;
-        });
-        return;
-      }
-      final beforeFId = _sectionBeforeF;
-      if (beforeFId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeFId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isFSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isFSectionMode = false;
-        _currentQuestionIndex = 0;
-      });
+      _goToPreviousSectionBefore(
+        _fSectionDisplayOrder,
+        () => _isFSectionMode = false,
+      );
       return;
     }
 
     // ── In E section mode: go back to section before E ──────────────────
     if (_isPestSectionMode) {
-      if (_hasDSection) {
-        final dId = _dSectionId;
-        final dIdx = dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
-        setState(() {
-          _isPestSectionMode = false;
-          _dSectionPageIndex = 1;
-          if (dIdx >= 0) _currentQuestionIndex = dIdx;
-        });
-        return;
-      }
-      final beforeId = _sectionBeforePest;
-      if (beforeId != null) {
-        int lastIdx = -1;
-        for (int i = _questions.length - 1; i >= 0; i--) {
-          if (_questions[i].sectionId == beforeId &&
-              _isQuestionVisible(_questions[i])) {
-            lastIdx = i;
-            break;
-          }
-        }
-        if (lastIdx >= 0) {
-          setState(() {
-            _isPestSectionMode = false;
-            _currentQuestionIndex = lastIdx;
-          });
-          return;
-        }
-      }
-      setState(() {
-        _isPestSectionMode = false;
-        _currentQuestionIndex = 0;
-      });
+      _goToPreviousSectionBefore(
+        _pestSectionDisplayOrder,
+        () => _isPestSectionMode = false,
+      );
       return;
     }
 

@@ -477,7 +477,7 @@ class EmploymentSeasonalitySectionWidgetState
                     )
                   : const Icon(Icons.save_outlined, size: 18),
               label: Text(
-                _isSaving ? 'Saving…' : 'Save Section L',
+                _isSaving ? 'Saving…' : 'Save Section K',
                 style: GoogleFonts.manrope(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
