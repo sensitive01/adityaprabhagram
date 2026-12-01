@@ -222,7 +222,15 @@ class SyncService {
     // Determine the conflict column(s) per table for idempotent upserts.
     switch (targetTable) {
       case 'surveys':
-        await client.from('surveys').upsert(payload, onConflict: 'id');
+        try {
+          await client.from('surveys').upsert(payload, onConflict: 'id');
+        } catch (_) {
+          // Fallback if longitudinal columns migration hasn't been applied yet
+          final fallbackPayload = Map<String, dynamic>.from(payload)
+            ..remove('survey_round')
+            ..remove('parent_survey_id');
+          await client.from('surveys').upsert(fallbackPayload, onConflict: 'id');
+        }
         break;
       case 'household_assets':
         await client

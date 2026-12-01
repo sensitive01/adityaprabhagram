@@ -134,6 +134,8 @@ class LocalDatabaseService {
     required String status,
     required String responsesJson,
     String? submittedAt,
+    String surveyRound = 'baseline',
+    String? parentSurveyId,
   }) async {
     if (kIsWeb) return;
     _assertAvailable('upsertSurvey');
@@ -144,6 +146,8 @@ class LocalDatabaseService {
       status: status,
       responsesJson: responsesJson,
       submittedAt: submittedAt,
+      surveyRound: surveyRound,
+      parentSurveyId: parentSurveyId,
     );
   }
 

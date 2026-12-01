@@ -33,8 +33,10 @@ class CreateHouseholdDialog extends StatefulWidget {
 class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
   final _formKey = GlobalKey<FormState>();
   final _hhIdCtrl = TextEditingController();
+  final _villageCtrl = TextEditingController();
   String? _selectedClusterId;
   bool _isLoading = false;
+  bool _isGeneratingId = false;
   String? _error;
 
   @override
@@ -47,7 +49,49 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
   @override
   void dispose() {
     _hhIdCtrl.dispose();
+    _villageCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _autoGenerateVillageHhId() async {
+    if (_selectedClusterId == null || _selectedClusterId!.isEmpty) {
+      setState(() => _error = 'Please select a cluster first.');
+      return;
+    }
+    setState(() {
+      _isGeneratingId = true;
+      _error = null;
+    });
+    try {
+      final client = SupabaseService.instance.client;
+      final village = _villageCtrl.text.trim();
+      var query = client
+          .from('households')
+          .select('hh_id, village')
+          .eq('cluster_id', _selectedClusterId!);
+      final rows = await query;
+      int maxSeq = 0;
+      for (final r in (rows as List)) {
+        final rVillage = (r['village'] as String? ?? '').trim().toLowerCase();
+        if (village.isNotEmpty && rVillage.isNotEmpty && rVillage != village.toLowerCase()) {
+          continue;
+        }
+        final rawId = (r['hh_id'] as String? ?? '').trim();
+        final digits = RegExp(r'\d+$').firstMatch(rawId)?.group(0);
+        final numVal = int.tryParse(digits ?? '') ?? 0;
+        if (numVal > maxSeq) maxSeq = numVal;
+      }
+      final nextSeq = (maxSeq + 1).toString().padLeft(4, '0');
+      setState(() {
+        _hhIdCtrl.text = nextSeq;
+        _isGeneratingId = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = 'Could not auto-generate ID: $e';
+        _isGeneratingId = false;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -102,8 +146,16 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
         return;
       }
 
-      // Auto-generate the deterministic primary key using the established convention.
-      final generatedId = 'HH-${clusterCode.toUpperCase()}-$hhId';
+      final villageName = _villageCtrl.text.trim();
+      final villageCode = villageName.isNotEmpty
+          ? villageName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase()
+          : '';
+      final prefix = villageCode.isNotEmpty
+          ? '${clusterCode.toUpperCase()}-${villageCode.substring(0, villageCode.length >= 3 ? 3 : villageCode.length)}'
+          : clusterCode.toUpperCase();
+
+      // Auto-generate the deterministic primary key using village + cluster convention.
+      final generatedId = 'HH-$prefix-$hhId';
 
       // Insert the new household with all required legacy fields populated.
       // household_user_id is intentionally omitted (stays NULL).
@@ -113,6 +165,7 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
         'hh_id': hhId,
         'cluster_id': _selectedClusterId,
         'cluster': clusterName,
+        if (villageName.isNotEmpty) 'village': villageName,
         'district': district,
         'state': state,
         'created_by': SupabaseService.instance.currentUser?.id,
@@ -181,28 +234,69 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                // HH_ID field — numeric only
+                // Village field for village-wise ID generation
                 TextFormField(
-                  controller: _hhIdCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  controller: _villageCtrl,
                   decoration: InputDecoration(
-                    labelText: 'HH_ID *',
-                    hintText: 'e.g. 1905',
+                    labelText: 'Village Name *',
+                    hintText: 'e.g. Tuibong',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   style: GoogleFonts.manrope(fontSize: 14),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'HH_ID is required';
-                    }
-                    if (v.trim().contains(RegExp(r'[^0-9]'))) {
-                      return 'HH_ID must contain digits only';
-                    }
-                    return null;
-                  },
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Village Name is required'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                // HH_ID field — numeric only with village-wise auto-generator
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _hhIdCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: InputDecoration(
+                          labelText: 'HH_ID *',
+                          hintText: 'e.g. 0001',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        style: GoogleFonts.manrope(fontSize: 14),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'HH_ID is required';
+                          }
+                          if (v.trim().contains(RegExp(r'[^0-9]'))) {
+                            return 'HH_ID must contain digits only';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 54,
+                      child: OutlinedButton.icon(
+                        onPressed: _isGeneratingId ? null : _autoGenerateVillageHhId,
+                        icon: _isGeneratingId
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.auto_awesome, size: 16),
+                        label: Text(
+                          'Auto-ID',
+                          style: GoogleFonts.manrope(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 // Assign to Cluster dropdown

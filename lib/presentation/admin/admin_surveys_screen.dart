@@ -3,7 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/utils/privacy_mask_utils.dart';
 import '../../services/supabase_service.dart';
+import '../survey_screen/widgets/household_income_section_widget.dart';
+import '../survey_screen/widgets/produce_marketing_section_widget.dart';
+import '../survey_screen/widgets/gender_participation_section_widget.dart';
+import '../survey_screen/widgets/food_security_section_widget.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../widgets/status_badge_widget.dart';
@@ -523,16 +528,31 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
               status: _statusLabel(s['status'] as String? ?? 'draft'),
             ),
             dateStr,
-            IconButton(
-              onPressed: () {
-                setState(() => _selectedSurvey = s);
-                final sid = s['id'] as String?;
-                if (sid != null) _loadAllSpecializedData(sid);
-              },
-              icon: const Icon(Icons.visibility_rounded, size: 16),
-              tooltip: 'View',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: () {
+                    setState(() => _selectedSurvey = s);
+                    final sid = s['id'] as String?;
+                    if (sid != null) _loadAllSpecializedData(sid);
+                  },
+                  icon: const Icon(Icons.visibility_rounded, size: 16),
+                  tooltip: 'View',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                ),
+                IconButton(
+                  onPressed: () {
+                    final sid = s['id'] as String?;
+                    if (sid != null) _showEditHistoryDialog(sid);
+                  },
+                  icon: const Icon(Icons.history_rounded, size: 16),
+                  tooltip: 'Edit History',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                ),
+              ],
             ),
           ];
         }).toList(),
@@ -543,6 +563,68 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _showEditHistoryDialog(String surveyId) async {
+    try {
+      final rows = await SupabaseService.instance.client
+          .from('audit_log')
+          .select('action, old_data, new_data, performed_by, created_at')
+          .eq('record_id', surveyId)
+          .order('created_at', ascending: false);
+      if (!mounted) return;
+      final history = (rows as List).cast<Map<String, dynamic>>();
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Survey Edit & Audit History'),
+          content: SizedBox(
+            width: 480,
+            child: history.isEmpty
+                ? const Text('No correction or audit history recorded yet for this survey.')
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: history.length,
+                    separatorBuilder: (_, __) => const Divider(height: 16),
+                    itemBuilder: (_, i) {
+                      final h = history[i];
+                      final newData = h['new_data'] is Map
+                          ? Map<String, dynamic>.from(h['new_data'] as Map)
+                          : <String, dynamic>{};
+                      final reason = newData['correction_reason']?.toString() ?? '—';
+                      final ts = (h['created_at']?.toString() ?? '').replaceFirst('T', ' ').split('.').first;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${h['action'] ?? 'EDIT'} • $ts',
+                            style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text('Reason: $reason', style: GoogleFonts.manrope(fontSize: 12)),
+                          Text(
+                            'By: ${h['performed_by'] ?? '—'} | Snapshot saved: ${h['old_data'] != null ? 'Yes' : 'No'}',
+                            style: GoogleFonts.manrope(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load edit history: $e')),
+      );
+    }
   }
 
   Widget _buildDetailPanel() {
@@ -650,7 +732,10 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
   }
 
   Widget _buildResponsesSection(Map<String, dynamic> s) {
-    final responses = s['responses'] as Map<String, dynamic>?;
+    final rawResponses = s['responses'] as Map<String, dynamic>?;
+    final responses = rawResponses == null
+        ? null
+        : PrivacyMaskUtils.sanitizeResponsesForExport(rawResponses);
     final surveyId = s['id'] as String?;
 
     if (responses == null || responses.isEmpty) {
@@ -856,6 +941,42 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
       ..._buildLSeasonalityWidget(surveyId),
       ..._buildSchemeMatrixWidget(responses),
       ..._buildP2TrainingNeedsWidget(responses),
+      if (responses != null && responses[kHouseholdIncomeKey] != null) ...[
+        _sectionHeader('Section J: Household Income Distribution'),
+        HouseholdIncomeSectionWidget(
+          answer: responses[kHouseholdIncomeKey],
+          allAnswers: responses,
+          onAnswer: (_) {},
+          isReadOnly: true,
+        ),
+      ],
+      if (responses != null && responses[kProduceMarketingKey] != null) ...[
+        _sectionHeader('Section L: Marketing of Farm Produce'),
+        ProduceMarketingSectionWidget(
+          answer: responses[kProduceMarketingKey],
+          onAnswer: (_) {},
+          isReadOnly: true,
+        ),
+      ],
+      if (responses != null &&
+          (responses[kGenderParticipationKey] != null ||
+              responses['T-GENDER-WORK-DISTRIBUTION'] != null ||
+              responses['R-GENDER-DECISION-MAKING'] != null)) ...[
+        _sectionHeader('Section Q: Gender, Women & Youth Participation'),
+        GenderParticipationSectionWidget(
+          allAnswers: responses,
+          onSaveKey: (_, __) {},
+          isReadOnly: true,
+        ),
+      ],
+      if (responses != null && responses[kFoodSecurityKey] != null) ...[
+        _sectionHeader('Section T: Food Security & Nutrition'),
+        FoodSecuritySectionWidget(
+          answer: responses[kFoodSecurityKey],
+          onAnswer: (_) {},
+          isReadOnly: true,
+        ),
+      ],
     ];
   }
 

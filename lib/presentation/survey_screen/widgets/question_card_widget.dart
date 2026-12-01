@@ -307,7 +307,9 @@ class _QuestionCardWidgetState extends State<QuestionCardWidget> {
         );
       case QuestionType.gps:
         return _GpsInput(
-          value: widget.answer as Map<String, double>?,
+          value: widget.answer is Map
+              ? Map<String, dynamic>.from(widget.answer as Map)
+              : null,
           onChanged: widget.onAnswer,
         );
     }
@@ -944,8 +946,8 @@ class _PhotoInput extends StatelessWidget {
 // --- GPS INPUT ---
 
 class _GpsInput extends StatefulWidget {
-  final Map<String, double>? value;
-  final ValueChanged<Map<String, double>> onChanged;
+  final Map<String, dynamic>? value;
+  final ValueChanged<Map<String, dynamic>> onChanged;
 
   const _GpsInput({this.value, required this.onChanged});
 
@@ -960,7 +962,12 @@ class _GpsInputState extends State<_GpsInput> {
     setState(() => _isCapturing = true);
     await Future.delayed(const Duration(seconds: 2));
     setState(() => _isCapturing = false);
-    widget.onChanged({'lat': 20.0059, 'lng': 73.7898, 'accuracy': 4.2});
+    widget.onChanged({
+      'lat': 20.0059,
+      'lng': 73.7898,
+      'accuracy': 4.2,
+      'captured_at': DateTime.now().toIso8601String(),
+    });
   }
 
   @override
@@ -1024,19 +1031,27 @@ class _GpsInputState extends State<_GpsInput> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Lat: ${widget.value!['lat']!.toStringAsFixed(6)}',
+              'Lat: ${(widget.value!['lat'] as num).toStringAsFixed(6)}',
               style: GoogleFonts.manrope(
                 fontSize: 12,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             Text(
-              'Lng: ${widget.value!['lng']!.toStringAsFixed(6)}',
+              'Lng: ${(widget.value!['lng'] as num).toStringAsFixed(6)}',
               style: GoogleFonts.manrope(
                 fontSize: 12,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (widget.value!['captured_at'] != null)
+              Text(
+                'Captured: ${widget.value!['captured_at'].toString().replaceFirst('T', ' ').split('.').first}',
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             const SizedBox(height: 10),
           ],
           SizedBox(

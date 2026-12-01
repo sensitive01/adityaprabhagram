@@ -20,6 +20,8 @@ class LocalDatabaseImpl {
     required String status,
     required String responsesJson,
     String? submittedAt,
+    String surveyRound = 'baseline',
+    String? parentSurveyId,
   }) async {}
 
   Future<Map<String, dynamic>?> getSurvey(String surveyId) async => null;

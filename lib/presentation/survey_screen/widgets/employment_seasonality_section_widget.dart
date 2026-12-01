@@ -98,12 +98,14 @@ class EmploymentSeasonalitySectionWidget extends StatefulWidget {
   final String householdId;
   final String surveyId;
   final bool isReadOnly;
+  final Set<String>? d3bActiveEnterprises;
 
   const EmploymentSeasonalitySectionWidget({
     super.key,
     required this.householdId,
     required this.surveyId,
     this.isReadOnly = false,
+    this.d3bActiveEnterprises,
   });
 
   @override
@@ -549,12 +551,36 @@ class EmploymentSeasonalitySectionWidgetState
     );
   }
 
+  bool _isRowLinkedToD3b(String activity) {
+    final active = widget.d3bActiveEnterprises;
+    if (active == null || active.isEmpty) return false;
+    final lower = activity.toLowerCase();
+    if (lower == 'agriculture') {
+      return active.contains('crop_production') ||
+          active.any((e) => e.contains('crop') || e.contains('agri'));
+    }
+    if (lower == 'horticulture') {
+      return active.contains('horticulture') ||
+          active.any((e) => e.contains('horti') || e.contains('fruit') || e.contains('veg'));
+    }
+    if (lower == 'livestock') {
+      return active.contains('livestock') ||
+          active.contains('fishery') ||
+          active.contains('beekeeping') ||
+          active.any((e) => e.contains('livestock') || e.contains('poultry') || e.contains('dairy'));
+    }
+    return false;
+  }
+
   Widget _buildActivityRow(ThemeData theme, int rowIndex) {
     final row = _rows[rowIndex];
     final isAlt = rowIndex % 2 == 1;
+    final isD3bLinked = _isRowLinkedToD3b(row.activity);
 
     return Container(
-      color: isAlt
+      color: isD3bLinked
+          ? AppTheme.primaryContainer.withAlpha(35)
+          : isAlt
           ? theme.colorScheme.surfaceContainerLowest
           : theme.colorScheme.surface,
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -566,13 +592,29 @@ class EmploymentSeasonalitySectionWidgetState
             width: 120,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                row.activity,
-                style: GoogleFonts.manrope(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: theme.colorScheme.onSurface,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.activity,
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: isD3bLinked ? FontWeight.w700 : FontWeight.w500,
+                      color: isD3bLinked
+                          ? AppTheme.primary
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  if (isD3bLinked)
+                    Text(
+                      'Active in D3b',
+                      style: GoogleFonts.manrope(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

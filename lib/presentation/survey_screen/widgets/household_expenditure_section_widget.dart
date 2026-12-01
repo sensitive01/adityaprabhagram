@@ -16,6 +16,16 @@ const String kHouseholdExpenditureKey = 'S-HOUSEHOLD-EXPENDITURE';
 
 const List<Map<String, String>> _kExpenditureCategories = [
   {
+    'uuid': 'e1a00009-s001-4000-8000-000000000009',
+    'code': 'food',
+    'label': 'Food & groceries',
+  },
+  {
+    'uuid': 'e1a00010-s001-4000-8000-000000000010',
+    'code': 'education',
+    'label': 'Education (fees, books, hostel)',
+  },
+  {
     'uuid': 'e1a00001-s001-4000-8000-000000000001',
     'code': 'health',
     'label': 'Health (medicine, treatment)',
@@ -31,9 +41,14 @@ const List<Map<String, String>> _kExpenditureCategories = [
     'label': 'Livestock expenses\n(feed, veterinary care)',
   },
   {
+    'uuid': 'e1a00011-s001-4000-8000-000000000011',
+    'code': 'fuel_energy',
+    'label': 'Fuel, electricity & gas',
+  },
+  {
     'uuid': 'e1a00004-s001-4000-8000-000000000004',
     'code': 'household_items',
-    'label': 'Household items\n(clothing, utilities, fuel)',
+    'label': 'Household items\n(clothing, utilities)',
   },
   {
     'uuid': 'e1a00005-s001-4000-8000-000000000005',
@@ -96,6 +111,12 @@ const List<Map<String, String>> _kManageOptions = [
   {'value': 'other', 'label': 'Other'},
 ];
 
+const List<Map<String, String>> _kBorrowingSources = [
+  {'value': 'from_people', 'label': 'From people / friends / relatives'},
+  {'value': 'microfinance', 'label': 'Microfinance / SHG'},
+  {'value': 'bank_loan', 'label': 'Bank loan'},
+];
+
 // ─── Data model for one expenditure row ──────────────────────────────────────
 
 class _ExpenditureRow {
@@ -103,7 +124,9 @@ class _ExpenditureRow {
   final String code;
   final String label;
   String amount; // stored as string
-  String rank; // stored as string
+  String rank; // auto-calculated rank (1 = highest)
+  bool isUnusual;
+  String unusualReason;
 
   _ExpenditureRow({
     required this.id,
@@ -111,6 +134,8 @@ class _ExpenditureRow {
     required this.label,
     this.amount = '',
     this.rank = '',
+    this.isUnusual = false,
+    this.unusualReason = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -119,6 +144,8 @@ class _ExpenditureRow {
     'label': label,
     'amount': amount,
     'rank': rank,
+    'is_unusual': isUnusual,
+    'unusual_reason': unusualReason,
   };
 
   factory _ExpenditureRow.fromJson(Map<String, dynamic> json) {
@@ -128,6 +155,8 @@ class _ExpenditureRow {
       label: (json['label'] as String?) ?? '',
       amount: (json['amount'] as String?) ?? '',
       rank: (json['rank'] as String?) ?? '',
+      isUnusual: (json['is_unusual'] as bool?) ?? false,
+      unusualReason: (json['unusual_reason'] as String?) ?? '',
     );
   }
 }
@@ -157,6 +186,7 @@ class _HouseholdExpenditureSectionWidgetState
   late List<_ExpenditureRow> _rows;
   late List<TextEditingController> _amountControllers;
   late List<TextEditingController> _rankControllers;
+  late List<TextEditingController> _reasonControllers;
 
   // ── S-02 ──────────────────────────────────────────────────────────────────
   String _s02 = '';
@@ -169,6 +199,7 @@ class _HouseholdExpenditureSectionWidgetState
 
   // ── S-05 (up to 2 selections) ─────────────────────────────────────────────
   List<String> _s05 = [];
+  List<String> _s05BorrowingSources = [];
 
   @override
   void initState() {
@@ -183,6 +214,11 @@ class _HouseholdExpenditureSectionWidgetState
       _rows.length,
       (i) => TextEditingController(text: _rows[i].rank),
     );
+    _reasonControllers = List.generate(
+      _rows.length,
+      (i) => TextEditingController(text: _rows[i].unusualReason),
+    );
+    _recalculateRanksAndTotal(notify: false);
   }
 
   @override
@@ -197,7 +233,11 @@ class _HouseholdExpenditureSectionWidgetState
         if (_rankControllers[i].text != _rows[i].rank) {
           _rankControllers[i].text = _rows[i].rank;
         }
+        if (_reasonControllers[i].text != _rows[i].unusualReason) {
+          _reasonControllers[i].text = _rows[i].unusualReason;
+        }
       }
+      _recalculateRanksAndTotal(notify: false);
       setState(() {});
     }
   }
@@ -208,6 +248,9 @@ class _HouseholdExpenditureSectionWidgetState
       c.dispose();
     }
     for (final c in _rankControllers) {
+      c.dispose();
+    }
+    for (final c in _reasonControllers) {
       c.dispose();
     }
     super.dispose();
@@ -245,6 +288,10 @@ class _HouseholdExpenditureSectionWidgetState
     if (rawS05 is List) {
       _s05 = rawS05.map((e) => e.toString()).toList();
     }
+    final rawBorrow = data['s05_borrowing_sources'];
+    if (rawBorrow is List) {
+      _s05BorrowingSources = rawBorrow.map((e) => e.toString()).toList();
+    }
 
     // Restore S-01 rows by code, preserving stable UUIDs
     final rawRows = data['s01'];
@@ -275,8 +322,54 @@ class _HouseholdExpenditureSectionWidgetState
           label: _rows[i].label,
           amount: loaded.amount,
           rank: loaded.rank,
+          isUnusual: loaded.isUnusual,
+          unusualReason: loaded.unusualReason,
         );
       }
+    }
+  }
+
+  double _totalExpenditure = 0;
+
+  void _recalculateRanksAndTotal({bool notify = true}) {
+    double total = 0;
+    final scored = <MapEntry<int, double>>[];
+
+    for (int i = 0; i < _rows.length; i++) {
+      final val = double.tryParse(_rows[i].amount.trim()) ?? 0;
+      total += val;
+      if (val > 0) {
+        scored.add(MapEntry(i, val));
+      } else {
+        _rows[i].rank = '';
+        if (i < _rankControllers.length && _rankControllers[i].text.isNotEmpty) {
+          _rankControllers[i].text = '';
+        }
+      }
+    }
+
+    scored.sort((a, b) => b.value.compareTo(a.value));
+
+    int currentRank = 1;
+    for (int j = 0; j < scored.length; j++) {
+      if (j > 0 && scored[j].value < scored[j - 1].value) {
+        currentRank = j + 1;
+      }
+      final idx = scored[j].key;
+      final rStr = currentRank.toString();
+      _rows[idx].rank = rStr;
+      if (idx < _rankControllers.length && _rankControllers[idx].text != rStr) {
+        _rankControllers[idx].text = rStr;
+      }
+    }
+
+    _totalExpenditure = total;
+    if (scored.isNotEmpty) {
+      _s02 = _rows[scored.first.key].code;
+    }
+
+    if (notify) {
+      _notify();
     }
   }
 
@@ -287,6 +380,8 @@ class _HouseholdExpenditureSectionWidgetState
       's03': _s03,
       's04': _s04,
       's05': _s05,
+      's05_borrowing_sources': _s05.contains('borrowing') ? _s05BorrowingSources : <String>[],
+      'total_annual_expenditure': _totalExpenditure,
     };
     widget.onAnswer(map);
   }
@@ -531,7 +626,9 @@ class _HouseholdExpenditureSectionWidgetState
                           ),
                           onChanged: (v) {
                             _rows[i].amount = v;
-                            _notify();
+                            setState(() {
+                              _recalculateRanksAndTotal();
+                            });
                           },
                         ),
                       ],
@@ -544,7 +641,7 @@ class _HouseholdExpenditureSectionWidgetState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Rank',
+                          'Auto Rank',
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -552,77 +649,177 @@ class _HouseholdExpenditureSectionWidgetState
                           ),
                         ),
                         const SizedBox(height: 4),
-                        TextFormField(
-                          controller: _rankControllers[i],
-                          readOnly: widget.isReadOnly,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          style: GoogleFonts.inter(fontSize: 13),
-                          decoration: InputDecoration(
-                            hintText: 'Enter rank',
-                            hintStyle: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.4,
-                              ),
+                        Container(
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _rows[i].rank == '1'
+                                ? AppTheme.primary.withAlpha(25)
+                                : theme.colorScheme.surfaceContainerHighest.withAlpha(90),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _rows[i].rank == '1'
+                                  ? AppTheme.primary
+                                  : theme.colorScheme.outline.withValues(alpha: 0.3),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 10,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: theme.colorScheme.outline.withValues(
-                                  alpha: 0.3,
-                                ),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: theme.colorScheme.outline.withValues(
-                                  alpha: 0.3,
-                                ),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: AppTheme.primary),
-                            ),
-                            filled: true,
-                            fillColor: widget.isReadOnly
-                                ? theme.colorScheme.surfaceContainerHighest
-                                      .withAlpha(77)
-                                : theme.colorScheme.surface,
                           ),
-                          onChanged: (v) {
-                            _rows[i].rank = v;
-                            _notify();
-                          },
+                          child: Text(
+                            _rows[i].rank.isNotEmpty ? 'Rank ${_rows[i].rank}' : '—',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _rows[i].rank == '1'
+                                  ? AppTheme.primary
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: Checkbox(
+                      value: _rows[i].isUnusual,
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) {
+                              setState(() {
+                                _rows[i].isUnusual = val ?? false;
+                                if (!_rows[i].isUnusual) {
+                                  _rows[i].unusualReason = '';
+                                  _reasonControllers[i].text = '';
+                                }
+                                _notify();
+                              });
+                            },
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Unusually high / exceptional expense this year?',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurface.withAlpha(180),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_rows[i].isUnusual) ...[
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _reasonControllers[i],
+                  readOnly: widget.isReadOnly,
+                  style: GoogleFonts.inter(fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Specify reason for unusual expense (e.g. surgery, wedding)...',
+                    hintStyle: GoogleFonts.inter(fontSize: 11),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onChanged: (v) {
+                    _rows[i].unusualReason = v;
+                    _notify();
+                  },
+                ),
+              ],
             ],
           ),
         ),
         if (i < _rows.length - 1)
           Divider(height: 1, color: theme.colorScheme.outline.withAlpha(26)),
+        if (i == _rows.length - 1)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withAlpha(18),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(12),
+                bottomRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Total Annual Expenditure',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                Text(
+                  '₹ ${_totalExpenditure.toStringAsFixed(0)}',
+                  style: GoogleFonts.inter(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
-  // ── S-02 ──────────────────────────────────────────────────────────────────
+  // ── R-02 (Auto-derived from Rank 1) ───────────────────────────────────────
 
   Widget _buildS02Card(ThemeData theme) {
+    final topRow = _rows.where((r) => r.rank == '1').toList();
+    if (topRow.isNotEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.primary.withAlpha(80)),
+        ),
+        child: Row(
+          children: [
+            _questionBadge('R-02'),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Highest Expenditure Category (Auto-Derived)',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface.withAlpha(160),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    topRow.map((r) => r.label.replaceAll('\n', ' ')).join(', '),
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return _buildChoiceCard(
       theme: theme,
-      badge: 'S-02',
+      badge: 'R-02',
       question: 'Which category takes the highest share of your expenditure?',
       options: _kHighestCategoryOptions,
       selected: _s02,
@@ -802,6 +999,45 @@ class _HouseholdExpenditureSectionWidgetState
                 );
               }).toList(),
             ),
+            if (_s05.contains('borrowing')) ...[
+              const SizedBox(height: 14),
+              Text(
+                'Borrowing Source(s) (Select all that apply)',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _kBorrowingSources.map((src) {
+                  final val = src['value']!;
+                  final lbl = src['label']!;
+                  final checked = _s05BorrowingSources.contains(val);
+                  return FilterChip(
+                    label: Text(lbl, style: GoogleFonts.inter(fontSize: 12)),
+                    selected: checked,
+                    selectedColor: AppTheme.primary.withAlpha(30),
+                    checkmarkColor: AppTheme.primary,
+                    onSelected: widget.isReadOnly
+                        ? null
+                        : (sel) {
+                            setState(() {
+                              if (sel) {
+                                _s05BorrowingSources.add(val);
+                              } else {
+                                _s05BorrowingSources.remove(val);
+                              }
+                            });
+                            _notify();
+                          },
+                  );
+                }).toList(),
+              ),
+            ],
           ],
         ),
       ),

@@ -106,7 +106,7 @@ class LocalDatabaseImpl {
   @visibleForTesting
   factory LocalDatabaseImpl.createForTesting() => LocalDatabaseImpl._();
 
-  static const int kDbVersion = 2;
+  static const int kDbVersion = 3;
   static const String _dbName = 'apg_offline.db';
 
   Database? _db;
@@ -215,6 +215,7 @@ class LocalDatabaseImpl {
     // Fresh install: apply all versions in order.
     await _applyV1Schema(db);
     if (version >= 2) await _applyV2Migration(db);
+    if (version >= 3) await _applyV3Migration(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -226,6 +227,9 @@ class LocalDatabaseImpl {
           break;
         case 2:
           await _applyV2Migration(db);
+          break;
+        case 3:
+          await _applyV3Migration(db);
           break;
         // Future phases add new cases here. Never modify existing cases.
       }
@@ -596,6 +600,24 @@ class LocalDatabaseImpl {
     );
   }
 
+  // ── v3 Migration (Longitudinal survey_round & parent_survey_id) ───────────
+
+  Future<void> _applyV3Migration(Database db) async {
+    final cols = await db.rawQuery('PRAGMA table_info(local_surveys)');
+    final colNames = cols.map((c) => c['name']?.toString() ?? '').toSet();
+    if (!colNames.contains('survey_round')) {
+      await db.execute(
+        "ALTER TABLE local_surveys ADD COLUMN survey_round TEXT NOT NULL DEFAULT 'baseline'",
+      );
+    }
+    if (!colNames.contains('parent_survey_id')) {
+      await db.execute(
+        'ALTER TABLE local_surveys ADD COLUMN parent_survey_id TEXT',
+      );
+    }
+    debugPrint('[LocalDB] v3 migration applied: longitudinal survey_round added.');
+  }
+
   // ── Survey CRUD ───────────────────────────────────────────────────────────
 
   Future<void> upsertSurvey({
@@ -605,6 +627,8 @@ class LocalDatabaseImpl {
     required String status,
     required String responsesJson,
     String? submittedAt,
+    String surveyRound = 'baseline',
+    String? parentSurveyId,
   }) async {
     final now = DateTime.now().toIso8601String();
     await _database.insert('local_surveys', {
@@ -614,6 +638,8 @@ class LocalDatabaseImpl {
       'status': status,
       'responses_json': responsesJson,
       'submitted_at': submittedAt,
+      'survey_round': surveyRound,
+      'parent_survey_id': parentSurveyId,
       'updated_at': now,
       'created_at': now,
     }, conflictAlgorithm: ConflictAlgorithm.replace);

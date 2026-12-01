@@ -28,11 +28,31 @@ class HouseholdPriorityNeedsSectionWidget extends StatefulWidget {
       _HouseholdPriorityNeedsSectionWidgetState();
 }
 
+const List<String> _kPriorityNeedCategories = [
+  'Irrigation & water supply',
+  'Improved seeds & planting material',
+  'Farm machinery & tools',
+  'Crop protection / wildlife fencing',
+  'Livestock breed & veterinary care',
+  'Market linkage & cold storage',
+  'Processing & value addition',
+  'Credit & financial access',
+  'Skill training & extension advisory',
+  'Road & transport connectivity',
+  'Electricity & digital connectivity',
+  'Housing / drinking water / health',
+  'Other (specify)',
+];
+
 class _HouseholdPriorityNeedsSectionWidgetState
     extends State<HouseholdPriorityNeedsSectionWidget> {
   late TextEditingController _rank1Controller;
   late TextEditingController _rank2Controller;
   late TextEditingController _rank3Controller;
+
+  String? _selected1;
+  String? _selected2;
+  String? _selected3;
 
   @override
   void initState() {
@@ -47,6 +67,15 @@ class _HouseholdPriorityNeedsSectionWidgetState
     _rank3Controller = TextEditingController(
       text: data['rank3'] as String? ?? '',
     );
+    _selected1 = _matchCategory(data['rank1_category'] as String? ?? _rank1Controller.text);
+    _selected2 = _matchCategory(data['rank2_category'] as String? ?? _rank2Controller.text);
+    _selected3 = _matchCategory(data['rank3_category'] as String? ?? _rank3Controller.text);
+  }
+
+  String? _matchCategory(String raw) {
+    if (raw.isEmpty) return null;
+    if (_kPriorityNeedCategories.contains(raw)) return raw;
+    return 'Other (specify)';
   }
 
   @override
@@ -85,9 +114,12 @@ class _HouseholdPriorityNeedsSectionWidgetState
 
   void _emitAnswer() {
     widget.onAnswer({
-      'rank1': _rank1Controller.text,
-      'rank2': _rank2Controller.text,
-      'rank3': _rank3Controller.text,
+      'rank1': _selected1 != null && _selected1 != 'Other (specify)' ? _selected1 : _rank1Controller.text,
+      'rank2': _selected2 != null && _selected2 != 'Other (specify)' ? _selected2 : _rank2Controller.text,
+      'rank3': _selected3 != null && _selected3 != 'Other (specify)' ? _selected3 : _rank3Controller.text,
+      'rank1_category': _selected1,
+      'rank2_category': _selected2,
+      'rank3_category': _selected3,
     });
   }
 
@@ -206,31 +238,131 @@ class _HouseholdPriorityNeedsSectionWidgetState
         const SizedBox(height: 20),
 
         // Rank 1
-        _buildRankField(
+        _buildRankCategoryField(
           theme: theme,
           rank: 1,
+          selectedValue: _selected1,
+          otherValues: [_selected2, _selected3],
           controller: _rank1Controller,
-          hint: 'Enter first priority need',
+          hint: 'Specify first priority need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected1 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank1Controller.text = v;
+              } else if (v == 'Other (specify)') {
+                _rank1Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 16),
 
         // Rank 2
-        _buildRankField(
+        _buildRankCategoryField(
           theme: theme,
           rank: 2,
+          selectedValue: _selected2,
+          otherValues: [_selected1, _selected3],
           controller: _rank2Controller,
-          hint: 'Enter second priority need',
+          hint: 'Specify second priority need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected2 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank2Controller.text = v;
+              } else if (v == 'Other (specify)') {
+                _rank2Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 16),
 
         // Rank 3
-        _buildRankField(
+        _buildRankCategoryField(
           theme: theme,
           rank: 3,
+          selectedValue: _selected3,
+          otherValues: [_selected1, _selected2],
           controller: _rank3Controller,
-          hint: 'Enter third priority need',
+          hint: 'Specify third priority need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected3 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank3Controller.text = v;
+              } else if (v == 'Other (specify)') {
+                _rank3Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildRankCategoryField({
+    required ThemeData theme,
+    required int rank,
+    required String? selectedValue,
+    required List<String?> otherValues,
+    required TextEditingController controller,
+    required String hint,
+    required ValueChanged<String?> onCategoryChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Priority Rank $rank *',
+          style: GoogleFonts.manrope(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          initialValue: selectedValue,
+          hint: Text('Select priority #$rank', style: GoogleFonts.manrope(fontSize: 13)),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          items: _kPriorityNeedCategories.map((cat) {
+            final isDuplicate = cat != 'Other (specify)' && otherValues.contains(cat);
+            return DropdownMenuItem<String>(
+              value: cat,
+              enabled: !isDuplicate,
+              child: Text(
+                isDuplicate ? '$cat (Already selected)' : cat,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  color: isDuplicate ? Colors.grey : theme.colorScheme.onSurface,
+                ),
+              ),
+            );
+          }).toList(),
+          onChanged: widget.isReadOnly ? null : onCategoryChanged,
+        ),
+        if (selectedValue == 'Other (specify)') ...[
+          const SizedBox(height: 8),
+          _buildRankField(
+            theme: theme,
+            rank: rank,
+            controller: controller,
+            hint: hint,
+          ),
+        ],
       ],
     );
   }

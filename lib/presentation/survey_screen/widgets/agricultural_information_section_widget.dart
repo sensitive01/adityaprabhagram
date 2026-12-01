@@ -114,12 +114,69 @@ const List<String> _kCropCategories = [
   'Agriculture crop',
   'Vegetable',
   'Fruit',
+  'Perennial fruit orchard',
+  'Plantation crop',
   'Medicinal and aromatic plant',
   'Spices',
   'Flower',
   'NTFP',
   'Roots and tubers',
   'Other',
+];
+
+const List<Map<String, dynamic>> _kD3bEnterpriseCategories = [
+  {
+    'category': 'Agricultural crops',
+    'options': ['Cereals', 'Millets', 'Pulses', 'Oilseeds', 'Other crops'],
+  },
+  {
+    'category': 'Horticulture',
+    'options': ['Fruits', 'Vegetables', 'Spices', 'Flowers', 'Plantation crops', 'Other horticultural crops'],
+  },
+  {
+    'category': 'Livestock',
+    'options': ['Cattle', 'Mithun', 'Yak', 'Buffalo', 'Goat', 'Sheep', 'Pig', 'Other livestock'],
+  },
+  {
+    'category': 'Poultry',
+    'options': ['Backyard poultry', 'Commercial poultry', 'Duck rearing', 'Other poultry'],
+  },
+  {
+    'category': 'Fishery',
+    'options': ['Pond-based fish farming', 'Paddy-cum-fish farming', 'Trout farming', 'Tank-based fish farming', 'Cage culture', 'Fish hatchery', 'Ornamental fish', 'Other fishery'],
+  },
+  {
+    'category': 'Agroforestry',
+    'options': ['Trees grown with crops', 'Trees grown with livestock', 'Farm boundary plantations', 'Woodlots and farm forestry', 'Other agroforestry'],
+  },
+  {
+    'category': 'Forest-based enterprises',
+    'options': ['NTFP collection and marketing', 'Bamboo', 'Cane', 'Medicinal and aromatic plants', 'Other forest products'],
+  },
+  {
+    'category': 'Apiculture',
+    'options': ['Beekeeping', 'Honey production and processing', 'Other apiculture'],
+  },
+  {
+    'category': 'Mushroom',
+    'options': ['Mushroom spawn production', 'Mushroom cultivation', 'Mushroom processing and value addition', 'Other mushroom'],
+  },
+  {
+    'category': 'Nursery and seed',
+    'options': ['Seed production', 'Seedling production', 'Fruit plant nursery', 'Ornamental plant nursery', 'Sapling production', 'Other nursery'],
+  },
+  {
+    'category': 'Sericulture',
+    'options': ['Silkworm rearing', 'Silkworm egg production (grainage)', 'Silk reeling', 'Silk yarn processing', 'Other sericulture'],
+  },
+  {
+    'category': 'Food processing',
+    'options': ['Grain processing', 'Drying, Baking', 'Fruit and vegetable processing', 'Oil extraction', 'Traditional food / Beverage', 'Other food processing'],
+  },
+  {
+    'category': 'Other enterprises',
+    'options': ['Agro-tourism', 'Homestay', 'Handicrafts', 'Handloom and weaving', 'Farm input/service enterprises', 'Other enterprises'],
+  },
 ];
 
 const List<String> _kSeasons = [
@@ -171,6 +228,29 @@ class CropRecord {
   List<String> purposes;
   String? purposeOther;
 
+  // D6 Spec extensions
+  String croppingPattern;
+  String? companionCrops;
+  String? rowRatio;
+  String? plotId;
+  String? canopyLayer; // Upper / Middle / Lower / Ground cover
+
+  // Perennial fruit orchards
+  int? totalTrees;
+  int? bearingTrees;
+  int? nonBearingTrees;
+  int? treesUnder3Yr;
+  int? trees3to5Yr;
+  int? trees6to10Yr;
+  int? trees11to20Yr;
+  int? treesAbove20Yr;
+  String? orchardCondition;
+  bool? rejuvenationNeeded;
+
+  // Forest / NTFP
+  String? forestStatus;
+  String? collectionFrequency;
+
   CropRecord({
     String? id,
     this.cropName = '',
@@ -186,6 +266,23 @@ class CropRecord {
     this.averageSellingPrice,
     List<String>? purposes,
     this.purposeOther,
+    this.croppingPattern = 'Sole cropping',
+    this.companionCrops,
+    this.rowRatio,
+    this.plotId,
+    this.canopyLayer,
+    this.totalTrees,
+    this.bearingTrees,
+    this.nonBearingTrees,
+    this.treesUnder3Yr,
+    this.trees3to5Yr,
+    this.trees6to10Yr,
+    this.trees11to20Yr,
+    this.treesAbove20Yr,
+    this.orchardCondition,
+    this.rejuvenationNeeded,
+    this.forestStatus,
+    this.collectionFrequency,
   })  : id = id ?? const Uuid().v4(),
         seasons = seasons ?? ['Kharif'],
         purposes = purposes ?? ['Both consumption and sale'];
@@ -206,6 +303,23 @@ class CropRecord {
       averageSellingPrice: (json['average_selling_price'] as num?)?.toDouble(),
       purposes: (json['purposes'] as List?)?.map((e) => e.toString()).toList() ?? ['Both consumption and sale'],
       purposeOther: json['purpose_other'] as String?,
+      croppingPattern: json['cropping_pattern'] as String? ?? 'Sole cropping',
+      companionCrops: json['companion_crops'] as String?,
+      rowRatio: json['row_ratio'] as String?,
+      plotId: json['plot_id'] as String?,
+      canopyLayer: json['canopy_layer'] as String?,
+      totalTrees: json['total_trees'] as int?,
+      bearingTrees: json['bearing_trees'] as int?,
+      nonBearingTrees: json['non_bearing_trees'] as int?,
+      treesUnder3Yr: json['trees_under_3_yr'] as int?,
+      trees3to5Yr: json['trees_3_to_5_yr'] as int?,
+      trees6to10Yr: json['trees_6_to_10_yr'] as int?,
+      trees11to20Yr: json['trees_11_to_20_yr'] as int?,
+      treesAbove20Yr: json['trees_above_20_yr'] as int?,
+      orchardCondition: json['orchard_condition'] as String?,
+      rejuvenationNeeded: json['rejuvenation_needed'] as bool?,
+      forestStatus: json['forest_status'] as String?,
+      collectionFrequency: json['collection_frequency'] as String?,
     );
   }
 
@@ -225,6 +339,23 @@ class CropRecord {
       'average_selling_price': averageSellingPrice,
       'purposes': purposes,
       if (purposeOther != null && purposeOther!.isNotEmpty) 'purpose_other': purposeOther,
+      'cropping_pattern': croppingPattern,
+      if (companionCrops != null && companionCrops!.isNotEmpty) 'companion_crops': companionCrops,
+      if (rowRatio != null && rowRatio!.isNotEmpty) 'row_ratio': rowRatio,
+      if (plotId != null && plotId!.isNotEmpty) 'plot_id': plotId,
+      if (canopyLayer != null && canopyLayer!.isNotEmpty) 'canopy_layer': canopyLayer,
+      'total_trees': totalTrees,
+      'bearing_trees': bearingTrees,
+      'non_bearing_trees': nonBearingTrees,
+      'trees_under_3_yr': treesUnder3Yr,
+      'trees_3_to_5_yr': trees3to5Yr,
+      'trees_6_to_10_yr': trees6to10Yr,
+      'trees_11_to_20_yr': trees11to20Yr,
+      'trees_above_20_yr': treesAbove20Yr,
+      if (orchardCondition != null) 'orchard_condition': orchardCondition,
+      'rejuvenation_needed': rejuvenationNeeded,
+      if (forestStatus != null) 'forest_status': forestStatus,
+      if (collectionFrequency != null) 'collection_frequency': collectionFrequency,
     };
   }
 }
@@ -277,7 +408,7 @@ class AgriculturalInformationSectionWidgetState
 
   bool? _changedCroppingPattern; // D8: Yes / No
 
-  final Set<String> _reasonsForChange = {};
+  final List<String> _reasonsForChange = [];
   final TextEditingController _reasonsForChangeOtherCtrl = TextEditingController();
 
   // ── D10 Cropping Matrix Controllers ──────────────────────────────────────
@@ -286,6 +417,50 @@ class AgriculturalInformationSectionWidgetState
 
   // ── D11 & D12 Repeatable Crops List ──────────────────────────────────────
   final List<CropRecord> _cropRecords = [];
+
+  // ── D3b Enterprise Profile State ─────────────────────────────────────────
+  final Map<String, Map<String, dynamic>> _d3bEnterprises = {};
+  final Set<String> _expandedD3bCategories = {};
+
+  // ── D11–D32 Agronomy, Water, Weed, Soil & Harvest State ──────────────────
+  final Set<String> _landPrepMethods = {};
+  final Set<String> _sowingMethods = {};
+  bool? _awareRecommendedSpacing;
+  bool? _practicesSeedTreatment;
+  final Set<String> _waterMgmtPractices = {};
+  final Set<String> _majorWeedTypes = {};
+  String? _weedSeverity;
+  final Set<String> _weedMgmtMethods = {};
+  final Set<String> _soilProblems = {};
+  final Set<String> _nutrientInputs = {};
+  bool? _hasSoilHealthCard;
+  bool? _followsCropRotation;
+  final Set<String> _harvestMethods = {};
+  final Set<String> _harvestDifficulties = {};
+  final List<String> _productionGapsSupport = [];
+  final List<String> _rotationSequences = [];
+  final TextEditingController _rotationInputCtrl = TextEditingController();
+
+  List<Map<String, String>> _getHouseholdMembers() {
+    final raw = widget.initialAnswers['b1_members'];
+    if (raw is List && raw.isNotEmpty) {
+      final list = <Map<String, String>>[];
+      for (final item in raw) {
+        if (item is Map) {
+          final id = item['member_id']?.toString() ?? '';
+          final name = item['member_name']?.toString() ?? '';
+          final rel = item['relation_to_head']?.toString() ?? '';
+          final label = name.isNotEmpty ? '$id – $name ($rel)' : 'Member $id ($rel)';
+          list.add({'id': id, 'name': name, 'label': label});
+        }
+      }
+      if (list.isNotEmpty) return list;
+    }
+    return [
+      {'id': '01', 'name': 'Head', 'label': 'Member 01 – Household Head'},
+      {'id': '02', 'name': 'Spouse', 'label': 'Member 02 – Spouse'},
+    ];
+  }
 
   @override
   void initState() {
@@ -399,6 +574,54 @@ class AgriculturalInformationSectionWidgetState
       }
     }
 
+    // D3b Enterprises
+    final d3bRaw = data['D3b_enterprises'];
+    if (d3bRaw is Map) {
+      _d3bEnterprises.clear();
+      d3bRaw.forEach((k, v) {
+        if (v is Map) {
+          _d3bEnterprises[k.toString()] = Map<String, dynamic>.from(v);
+        }
+      });
+    }
+
+    // D11–D32 Agronomy
+    final agroRaw = data['D11_to_D32_agronomy'];
+    if (agroRaw is Map) {
+      void loadSet(String k, Set<String> target) {
+        target.clear();
+        if (agroRaw[k] is List) {
+          target.addAll((agroRaw[k] as List).map((e) => e.toString()));
+        }
+      }
+      loadSet('land_prep_methods', _landPrepMethods);
+      loadSet('sowing_methods', _sowingMethods);
+      _awareRecommendedSpacing = agroRaw['aware_recommended_spacing'] as bool?;
+      _practicesSeedTreatment = agroRaw['practices_seed_treatment'] as bool?;
+      loadSet('water_mgmt_practices', _waterMgmtPractices);
+      loadSet('major_weed_types', _majorWeedTypes);
+      _weedSeverity = agroRaw['weed_severity'] as String?;
+      loadSet('weed_mgmt_methods', _weedMgmtMethods);
+      loadSet('soil_problems', _soilProblems);
+      loadSet('nutrient_inputs', _nutrientInputs);
+      _hasSoilHealthCard = agroRaw['has_soil_health_card'] as bool?;
+      _followsCropRotation = agroRaw['follows_crop_rotation'] as bool?;
+      _rotationSequences.clear();
+      if (agroRaw['rotation_sequences'] is List) {
+        _rotationSequences.addAll(
+          (agroRaw['rotation_sequences'] as List).map((e) => e.toString()),
+        );
+      }
+      loadSet('harvest_methods', _harvestMethods);
+      loadSet('harvest_difficulties', _harvestDifficulties);
+      _productionGapsSupport.clear();
+      if (agroRaw['production_gaps_support'] is List) {
+        _productionGapsSupport.addAll(
+          (agroRaw['production_gaps_support'] as List).map((e) => e.toString()),
+        );
+      }
+    }
+
     // Provide default initial crop record if empty
     if (_cropRecords.isEmpty) {
       _cropRecords.add(CropRecord(
@@ -422,6 +645,7 @@ class AgriculturalInformationSectionWidgetState
     _seedSourceOtherCtrl.dispose();
     _varietyCharacteristicsOtherCtrl.dispose();
     _reasonsForChangeOtherCtrl.dispose();
+    _rotationInputCtrl.dispose();
 
     for (final seasonsMap in _d10MatrixControllers.values) {
       for (final ctrl in seasonsMap.values) {
@@ -432,7 +656,7 @@ class AgriculturalInformationSectionWidgetState
   }
 
   void goToPage(int page) {
-    if (page >= 0 && page <= 1) {
+    if (page >= 0 && page <= 2) {
       setState(() => _currentPage = page);
     }
   }
@@ -481,6 +705,7 @@ class AgriculturalInformationSectionWidgetState
       'D2_farming_practices_other': _farmingPracticesOtherCtrl.text.trim(),
       'D3_dominant_farming_system': _dominantFarmingSystem,
       'D3_dominant_farming_system_other': _dominantFarmingSystemOtherCtrl.text.trim(),
+      'D3b_enterprises': _d3bEnterprises,
       'D4_seed_sources': _selectedSeedSources.toList(),
       'D4_seed_sources_other': _seedSourceOtherCtrl.text.trim(),
       'D5_seed_replacement_frequency': _seedReplacementFrequency,
@@ -492,6 +717,24 @@ class AgriculturalInformationSectionWidgetState
       'D9_reasons_for_change_other': _reasonsForChangeOtherCtrl.text.trim(),
       'D10_season_wise_pattern': d10Data,
       'D11_crops_repeatable': cropsList,
+      'D11_to_D32_agronomy': {
+        'land_prep_methods': _landPrepMethods.toList(),
+        'sowing_methods': _sowingMethods.toList(),
+        'aware_recommended_spacing': _awareRecommendedSpacing,
+        'practices_seed_treatment': _practicesSeedTreatment,
+        'water_mgmt_practices': _waterMgmtPractices.toList(),
+        'major_weed_types': _majorWeedTypes.toList(),
+        'weed_severity': _weedSeverity,
+        'weed_mgmt_methods': _weedMgmtMethods.toList(),
+        'soil_problems': _soilProblems.toList(),
+        'nutrient_inputs': _nutrientInputs.toList(),
+        'has_soil_health_card': _hasSoilHealthCard,
+        'follows_crop_rotation': _followsCropRotation,
+        'rotation_sequences': _rotationSequences,
+        'harvest_methods': _harvestMethods.toList(),
+        'harvest_difficulties': _harvestDifficulties.toList(),
+        'production_gaps_support': _productionGapsSupport.toList(),
+      },
     };
 
     widget.initialAnswers[kSectionDAgricultureKey] = sectionDMap;
@@ -647,7 +890,9 @@ class AgriculturalInformationSectionWidgetState
           duration: const Duration(milliseconds: 250),
           child: _currentPage == 0
               ? _buildPracticesPage(theme)
-              : _buildCroppingMatrixPage(theme),
+              : _currentPage == 1
+              ? _buildCroppingMatrixPage(theme)
+              : _buildAgronomyPage(theme),
         ),
       ],
     );
@@ -656,8 +901,9 @@ class AgriculturalInformationSectionWidgetState
   // ── Step Navigation ────────────────────────────────────────────────────────
   Widget _buildStepNavigation(ThemeData theme) {
     final steps = [
-      {'title': '1. Practices & Seeds (D1–D9)', 'icon': Icons.agriculture_outlined},
-      {'title': '2. Cropping Pattern (D10–D12)', 'icon': Icons.grid_on_outlined},
+      {'title': '1. Practices (D1–D9)', 'icon': Icons.agriculture_outlined},
+      {'title': '2. Crops (D10–D12)', 'icon': Icons.grid_on_outlined},
+      {'title': '3. Agronomy (D11–D32)', 'icon': Icons.eco_outlined},
     ];
 
     return Container(
@@ -726,6 +972,618 @@ class AgriculturalInformationSectionWidgetState
           );
         }),
       ),
+    );
+  }
+
+  // ── D3b Enterprise Profile Card ───────────────────────────────────────────
+  Widget _buildD3bEnterprisesCard(ThemeData theme) {
+    int activeCount = 0;
+    _d3bEnterprises.forEach((k, v) {
+      final s = v['status']?.toString();
+      if (s != null && s.isNotEmpty && s != 'None') {
+        activeCount++;
+      }
+    });
+
+    final members = _getHouseholdMembers();
+
+    return _card(
+      title: 'D3b. Household Enterprise Profile',
+      icon: Icons.business_center_outlined,
+      theme: theme,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Record operational status and family member involvement across enterprises (Optional / Expandable):',
+                  style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                ),
+              ),
+              if (activeCount > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8F3DC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$activeCount active',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1B4332),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ..._kD3bEnterpriseCategories.map((catMap) {
+            final catName = catMap['category'] as String;
+            final options = (catMap['options'] as List).cast<String>();
+            final isExpanded = _expandedD3bCategories.contains(catName);
+
+            int catActive = 0;
+            for (final opt in options) {
+              final key = '$catName/$opt';
+              final s = _d3bEnterprises[key]?['status']?.toString();
+              if (s != null && s.isNotEmpty && s != 'None') {
+                catActive++;
+              }
+            }
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: isExpanded ? Colors.grey.shade50 : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isExpanded ? AppTheme.primary.withAlpha(80) : Colors.grey.shade200,
+                ),
+              ),
+              child: Column(
+                children: [
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (isExpanded) {
+                          _expandedD3bCategories.remove(catName);
+                        } else {
+                          _expandedD3bCategories.add(catName);
+                        }
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                            color: AppTheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              catName,
+                              style: GoogleFonts.manrope(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1E293B),
+                              ),
+                            ),
+                          ),
+                          if (catActive > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$catActive engaged',
+                                style: GoogleFonts.manrope(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF2E7D32),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (isExpanded)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: options.map((opt) {
+                          final key = '$catName/$opt';
+                          final record = _d3bEnterprises[key] ?? {};
+                          final status = record['status']?.toString();
+                          final membersInvolved = (record['members_involved'] as List?)?.cast<String>() ?? [];
+                          final management = record['primary_management']?.toString();
+                          final isPracticing = status == 'Practicing' || status == 'Seasonal';
+
+                          return Container(
+                            margin: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        opt,
+                                        style: GoogleFonts.manrope(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF1E293B),
+                                        ),
+                                      ),
+                                    ),
+                                    DropdownButton<String>(
+                                      value: status,
+                                      hint: Text(
+                                        'Status',
+                                        style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade500),
+                                      ),
+                                      isDense: true,
+                                      underline: const SizedBox(),
+                                      items: const [
+                                        DropdownMenuItem(value: null, child: Text('None / Not Practiced', style: TextStyle(fontSize: 12))),
+                                        DropdownMenuItem(value: 'Practicing', child: Text('Practicing', style: TextStyle(fontSize: 12, color: Colors.green))),
+                                        DropdownMenuItem(value: 'Seasonal', child: Text('Seasonal', style: TextStyle(fontSize: 12, color: Colors.blue))),
+                                        DropdownMenuItem(value: 'Discontinued', child: Text('Discontinued', style: TextStyle(fontSize: 12, color: Colors.orange))),
+                                        DropdownMenuItem(value: 'Planning to start', child: Text('Planning to start', style: TextStyle(fontSize: 12, color: Colors.purple))),
+                                      ],
+                                      onChanged: widget.isReadOnly
+                                          ? null
+                                          : (val) {
+                                              setState(() {
+                                                if (val == null) {
+                                                  _d3bEnterprises.remove(key);
+                                                } else {
+                                                  _d3bEnterprises[key] = {
+                                                    ...record,
+                                                    'category': catName,
+                                                    'enterprise': opt,
+                                                    'status': val,
+                                                  };
+                                                }
+                                              });
+                                            },
+                                    ),
+                                  ],
+                                ),
+                                if (isPracticing) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Household members involved:',
+                                    style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: members.map((m) {
+                                      final id = m['id'] ?? '';
+                                      final label = m['label'] ?? id;
+                                      final isSel = membersInvolved.contains(id);
+                                      return FilterChip(
+                                        visualDensity: VisualDensity.compact,
+                                        label: Text(label, style: GoogleFonts.manrope(fontSize: 11, fontWeight: isSel ? FontWeight.w700 : FontWeight.w500)),
+                                        selected: isSel,
+                                        selectedColor: const Color(0xFFD8F3DC),
+                                        checkmarkColor: const Color(0xFF1B4332),
+                                        onSelected: widget.isReadOnly
+                                            ? null
+                                            : (sel) {
+                                                setState(() {
+                                                  final updated = List<String>.from(membersInvolved);
+                                                  if (sel) {
+                                                    updated.add(id);
+                                                  } else {
+                                                    updated.remove(id);
+                                                  }
+                                                  _d3bEnterprises[key] = {
+                                                    ...record,
+                                                    'category': catName,
+                                                    'enterprise': opt,
+                                                    'status': status,
+                                                    'members_involved': updated,
+                                                  };
+                                                });
+                                              },
+                                      );
+                                    }).toList(),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Primary Management: ',
+                                        style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: DropdownButton<String>(
+                                          value: management,
+                                          isDense: true,
+                                          hint: Text('Select', style: GoogleFonts.manrope(fontSize: 11)),
+                                          underline: const SizedBox(),
+                                          items: const [
+                                            DropdownMenuItem(value: 'Male managed', child: Text('Male managed', style: TextStyle(fontSize: 11))),
+                                            DropdownMenuItem(value: 'Female managed', child: Text('Female managed', style: TextStyle(fontSize: 11))),
+                                            DropdownMenuItem(value: 'Jointly managed', child: Text('Jointly managed', style: TextStyle(fontSize: 11))),
+                                          ],
+                                          onChanged: widget.isReadOnly
+                                              ? null
+                                              : (val) {
+                                                  setState(() {
+                                                    _d3bEnterprises[key] = {
+                                                      ...record,
+                                                      'category': catName,
+                                                      'enterprise': opt,
+                                                      'status': status,
+                                                      'primary_management': val,
+                                                    };
+                                                  });
+                                                },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // PAGE 3: Agronomy, Water, Weed, Soil & Harvesting (D11 – D32)
+  // ─────────────────────────────────────────────────────────────────────────
+  Widget _buildAgronomyPage(ThemeData theme) {
+    return Column(
+      key: const ValueKey(2),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _card(
+          title: 'D11–D12b. Land Preparation, Sowing & Seed Treatment',
+          icon: Icons.landscape_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _agroMultiChips(
+                'D11. Land preparation methods used:',
+                ['Manual hoe / spade', 'Bullock / animal plough', 'Power tiller / tractor', 'Zero / minimum tillage', 'Terrace / bunding'],
+                _landPrepMethods,
+              ),
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D12. Sowing / planting methods:',
+                ['Broadcasting', 'Line sowing / dibbling', 'Transplanting', 'Raised bed / ridge'],
+                _sowingMethods,
+              ),
+              const SizedBox(height: 12),
+              _agroYesNo(
+                'D12a. Aware of recommended crop spacing?',
+                _awareRecommendedSpacing,
+                (v) => _awareRecommendedSpacing = v,
+              ),
+              const SizedBox(height: 12),
+              _agroYesNo(
+                'D12b. Do you practice seed treatment before sowing?',
+                _practicesSeedTreatment,
+                (v) => _practicesSeedTreatment = v,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _card(
+          title: 'D13–D20. Water & Weed Management',
+          icon: Icons.water_drop_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _agroMultiChips(
+                'D13. Seasonal water management practices:',
+                ['Rainfed only', 'Gravity bamboo / pipe channel', 'Sprinkler / drip', 'Mulching for moisture', 'Jalkund / pond harvesting'],
+                _waterMgmtPractices,
+              ),
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D14–D15. Major weed types observed:',
+                ['Grasses', 'Sedges', 'Broad-leaved weeds', 'Climbers / vines'],
+                _majorWeedTypes,
+              ),
+              const SizedBox(height: 12),
+              _agroChoiceChips(
+                'D16. Weed infestation severity:',
+                ['Low', 'Moderate', 'Severe'],
+                _weedSeverity,
+                (v) => _weedSeverity = v,
+              ),
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D17–D20. Weed management methods (including ITK):',
+                ['Manual hand weeding', 'Power weeder / hoe', 'Mulching', 'Traditional / ITK weeding', 'Herbicides / chemical'],
+                _weedMgmtMethods,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _card(
+          title: 'D21–D25. Soil Health & Nutrient Management',
+          icon: Icons.layers_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _agroMultiChips(
+                'D21. Soil problems observed:',
+                ['Soil erosion / runoff', 'Soil acidity', 'Low fertility / organic matter', 'Waterlogging', 'Stoniness / shallow depth', 'None'],
+                _soilProblems,
+              ),
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D22. Manures & fertilizers used:',
+                ['FYM / cow dung', 'Vermicompost', 'Compost / leaf litter', 'Green manure', 'Biofertilizers / Jeevamrit', 'Chemical fertilizers'],
+                _nutrientInputs,
+              ),
+              const SizedBox(height: 12),
+              _agroYesNo(
+                'D23–D24. Do you possess a Soil Health Card (SHC)?',
+                _hasSoilHealthCard,
+                (v) => _hasSoilHealthCard = v,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _card(
+          title: 'D26–D32. Crop Rotation, Harvesting & Production Gaps',
+          icon: Icons.agriculture_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _agroYesNo(
+                'D26–D29. Do you follow systematic crop rotation?',
+                _followsCropRotation,
+                (v) => _followsCropRotation = v,
+              ),
+              if (_followsCropRotation == true) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'D29a. Crop Rotation Sequences (e.g. Maize → Pulse → Millet)',
+                  style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                if (!widget.isReadOnly)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _rotationInputCtrl,
+                          decoration: _inputDecoration(theme, 'e.g. Maize → Pulse → Millet'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final seq = _rotationInputCtrl.text.trim();
+                          if (seq.isNotEmpty) {
+                            setState(() {
+                              _rotationSequences.add(seq);
+                              _rotationInputCtrl.clear();
+                            });
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                if (_rotationSequences.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: List.generate(_rotationSequences.length, (i) {
+                      return Chip(
+                        label: Text('${i + 1}. ${_rotationSequences[i]}',
+                            style: GoogleFonts.manrope(fontSize: 11.5)),
+                        onDeleted: widget.isReadOnly
+                            ? null
+                            : () => setState(() => _rotationSequences.removeAt(i)),
+                      );
+                    }),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D30. Harvesting methods:',
+                ['Manual (sickle / knife)', 'Mechanical reaper / thresher', 'Combined'],
+                _harvestMethods,
+              ),
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D31. Harvesting & post-harvest difficulties:',
+                ['Labour shortage', 'Rains during harvest', 'Lack of drying / threshing floor', 'Wildlife / rodent damage', 'Transport from field'],
+                _harvestDifficulties,
+              ),
+              const SizedBox(height: 12),
+              _agroRankedChips(
+                'D32. Key production gaps requiring project support (Tap in priority order, max 3):',
+                ['Quality seeds', 'Irrigation infrastructure', 'Soil testing & nutrients', 'Pest & disease control', 'Farm mechanization', 'Storage / drying'],
+                _productionGapsSupport,
+                maxSelections: 3,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _agroRankedChips(
+    String label,
+    List<String> options,
+    List<String> target, {
+    int maxSelections = 3,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: options.map((opt) {
+            final idx = target.indexOf(opt);
+            final sel = idx >= 0;
+            return FilterChip(
+              label: Text(
+                sel ? '#${idx + 1} $opt' : opt,
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              selected: sel,
+              selectedColor: const Color(0xFFD8F3DC),
+              onSelected: widget.isReadOnly
+                  ? null
+                  : (v) => setState(() {
+                        if (v) {
+                          if (!target.contains(opt) && target.length < maxSelections) {
+                            target.add(opt);
+                          }
+                        } else {
+                          target.remove(opt);
+                        }
+                      }),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _agroMultiChips(String label, List<String> options, Set<String> target) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: options.map((opt) {
+            return FilterChip(
+              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
+              selected: target.contains(opt),
+              selectedColor: const Color(0xFFD8F3DC),
+              onSelected: widget.isReadOnly
+                  ? null
+                  : (v) => setState(() {
+                        if (v) {
+                          target.add(opt);
+                        } else {
+                          target.remove(opt);
+                        }
+                      }),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _agroChoiceChips(
+    String label,
+    List<String> options,
+    String? selected,
+    void Function(String?) onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: options.map((opt) {
+            return ChoiceChip(
+              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
+              selected: selected == opt,
+              selectedColor: const Color(0xFFD8F3DC),
+              onSelected: widget.isReadOnly
+                  ? null
+                  : (v) => setState(() => onChanged(v ? opt : null)),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _agroYesNo(String label, bool? value, void Function(bool) onChanged) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            ChoiceChip(
+              label: const Text('Yes'),
+              selected: value == true,
+              selectedColor: const Color(0xFFD8F3DC),
+              onSelected: widget.isReadOnly ? null : (_) => setState(() => onChanged(true)),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('No'),
+              selected: value == false,
+              selectedColor: const Color(0xFFD8F3DC),
+              onSelected: widget.isReadOnly ? null : (_) => setState(() => onChanged(false)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -870,6 +1728,11 @@ class AgriculturalInformationSectionWidgetState
             ],
           ),
         ),
+
+        const SizedBox(height: 14),
+
+        // D3b. Household Enterprise Profile
+        _buildD3bEnterprisesCard(theme),
 
         const SizedBox(height: 14),
 
@@ -1119,15 +1982,16 @@ class AgriculturalInformationSectionWidgetState
                 const SizedBox(height: 16),
                 const Divider(),
                 const SizedBox(height: 10),
-                _label('D9. Reasons for change in cropping pattern (Select all that apply):', theme),
+                _label('D9 / D28. Reasons for change in cropping pattern (Tap in priority order, max 5):', theme),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: _kD9ChangeReasons.map((reason) {
-                    final sel = _reasonsForChange.contains(reason);
+                    final rankIdx = _reasonsForChange.indexOf(reason);
+                    final sel = rankIdx >= 0;
                     return FilterChip(
                       label: Text(
-                        reason,
+                        sel ? '#${rankIdx + 1} $reason' : reason,
                         style: GoogleFonts.manrope(
                           fontSize: 13,
                           fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
@@ -1148,7 +2012,10 @@ class AgriculturalInformationSectionWidgetState
                           : (val) {
                               setState(() {
                                 if (val) {
-                                  _reasonsForChange.add(reason);
+                                  if (!_reasonsForChange.contains(reason) &&
+                                      _reasonsForChange.length < 5) {
+                                    _reasonsForChange.add(reason);
+                                  }
                                 } else {
                                   _reasonsForChange.remove(reason);
                                 }
@@ -1306,6 +2173,29 @@ class AgriculturalInformationSectionWidgetState
                       style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
                     ),
                   ),
+                  IconButton(
+                    icon: const Icon(Icons.info_outline, size: 20, color: AppTheme.primary),
+                    tooltip: 'Crop Category Guide',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('D6. Crop Category Guide'),
+                          content: const Text(
+                            '• Seasonal / Agriculture: Cereals, millets, pulses, oilseeds, vegetables.\n'
+                            '• Perennial Fruit Orchard: Citrus, apple, kiwi, banana, cardamom, etc. (capture tree age brackets).\n'
+                            '• Forest / NTFP: Bamboo, medicinal plants, wild forest produce.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Got it'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   if (!widget.isReadOnly)
                     ElevatedButton.icon(
                       onPressed: () {
@@ -1334,9 +2224,59 @@ class AgriculturalInformationSectionWidgetState
               ...List.generate(_cropRecords.length, (idx) {
                 return _buildCropCard(idx, _cropRecords[idx], theme);
               }),
+              const SizedBox(height: 12),
+              _buildD6SummaryCards(theme),
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildD6SummaryCards(ThemeData theme) {
+    final seasonal = _cropRecords.where((c) =>
+        c.category != 'Perennial fruit orchard' &&
+        c.category != 'Fruit' &&
+        !c.category.toLowerCase().contains('forest') &&
+        !c.category.toLowerCase().contains('ntfp')).toList();
+    final perennial = _cropRecords.where((c) =>
+        c.category == 'Perennial fruit orchard' || c.category == 'Fruit').toList();
+    final forest = _cropRecords.where((c) =>
+        c.category.toLowerCase().contains('forest') ||
+        c.category.toLowerCase().contains('ntfp')).toList();
+
+    Widget miniCard(String title, int count, double area, Color color) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: color.withAlpha(20),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color.withAlpha(70)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+              const SizedBox(height: 4),
+              Text('$count crop(s)', style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w800)),
+              Text('${area.toStringAsFixed(2)} ac', style: GoogleFonts.manrope(fontSize: 11, color: Colors.grey.shade700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    double sumArea(List<CropRecord> list) =>
+        list.fold(0.0, (s, c) => s + (c.areaAcres ?? 0.0));
+
+    return Row(
+      children: [
+        miniCard('Seasonal', seasonal.length, sumArea(seasonal), const Color(0xFF2D6A4F)),
+        const SizedBox(width: 8),
+        miniCard('Perennial', perennial.length, sumArea(perennial), Colors.orange.shade800),
+        const SizedBox(width: 8),
+        miniCard('Forest / NTFP', forest.length, sumArea(forest), Colors.brown.shade700),
       ],
     );
   }
@@ -1703,6 +2643,331 @@ class AgriculturalInformationSectionWidgetState
               ],
             ],
           ),
+
+          // ── D6: Cropping Pattern & Arrangement ─────────────────────────
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Cropping Pattern', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: crop.croppingPattern,
+                      decoration: _inputDecoration(theme, 'Cropping Pattern'),
+                      items: const [
+                        DropdownMenuItem(value: 'Sole cropping', child: Text('Sole cropping')),
+                        DropdownMenuItem(value: 'Mixed cropping', child: Text('Mixed cropping')),
+                        DropdownMenuItem(value: 'Intercropping', child: Text('Intercropping')),
+                      ],
+                      onChanged: widget.isReadOnly ? null : (val) => setState(() => crop.croppingPattern = val ?? 'Sole cropping'),
+                    ),
+                  ],
+                ),
+              ),
+              if (crop.croppingPattern != 'Sole cropping') ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _label('Companion Crop(s)', theme),
+                      TextFormField(
+                        initialValue: crop.companionCrops,
+                        readOnly: widget.isReadOnly,
+                        decoration: _inputDecoration(theme, 'e.g. Beans / Mustard'),
+                        onChanged: (val) => crop.companionCrops = val.trim(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (crop.croppingPattern == 'Intercropping') ...[
+            const SizedBox(height: 8),
+            TextFormField(
+              initialValue: crop.rowRatio,
+              readOnly: widget.isReadOnly,
+              decoration: _inputDecoration(theme, 'Row ratio / proportion (e.g. 2:1 or 4:2)'),
+              onChanged: (val) => crop.rowRatio = val.trim(),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Plot / Field ID (Optional)', theme),
+                    TextFormField(
+                      initialValue: crop.plotId ?? '',
+                      readOnly: widget.isReadOnly,
+                      decoration: _inputDecoration(theme, 'e.g. Plot-A1'),
+                      onChanged: (val) => crop.plotId = val.trim(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Canopy Layer (Multi-tier)', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: crop.canopyLayer,
+                      decoration: _inputDecoration(theme, 'Select Layer'),
+                      items: const [
+                        DropdownMenuItem(value: 'Upper canopy', child: Text('Upper canopy')),
+                        DropdownMenuItem(value: 'Middle tier', child: Text('Middle tier')),
+                        DropdownMenuItem(value: 'Lower / Ground cover', child: Text('Lower / Ground cover')),
+                        DropdownMenuItem(value: 'Single tier', child: Text('Single tier')),
+                      ],
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) => setState(() => crop.canopyLayer = val),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          // ── D6: Perennial Fruit Orchard Details ────────────────────────
+          if (crop.category == 'Perennial fruit orchard' || crop.category == 'Fruit') ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7FDF9),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFB7E4C7)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Perennial Fruit Orchard Details (D6)',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1B4332),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Total Trees', theme),
+                            TextFormField(
+                              initialValue: crop.totalTrees?.toString(),
+                              readOnly: widget.isReadOnly,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: _inputDecoration(theme, 'Total'),
+                              onChanged: (val) => crop.totalTrees = int.tryParse(val.trim()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Bearing Trees', theme),
+                            TextFormField(
+                              initialValue: crop.bearingTrees?.toString(),
+                              readOnly: widget.isReadOnly,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: _inputDecoration(theme, 'Bearing'),
+                              onChanged: (val) => crop.bearingTrees = int.tryParse(val.trim()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Non-bearing Trees', theme),
+                            TextFormField(
+                              initialValue: crop.nonBearingTrees?.toString(),
+                              readOnly: widget.isReadOnly,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: _inputDecoration(theme, 'Non-bearing'),
+                              onChanged: (val) => crop.nonBearingTrees = int.tryParse(val.trim()),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Tree Age-Wise Distribution (Number of trees):',
+                    style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF2D6A4F)),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: crop.treesUnder3Yr?.toString(),
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.number,
+                          decoration: _inputDecoration(theme, '<3 yr'),
+                          onChanged: (v) => crop.treesUnder3Yr = int.tryParse(v.trim()),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: crop.trees3to5Yr?.toString(),
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.number,
+                          decoration: _inputDecoration(theme, '3–5 yr'),
+                          onChanged: (v) => crop.trees3to5Yr = int.tryParse(v.trim()),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: crop.trees6to10Yr?.toString(),
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.number,
+                          decoration: _inputDecoration(theme, '6–10 yr'),
+                          onChanged: (v) => crop.trees6to10Yr = int.tryParse(v.trim()),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: crop.trees11to20Yr?.toString(),
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.number,
+                          decoration: _inputDecoration(theme, '11–20 yr'),
+                          onChanged: (v) => crop.trees11to20Yr = int.tryParse(v.trim()),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: crop.treesAbove20Yr?.toString(),
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.number,
+                          decoration: _inputDecoration(theme, '>20 yr'),
+                          onChanged: (v) => crop.treesAbove20Yr = int.tryParse(v.trim()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: crop.orchardCondition,
+                          decoration: _inputDecoration(theme, 'Orchard Condition'),
+                          items: const [
+                            DropdownMenuItem(value: 'Good', child: Text('Good condition')),
+                            DropdownMenuItem(value: 'Average', child: Text('Average condition')),
+                            DropdownMenuItem(value: 'Poor / Senile', child: Text('Poor / Senile condition')),
+                          ],
+                          onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.orchardCondition = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Checkbox(
+                              value: crop.rejuvenationNeeded ?? false,
+                              onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.rejuvenationNeeded = v),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Rejuvenation needed?',
+                                style: GoogleFonts.manrope(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // ── D6: Forest / NTFP Details ──────────────────────────────────
+          if (crop.category == 'NTFP' || crop.category == 'Medicinal and aromatic plant') ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF86EFAC)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Forest & NTFP Details (D6)',
+                    style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF166534)),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: crop.forestStatus,
+                          decoration: _inputDecoration(theme, 'Land Source'),
+                          items: const [
+                            DropdownMenuItem(value: 'Forest land', child: Text('Forest land')),
+                            DropdownMenuItem(value: 'Community forest', child: Text('Community forest')),
+                            DropdownMenuItem(value: 'Private farm land', child: Text('Private farm land')),
+                            DropdownMenuItem(value: 'Other', child: Text('Other source')),
+                          ],
+                          onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.forestStatus = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: crop.collectionFrequency,
+                          decoration: _inputDecoration(theme, 'Collection Frequency'),
+                          items: const [
+                            DropdownMenuItem(value: 'Daily in season', child: Text('Daily in season')),
+                            DropdownMenuItem(value: 'Weekly in season', child: Text('Weekly in season')),
+                            DropdownMenuItem(value: 'Monthly', child: Text('Monthly')),
+                            DropdownMenuItem(value: 'Occasional / As needed', child: Text('Occasional')),
+                          ],
+                          onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.collectionFrequency = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

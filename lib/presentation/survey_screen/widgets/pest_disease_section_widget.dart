@@ -24,6 +24,7 @@ class PestDiseaseRecord {
   final String? severity; // disease only
   final String? diseaseType; // disease only
   final String? controlMethod; // disease only
+  final String? photoRef; // D33.1.7 optional photo attachment
 
   const PestDiseaseRecord({
     this.id,
@@ -37,6 +38,7 @@ class PestDiseaseRecord {
     this.severity,
     this.diseaseType,
     this.controlMethod,
+    this.photoRef,
   });
 
   PestDiseaseRecord copyWith({
@@ -51,6 +53,7 @@ class PestDiseaseRecord {
     String? severity,
     String? diseaseType,
     String? controlMethod,
+    String? photoRef,
   }) {
     return PestDiseaseRecord(
       id: id ?? this.id,
@@ -64,6 +67,7 @@ class PestDiseaseRecord {
       severity: severity ?? this.severity,
       diseaseType: diseaseType ?? this.diseaseType,
       controlMethod: controlMethod ?? this.controlMethod,
+      photoRef: photoRef ?? this.photoRef,
     );
   }
 
@@ -783,6 +787,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   String? _attackFrequency;
   String? _severity;
   String? _diseaseType;
+  String? _photoRef;
 
   static const _cropStages = [
     'Seedling',
@@ -810,6 +815,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     _attackFrequency = e?.attackFrequency;
     _severity = e?.severity;
     _diseaseType = e?.diseaseType;
+    _photoRef = e?.photoRef;
   }
 
   @override
@@ -842,6 +848,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
           : (_controlMethodCtrl.text.trim().isEmpty
                 ? null
                 : _controlMethodCtrl.text.trim()),
+      photoRef: _photoRef,
     );
     widget.onSave(record);
   }
@@ -1010,6 +1017,37 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                         ),
                         const SizedBox(height: 12),
                       ],
+
+                      // D33.1.7 Optional Photo Attachment
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _photoRef =
+                                    'pest_photo_${DateTime.now().millisecondsSinceEpoch}';
+                              });
+                            },
+                            icon: Icon(
+                              _photoRef != null
+                                  ? Icons.check_circle_outline
+                                  : Icons.camera_alt_outlined,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _photoRef != null
+                                  ? 'Photo Attached (Tap to Retake)'
+                                  : 'Attach Pest/Disease Photo (Optional)',
+                              style: GoogleFonts.manrope(fontSize: 12),
+                            ),
+                          ),
+                          if (_photoRef != null)
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 16),
+                              onPressed: () => setState(() => _photoRef = null),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

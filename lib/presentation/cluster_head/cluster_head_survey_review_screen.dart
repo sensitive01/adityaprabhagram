@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/utils/privacy_mask_utils.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/status_badge_widget.dart';
@@ -252,6 +253,9 @@ class _ClusterHeadSurveyReviewScreenState
   }
 
   Widget _buildResponsesCard(Map<String, dynamic>? responses) {
+    final safeResponses = responses == null
+        ? null
+        : PrivacyMaskUtils.sanitizeResponsesForExport(responses);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -270,7 +274,7 @@ class _ClusterHeadSurveyReviewScreenState
             ),
           ),
           const SizedBox(height: 12),
-          if (responses == null || responses.isEmpty)
+          if (safeResponses == null || safeResponses.isEmpty)
             Text(
               'No responses recorded',
               style: GoogleFonts.manrope(
@@ -279,7 +283,7 @@ class _ClusterHeadSurveyReviewScreenState
               ),
             )
           else
-            ...responses.entries.map(
+            ...safeResponses.entries.map(
               (e) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(

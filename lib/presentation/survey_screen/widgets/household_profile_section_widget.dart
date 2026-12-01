@@ -883,6 +883,27 @@ class HouseholdProfileSectionWidgetState
         .where((m) => m.gender.toLowerCase() == 'female')
         .length;
     final totalChildren = _members.where((m) => m.age > 0 && m.age < 18).length;
+    final adultMales = _members
+        .where((m) => m.gender.toLowerCase() == 'male' && m.age >= 18)
+        .length;
+    final adultFemales = _members
+        .where((m) => m.gender.toLowerCase() == 'female' && m.age >= 18)
+        .length;
+    final childMales = _members
+        .where((m) => m.gender.toLowerCase() == 'male' && m.age < 18)
+        .length;
+    final childFemales = _members
+        .where((m) => m.gender.toLowerCase() == 'female' && m.age < 18)
+        .length;
+    final b7AdultM = int.tryParse(_adultMaleController.text.trim()) ?? 0;
+    final b7AdultF = int.tryParse(_adultFemaleController.text.trim()) ?? 0;
+    final b7ChildM = int.tryParse(_childMaleController.text.trim()) ?? 0;
+    final b7ChildF = int.tryParse(_childFemaleController.text.trim()) ?? 0;
+    final hasBreakdownMismatch = _members.isNotEmpty &&
+        (adultMales != b7AdultM ||
+            adultFemales != b7AdultF ||
+            childMales != b7ChildM ||
+            childFemales != b7ChildF);
     final targetSize = _calculatedFamilySize;
 
     return _cardContainer(
@@ -913,6 +934,35 @@ class HouseholdProfileSectionWidgetState
               ],
             ),
           ),
+          if (hasBreakdownMismatch) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orange.shade300),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 18, color: Colors.orange.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'B7 vs B8.1 mismatch: B7 lists $b7AdultM Adult M, $b7AdultF Adult F, $b7ChildM Child M, $b7ChildF Child F — added members have $adultMales Adult M, $adultFemales Adult F, $childMales Child M, $childFemales Child F.',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11.5,
+                        color: Colors.orange.shade900,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
 
           Row(
@@ -1743,7 +1793,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Member is currently pursuing education. Remaining employment, dropout & migration questions are skipped.',
+                                    'Member is currently pursuing education. Dropout & occupation questions (8.1.5–8.1.9) are skipped; migration (8.1.10) remains available below.',
                                     style: GoogleFonts.manrope(
                                       fontSize: 12,
                                       color: Colors.blue.shade900,
@@ -1989,6 +2039,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                               }).toList(),
                             ),
                           ],
+                        ],
 
                           const SizedBox(height: 20),
                           _sectionHeader('4. Migration Profile'),
@@ -2290,7 +2341,6 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                               }).toList(),
                             ),
                           ],
-                        ],
                       ],
                     ],
                   ),

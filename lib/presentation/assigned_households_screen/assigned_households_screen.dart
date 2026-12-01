@@ -276,7 +276,13 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                                     household: household,
                                     animationDelay: Duration(milliseconds: i * 60),
                                     onTap: () async {
-                                      final extra = _buildSurveyExtra(household);
+                                      Map<String, dynamic>? extra;
+                                      if (household.surveyStatus == SurveyStatus.approved) {
+                                        extra = await _showApprovedOptionsSheet(context, household);
+                                        if (extra == null || !context.mounted) return;
+                                      } else {
+                                        extra = _buildSurveyExtra(household);
+                                      }
                                       await context.push(
                                         AppRoutes.surveyScreen,
                                         extra: extra,
@@ -352,4 +358,74 @@ Map<String, dynamic> _buildSurveyExtra(HouseholdModel household) {
         'surveyMode': 'edit',
       };
   }
+}
+
+Future<Map<String, dynamic>?> _showApprovedOptionsSheet(
+  BuildContext context,
+  HouseholdModel household,
+) {
+  return showModalBottomSheet<Map<String, dynamic>>(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              household.name,
+              style: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              'Choose an action for this approved household:',
+              style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 14),
+            ListTile(
+              leading: const Icon(Icons.visibility_outlined, color: AppTheme.primary),
+              title: const Text('View Approved Survey'),
+              subtitle: const Text('Open read-only baseline record'),
+              onTap: () => Navigator.of(ctx).pop({
+                'householdId': household.id,
+                'householdName': household.name,
+                'surveyId': household.surveyId,
+                'surveyMode': 'view',
+                'surveyRound': 'baseline',
+              }),
+            ),
+            ListTile(
+              leading: const Icon(Icons.update_rounded, color: Colors.blue),
+              title: const Text('Start Mid-term Re-Survey'),
+              subtitle: const Text('Preserves baseline record; creates new mid-term round'),
+              onTap: () => Navigator.of(ctx).pop({
+                'householdId': household.id,
+                'householdName': household.name,
+                'surveyId': null,
+                'surveyMode': 'resurvey',
+                'surveyRound': 'mid_term',
+                'parentSurveyId': household.surveyId,
+              }),
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_repeat_rounded, color: Colors.teal),
+              title: const Text('Start End-line Re-Survey'),
+              subtitle: const Text('Preserves prior records; creates new end-line round'),
+              onTap: () => Navigator.of(ctx).pop({
+                'householdId': household.id,
+                'householdName': household.name,
+                'surveyId': null,
+                'surveyMode': 'resurvey',
+                'surveyRound': 'end_line',
+                'parentSurveyId': household.surveyId,
+              }),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

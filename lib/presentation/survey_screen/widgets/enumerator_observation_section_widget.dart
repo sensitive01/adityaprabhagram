@@ -33,6 +33,11 @@ class _EnumeratorObservationSectionWidgetState
   late TextEditingController _rank1Controller;
   late TextEditingController _rank2Controller;
   late TextEditingController _rank3Controller;
+  late TextEditingController _remarksController;
+
+  bool _respondentDeclaration = false;
+  bool _enumeratorDeclaration = false;
+  String _completionStatus = 'Completed';
 
   @override
   void initState() {
@@ -47,6 +52,12 @@ class _EnumeratorObservationSectionWidgetState
     _rank3Controller = TextEditingController(
       text: data['rank3'] as String? ?? '',
     );
+    _remarksController = TextEditingController(
+      text: data['remarks'] as String? ?? '',
+    );
+    _respondentDeclaration = data['respondent_declaration'] as bool? ?? false;
+    _enumeratorDeclaration = data['enumerator_declaration'] as bool? ?? false;
+    _completionStatus = data['completion_status'] as String? ?? 'Completed';
   }
 
   @override
@@ -68,6 +79,7 @@ class _EnumeratorObservationSectionWidgetState
     _rank1Controller.dispose();
     _rank2Controller.dispose();
     _rank3Controller.dispose();
+    _remarksController.dispose();
     super.dispose();
   }
 
@@ -88,6 +100,10 @@ class _EnumeratorObservationSectionWidgetState
       'rank1': _rank1Controller.text,
       'rank2': _rank2Controller.text,
       'rank3': _rank3Controller.text,
+      'respondent_declaration': _respondentDeclaration,
+      'enumerator_declaration': _enumeratorDeclaration,
+      'completion_status': _completionStatus,
+      'remarks': _remarksController.text,
     });
   }
 
@@ -229,6 +245,117 @@ class _EnumeratorObservationSectionWidgetState
           rank: 3,
           controller: _rank3Controller,
           hint: 'Enter third observation',
+        ),
+        const SizedBox(height: 20),
+
+        // X4–X5: Declarations
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'X4–X5. Declarations & Consent',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _respondentDeclaration,
+                onChanged: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() => _respondentDeclaration = val ?? false);
+                        _emitAnswer();
+                      },
+                title: Text(
+                  'Respondent Declaration: Information provided is true to the best of my knowledge and consent is given for APG survey use.',
+                  style: GoogleFonts.manrope(fontSize: 12),
+                ),
+              ),
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _enumeratorDeclaration,
+                onChanged: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() => _enumeratorDeclaration = val ?? false);
+                        _emitAnswer();
+                      },
+                title: Text(
+                  'Enumerator Verification: I have personally interviewed the household and verified responses.',
+                  style: GoogleFonts.manrope(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // X6–X8: Survey Completion Status & Remarks
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'X6–X8. Survey Completion Status & Remarks',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: ['Completed', 'Partially completed', 'Requires revisit', 'Unavailable'].map((st) {
+                  return ChoiceChip(
+                    label: Text(st, style: GoogleFonts.manrope(fontSize: 12)),
+                    selected: _completionStatus == st,
+                    selectedColor: AppTheme.primaryContainer,
+                    onSelected: widget.isReadOnly
+                        ? null
+                        : (v) {
+                            if (v) {
+                              setState(() => _completionStatus = st);
+                              _emitAnswer();
+                            }
+                          },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _remarksController,
+                readOnly: widget.isReadOnly,
+                maxLines: 3,
+                style: GoogleFonts.manrope(fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Enumerator Remarks / Follow-up Notes',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onChanged: (_) => _emitAnswer(),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
       ],

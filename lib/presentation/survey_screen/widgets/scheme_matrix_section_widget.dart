@@ -15,6 +15,11 @@ class _SchemeItem {
   String status; // "availed" | "not_availed" | ""
   String utility;
   String reason;
+  String applicationStatus; // Pending | Approved | Rejected | Under process
+  String recipientMemberId;
+  String financialYear;
+  String assistingAgency;
+  bool? apgFacilitationRequested;
 
   _SchemeItem({
     required this.id,
@@ -23,6 +28,11 @@ class _SchemeItem {
     this.status = '',
     this.utility = '',
     this.reason = '',
+    this.applicationStatus = '',
+    this.recipientMemberId = '',
+    this.financialYear = '',
+    this.assistingAgency = '',
+    this.apgFacilitationRequested,
   });
 
   Map<String, dynamic> toJson() => {
@@ -32,6 +42,11 @@ class _SchemeItem {
     'status': status,
     'utility': utility,
     'reason': reason,
+    'application_status': applicationStatus,
+    'recipient_member_id': recipientMemberId,
+    'financial_year': financialYear,
+    'assisting_agency': assistingAgency,
+    'apg_facilitation_requested': apgFacilitationRequested,
   };
 
   factory _SchemeItem.fromJson(Map<String, dynamic> json) {
@@ -44,6 +59,11 @@ class _SchemeItem {
       status: (json['status'] as String?) ?? '',
       utility: (json['utility'] as String?) ?? '',
       reason: (json['reason'] as String?) ?? '',
+      applicationStatus: (json['application_status'] as String?) ?? '',
+      recipientMemberId: (json['recipient_member_id'] as String?) ?? '',
+      financialYear: (json['financial_year'] as String?) ?? '',
+      assistingAgency: (json['assisting_agency'] as String?) ?? '',
+      apgFacilitationRequested: json['apg_facilitation_requested'] as bool?,
     );
   }
 }
@@ -103,6 +123,9 @@ class SchemeMatrixSectionWidget extends StatefulWidget {
 
   final bool isReadOnly;
 
+  /// Optional full answers map (used for Section B1 household member linkage).
+  final Map<String, dynamic>? allAnswers;
+
   const SchemeMatrixSectionWidget({
     super.key,
     required this.o01Answer,
@@ -115,6 +138,7 @@ class SchemeMatrixSectionWidget extends StatefulWidget {
     required this.answer,
     required this.onMatrixAnswer,
     this.isReadOnly = false,
+    this.allAnswers,
   });
 
   // Legacy constructor alias kept for backward compatibility (review widget).
@@ -127,6 +151,7 @@ class SchemeMatrixSectionWidget extends StatefulWidget {
     required List<String> o01Options,
     required dynamic o02Answer,
     required String o02QuestionText,
+    Map<String, dynamic>? allAnswers,
   }) {
     return SchemeMatrixSectionWidget(
       key: key,
@@ -140,6 +165,7 @@ class SchemeMatrixSectionWidget extends StatefulWidget {
       answer: answer,
       onMatrixAnswer: (_) {},
       isReadOnly: true,
+      allAnswers: allAnswers,
     );
   }
 
@@ -186,6 +212,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   List<_SchemeItem> _buildInitialItems() {
     // Parse saved matrix from answer
     final Map<String, _SchemeItem> savedByCode = {};
+    final List<_SchemeItem> savedOthers = [];
     final raw = widget.answer;
     if (raw != null) {
       List<dynamic>? list;
@@ -201,7 +228,9 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         for (final item in list) {
           if (item is Map<String, dynamic>) {
             final parsed = _SchemeItem.fromJson(item);
-            if (parsed.schemeCode.isNotEmpty) {
+            if (parsed.schemeCode == 'other') {
+              savedOthers.add(parsed);
+            } else if (parsed.schemeCode.isNotEmpty) {
               savedByCode[parsed.schemeCode] = parsed;
             }
           }
@@ -209,61 +238,119 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
       }
     }
 
-    return _kFixedSchemes.map((def) {
+    final result = <_SchemeItem>[];
+    for (final def in _kFixedSchemes) {
       final code = def['code']!;
       final defaultName = def['name']!;
+      if (code == 'other') {
+        if (savedOthers.isNotEmpty) {
+          result.addAll(savedOthers);
+        } else {
+          result.add(_SchemeItem(
+            id: const Uuid().v4(),
+            schemeCode: 'other',
+            schemeName: '',
+          ));
+        }
+        continue;
+      }
       final saved = savedByCode[code];
       if (saved != null) {
-        // Reuse the persisted item (including its stable id)
-        return _SchemeItem(
+        result.add(_SchemeItem(
           id: saved.id,
           schemeCode: code,
-          schemeName: saved.schemeName.isNotEmpty
-              ? saved.schemeName
-              : defaultName,
+          schemeName: saved.schemeName.isNotEmpty ? saved.schemeName : defaultName,
           status: saved.status,
           utility: saved.utility,
           reason: saved.reason,
-        );
+          applicationStatus: saved.applicationStatus,
+          recipientMemberId: saved.recipientMemberId,
+          financialYear: saved.financialYear,
+          assistingAgency: saved.assistingAgency,
+          apgFacilitationRequested: saved.apgFacilitationRequested,
+        ));
+      } else {
+        result.add(_SchemeItem(
+          id: const Uuid().v4(),
+          schemeCode: code,
+          schemeName: defaultName,
+        ));
       }
-      // New item — generate a stable UUID now (will be persisted on first save)
-      return _SchemeItem(
-        id: const Uuid().v4(),
-        schemeCode: code,
-        schemeName: defaultName,
-      );
-    }).toList();
+    }
+    return result;
+  }
+
+  TextEditingController _ctrl(String key, String initialText) {
+    return _controllers.putIfAbsent(
+      key,
+      () => TextEditingController(text: initialText),
+    );
+  }
+
+  List<Map<String, String>> _getHouseholdMembers() {
+    final raw = widget.allAnswers?['b1_members'];
+    final list = <Map<String, String>>[];
+    if (raw is List) {
+      for (final item in raw) {
+        if (item is Map) {
+          final id = item['member_id']?.toString() ?? '';
+          final name = item['member_name']?.toString() ?? '';
+          if (id.isNotEmpty) {
+            list.add({'id': id, 'label': name.isNotEmpty ? '$id – $name' : id});
+          }
+        }
+      }
+    }
+    return list;
+  }
+
+  String _schemeBriefing(String code) {
+    switch (code) {
+      case 'ration_card':
+        return 'National Food Security Act (NFSA) / PDS subsidized foodgrains for eligible households.';
+      case 'kisan_credit_card':
+        return 'Short-term institutional crop/livestock working capital credit at subsidized interest rates.';
+      case 'mgnrega_job_card':
+        return 'Guaranteed 100 days of unskilled wage employment per financial year for rural households.';
+      case 'pm_kisan':
+        return 'Direct income support of ₹6,000/year in 3 equal installments to eligible landholding farmer families.';
+      case 'pmfby':
+        return 'Pradhan Mantri Fasal Bima Yojana: crop insurance against natural calamities, pests, and diseases.';
+      case 'shg_membership':
+        return 'Self-Help Group (NRLM/SRLM) membership for savings, revolving fund, and livelihood credit.';
+      case 'fpo_membership':
+        return 'Farmer Producer Organization membership for collective input procurement and produce marketing.';
+      case 'soil_health_card':
+        return 'Soil testing and nutrient dosage recommendation card issued by Agriculture Department.';
+      default:
+        return 'Central or State Government welfare / agricultural support scheme.';
+    }
   }
 
   void _initControllers() {
     for (final item in _items) {
-      _controllers['${item.schemeCode}_utility'] = TextEditingController(
-        text: item.utility,
-      );
-      _controllers['${item.schemeCode}_reason'] = TextEditingController(
-        text: item.reason,
-      );
+      _ctrl('${item.id}_utility', item.utility);
+      _ctrl('${item.id}_reason', item.reason);
+      _ctrl('${item.id}_year', item.financialYear);
+      _ctrl('${item.id}_agency', item.assistingAgency);
       if (item.schemeCode == 'other') {
-        _controllers['other_name'] = TextEditingController(
-          text: item.schemeName,
-        );
+        _ctrl('${item.id}_other_name', item.schemeName);
       }
     }
   }
 
   void _syncController(_SchemeItem item) {
-    final utilityKey = '${item.schemeCode}_utility';
-    final reasonKey = '${item.schemeCode}_reason';
-    if (_controllers[utilityKey]?.text != item.utility) {
-      _controllers[utilityKey]?.text = item.utility;
+    void sync(String key, String val) {
+      final c = _ctrl(key, val);
+      if (c.text != val) c.text = val;
     }
-    if (_controllers[reasonKey]?.text != item.reason) {
-      _controllers[reasonKey]?.text = item.reason;
-    }
+
+    sync('${item.id}_utility', item.utility);
+    sync('${item.id}_reason', item.reason);
+    sync('${item.id}_year', item.financialYear);
+    sync('${item.id}_agency', item.assistingAgency);
     if (item.schemeCode == 'other') {
-      if (_controllers['other_name']?.text != item.schemeName) {
-        _controllers['other_name']?.text = item.schemeName;
-      }
+      sync('${item.id}_other_name', item.schemeName);
     }
   }
 
@@ -379,6 +466,26 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           _buildSchemeCard(theme, i),
           const SizedBox(height: 8),
         ],
+        if (!widget.isReadOnly)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  final newItem = _SchemeItem(
+                    id: const Uuid().v4(),
+                    schemeCode: 'other',
+                    schemeName: '',
+                  );
+                  _items.add(newItem);
+                  _expandedIndex = _items.length - 1;
+                });
+                _notifyChange();
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Other Central / State Scheme'),
+            ),
+          ),
       ],
     );
   }
@@ -728,7 +835,30 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                         ),
                       ),
                     ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.info_outline, size: 18),
+                    color: AppTheme.primary,
+                    tooltip: 'Scheme Info',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () {
+                      showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(displayName),
+                          content: Text(_schemeBriefing(item.schemeCode)),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 4),
                   // Chevron
                   AnimatedRotation(
                     turns: isExpanded ? 0.25 : 0,
@@ -770,7 +900,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                     const SizedBox(height: 8),
                     _buildTextField(
-                      controller: _controllers['other_name']!,
+                      controller: _ctrl('${item.id}_other_name', item.schemeName),
                       hint: 'Enter scheme or service name',
                       onChanged: (v) => _onOtherNameChanged(item, v),
                     ),
@@ -824,10 +954,80 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                     const SizedBox(height: 8),
                     _buildTextField(
-                      controller: _controllers['${item.schemeCode}_utility']!,
+                      controller: _ctrl('${item.id}_utility', item.utility),
                       hint: 'Describe how this scheme was useful',
                       onChanged: (v) => _onUtilityChanged(item, v),
                       maxLines: 3,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: ['Pending', 'Approved', 'Rejected', 'Under process'].contains(item.applicationStatus)
+                                ? item.applicationStatus
+                                : null,
+                            decoration: const InputDecoration(
+                              labelText: 'Application Status',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            items: ['Approved', 'Pending', 'Under process', 'Rejected']
+                                .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12))))
+                                .toList(),
+                            onChanged: widget.isReadOnly
+                                ? null
+                                : (v) {
+                                    setState(() => item.applicationStatus = v ?? '');
+                                    _notifyChange();
+                                  },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _ctrl('${item.id}_year', item.financialYear),
+                            hint: 'FY (e.g. 2024-25)',
+                            onChanged: (v) {
+                              item.financialYear = v;
+                              _notifyChange();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_getHouseholdMembers().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _getHouseholdMembers().any((m) => m['id'] == item.recipientMemberId)
+                            ? item.recipientMemberId
+                            : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Recipient Household Member',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _getHouseholdMembers()
+                            .map((m) => DropdownMenuItem(value: m['id'], child: Text(m['label']!, style: const TextStyle(fontSize: 12))))
+                            .toList(),
+                        onChanged: widget.isReadOnly
+                            ? null
+                            : (v) {
+                                setState(() => item.recipientMemberId = v ?? '');
+                                _notifyChange();
+                              },
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _buildTextField(
+                      controller: _ctrl('${item.id}_agency', item.assistingAgency),
+                      hint: 'Assisting agency / person (e.g. VLW, GP, Bank, Self)',
+                      onChanged: (v) {
+                        item.assistingAgency = v;
+                        _notifyChange();
+                      },
                     ),
                   ],
 
@@ -844,12 +1044,46 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                     const SizedBox(height: 8),
                     _buildTextField(
-                      controller: _controllers['${item.schemeCode}_reason']!,
+                      controller: _ctrl('${item.id}_reason', item.reason),
                       hint: 'Explain why this scheme was not availed',
                       onChanged: (v) => _onReasonChanged(item, v),
                       maxLines: 3,
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Request APG facilitation assistance?',
+                          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Yes', style: TextStyle(fontSize: 11)),
+                        selected: item.apgFacilitationRequested == true,
+                        selectedColor: AppTheme.primaryContainer,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (_) {
+                                setState(() => item.apgFacilitationRequested = true);
+                                _notifyChange();
+                              },
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: const Text('No', style: TextStyle(fontSize: 11)),
+                        selected: item.apgFacilitationRequested == false,
+                        selectedColor: AppTheme.primaryContainer,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (_) {
+                                setState(() => item.apgFacilitationRequested = false);
+                                _notifyChange();
+                              },
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

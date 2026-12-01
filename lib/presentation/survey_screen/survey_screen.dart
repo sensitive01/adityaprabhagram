@@ -32,6 +32,11 @@ import './widgets/survey_nav_bar_widget.dart';
 import './widgets/survey_progress_header_widget.dart';
 import './widgets/survey_review_widget.dart';
 import '../../core/constants/survey_canonical_sections.dart';
+import '../../core/utils/privacy_mask_utils.dart';
+import './widgets/household_income_section_widget.dart';
+import './widgets/produce_marketing_section_widget.dart';
+import './widgets/food_security_section_widget.dart';
+import './widgets/gender_participation_section_widget.dart';
 
 // --- DATA MODELS ---
 
@@ -282,6 +287,12 @@ class SurveyScreen extends StatefulWidget {
   /// Hides all Field Agent-specific status chips and controls in the app bar.
   final bool isHouseholdView;
 
+  /// Longitudinal survey round: 'baseline' | 'mid_term' | 'end_line'
+  final String surveyRound;
+
+  /// Optional reference to the prior approved survey when conducting a re-survey.
+  final String? parentSurveyId;
+
   const SurveyScreen({
     super.key,
     required this.householdId,
@@ -289,6 +300,8 @@ class SurveyScreen extends StatefulWidget {
     this.surveyId,
     this.surveyMode = 'start',
     this.isHouseholdView = false,
+    this.surveyRound = 'baseline',
+    this.parentSurveyId,
   });
 
   static SurveyScreen create({
@@ -297,6 +310,8 @@ class SurveyScreen extends StatefulWidget {
     String? surveyId,
     String surveyMode = 'start',
     bool isHouseholdView = false,
+    String surveyRound = 'baseline',
+    String? parentSurveyId,
   }) {
     return SurveyScreen(
       householdId: householdId,
@@ -304,6 +319,8 @@ class SurveyScreen extends StatefulWidget {
       surveyId: surveyId,
       surveyMode: surveyMode,
       isHouseholdView: isHouseholdView,
+      surveyRound: surveyRound,
+      parentSurveyId: parentSurveyId,
     );
   }
 
@@ -453,6 +470,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
         return 'Correction Required';
       case 'edit':
         return 'Resume Draft';
+      case 'resurvey':
+        if (widget.surveyRound == 'mid_term') return 'Mid-term Re-Survey';
+        if (widget.surveyRound == 'end_line') return 'End-line Re-Survey';
+        return 'Re-Survey';
       default:
         return 'Socio-Economics Baseline Survey';
     }
@@ -722,15 +743,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
     return best?['id'] as String?;
-  }
-
-  /// All active numeric questions belonging to Section J / Income, in display_order.
-  List<SurveyQuestion> get _kNumericQuestions {
-    final kId = _kSectionId;
-    if (kId == null) return [];
-    return _questions
-        .where((q) => q.sectionId == kId && q.type == QuestionType.number)
-        .toList();
   }
 
   // ── Section K (Employment Seasonality) helpers ────────────────────────────
@@ -1005,6 +1017,64 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return _currentSectionId == dId;
   }
 
+  // ── Section L (Marketing of Farm Produce) helpers ─────────────────────────
+
+  /// The section_id of Section L (Marketing of Farm Produce), or null if not found.
+  String? get _marketingSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'L' || c == 'SEC-L') && (t.contains('marketing') || t.contains('produce') || t.contains('farm produce'))) {
+        return s['id'] as String?;
+      }
+    }
+    for (final s in _orderedSections) {
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (t.contains('marketing') || t.contains('farm produce')) {
+        return s['id'] as String?;
+      }
+    }
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'L' || c == 'SEC-L') && !t.contains('seasonality') && !t.contains('calendar')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  /// The display_order of Section L, or -1 if not found.
+  int get _marketingSectionDisplayOrder {
+    final mId = _marketingSectionId;
+    if (mId == null) return -1;
+    final sec = _orderedSections.firstWhere(
+      (s) => s['id'] == mId,
+      orElse: () => {'displayOrder': -1},
+    );
+    return sec['displayOrder'] as int? ?? -1;
+  }
+
+  /// Helper to get the display order of any section by its ID.
+  int _sectionDisplayOrder(String? secId) {
+    if (secId == null) return -1;
+    final sec = _orderedSections.firstWhere(
+      (s) => s['id'] == secId,
+      orElse: () => {'displayOrder': -1},
+    );
+    return sec['displayOrder'] as int? ?? -1;
+  }
+
+  /// True when the questionnaire is showing Section L (Marketing of Farm Produce)
+  /// as a structured produce marketing experience.
+  bool get _isMarketingSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_questions.isEmpty) return false;
+    final mId = _marketingSectionId;
+    if (mId == null) return false;
+    return _currentSectionId == mId;
+  }
+
   // ── Section O (Government Schemes) helpers ────────────────────────────────
 
   /// Returns true when Section O (section_code == 'SEC-O' or 'O') exists.
@@ -1062,28 +1132,35 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section P (Extension Services / P2 Training Needs) helpers ───────────
+  // ── Section U (Skill-Based Need Assessment & Training) helpers ─────────────
 
-  /// Returns true when Section P (section_code == 'SEC-P' or 'P') exists.
+  /// Returns true when Section U / Training Needs exists.
   bool get _hasPSection => _orderedSections.any((s) {
-    final c = s['code'] as String;
-    return c == 'P' || c == 'SEC-P';
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill');
   });
 
-  /// The section_id of Section P, or null if not found.
+  /// The section_id of Section U / Training Needs, or null if not found.
   String? get _pSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'P' || c == 'SEC-P') return s['id'] as String?;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
 
-  /// The display_order of Section P, or -1 if not found.
+  /// The display_order of Section U / Training Needs, or -1 if not found.
   int get _pSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'P' || c == 'SEC-P') return (s['displayOrder'] as int? ?? -1);
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1104,19 +1181,47 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section R (Gender & Decision Making) helpers ──────────────────────────
+  // ── Section Q (Gender, Women & Youth Participation) helpers ───────────────
 
-  /// Returns true when Section R (section_code == 'R' or 'SEC-R') exists.
+  /// The section_id of Section Q, or null if not found.
+  String? get _qSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'Q' || c == 'SEC-Q' || t.contains('gender') || t.contains('women & youth')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  /// The display_order of Section Q, or -1 if not found.
+  int get _qSectionDisplayOrder => _sectionDisplayOrder(_qSectionId);
+
+  /// True when the questionnaire is showing Section Q (Gender, Women & Youth).
+  bool get _isQSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_questions.isEmpty) return false;
+    final qId = _qSectionId;
+    if (qId == null) return false;
+    return _currentSectionId == qId;
+  }
+
+  // ── Section R (Major Household Expenditure) helpers ───────────────────────
+
+  /// Returns true when Section R (Expenditure) exists.
   bool get _hasRSection => _orderedSections.any((s) {
-    final c = s['code'] as String;
-    return c == 'R' || c == 'SEC-R';
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'R' || c == 'SEC-R' || t.contains('expenditure');
   });
 
   /// The section_id of Section R, or null if not found.
   String? get _rSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'R' || c == 'SEC-R') return s['id'] as String?;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) return s['id'] as String?;
     }
     return null;
   }
@@ -1124,8 +1229,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// The display_order of Section R, or -1 if not found.
   int get _rSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'R' || c == 'SEC-R') return (s['displayOrder'] as int? ?? -1);
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
@@ -1162,28 +1268,32 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section S (Major Household Expenditure) helpers ──────────────────────
+  // ── Section S (Legacy Household Expenditure fallback only) ────────────────
 
-  /// Returns true when Section S (section_code == 'S' or 'SEC-S') exists.
+  /// Returns true only for legacy templates where S is Household Expenditure.
+  /// In canonical 24-section schema, S is Operational Gap (DB questions) and R is Expenditure.
   bool get _hasSSSection => _orderedSections.any((s) {
-    final c = s['code'] as String;
-    return c == 'S' || c == 'SEC-S';
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return (c == 'S' || c == 'SEC-S') && t.contains('expenditure');
   });
 
-  /// The section_id of Section S, or null if not found.
+  /// The section_id of legacy Section S Expenditure, or null.
   String? get _sSectionId {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'S' || c == 'SEC-S') return s['id'] as String?;
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section S, or -1 if not found.
+  /// The display_order of legacy Section S Expenditure, or -1.
   int get _sSectionDisplayOrder {
     for (final s in _orderedSections) {
-      final c = s['code'] as String;
-      if (c == 'S' || c == 'SEC-S') return (s['displayOrder'] as int? ?? -1);
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
@@ -1278,28 +1388,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section X (Border-Specific Constraints) helpers ───────────────────────
+  // ── Section V (Border-Specific Constraints) helpers ───────────────────────
 
-  /// Returns true when Section X (section_code == 'X' or 'SEC-X') exists.
+  /// Returns true when Section V (Border-Specific Constraints) exists.
   bool get _hasXSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
-    return c == 'X' || c == 'SEC-X' || c.startsWith('X-');
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'V' || c == 'SEC-V' || t.contains('border');
   });
 
-  /// The section_id of Section X, or null if not found.
+  /// The section_id of Section V (Border-Specific Constraints), or null if not found.
   String? get _xSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'X' || c == 'SEC-X' || c.startsWith('X-')) return s['id'] as String?;
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'V' || c == 'SEC-V' || t.contains('border')) return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section X, or -1 if not found.
+  /// The display_order of Section V (Border-Specific Constraints), or -1 if not found.
   int get _xSectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'X' || c == 'SEC-X' || c.startsWith('X-')) return (s['displayOrder'] as int? ?? -1);
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'V' || c == 'SEC-V' || t.contains('border')) return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
@@ -1336,28 +1449,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section Y (Household Priority Needs) helpers ──────────────────────────
+  // ── Section W (Household Priority Needs) helpers ──────────────────────────
 
-  /// Returns true when Section Y (section_code == 'Y' or 'SEC-Y') exists.
+  /// Returns true when Section W (or legacy Y) Household Priority Needs exists.
   bool get _hasYSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
-    return c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-');
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs');
   });
 
-  /// The section_id of Section Y, or null if not found.
+  /// The section_id of Section W / Y, or null if not found.
   String? get _ySectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-')) return s['id'] as String?;
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs')) return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section Y, or -1 if not found.
+  /// The display_order of Section W / Y, or -1 if not found.
   int get _ySectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-')) return (s['displayOrder'] as int? ?? -1);
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs')) return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
@@ -1394,28 +1510,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return best?['id'] as String?;
   }
 
-  // ── Section Z (Enumerator Observation) helpers ────────────────────────────
+  // ── Section X (Enumerator Observation) helpers ────────────────────────────
 
-  /// Returns true when Section Z (section_code == 'Z' or 'SEC-Z') exists.
+  /// Returns true when Section X (or legacy Z) Enumerator Observation exists.
   bool get _hasZSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
-    return c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-');
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation');
   });
 
-  /// The section_id of Section Z, or null if not found.
+  /// The section_id of Section X / Z, or null if not found.
   String? get _zSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-')) return s['id'] as String?;
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation')) return s['id'] as String?;
     }
     return null;
   }
 
-  /// The display_order of Section Z, or -1 if not found.
+  /// The display_order of Section X / Z, or -1 if not found.
   int get _zSectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-')) return (s['displayOrder'] as int? ?? -1);
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation')) return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
   }
@@ -1765,10 +1884,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isLivestockSectionMode || _isFSectionMode) return 5;
     if (_isKSectionMode) return 10;
     if (_isLSectionMode) return 11;
+    if (_isMarketingSectionMode) return 12;
     if (_isOSectionMode) return 14;
+    if (_isQSectionMode) return 17;
+    if (_isRSectionMode) return 18;
+    if (_isSSectionMode) return 19;
+    if (_isTSectionMode) return 20;
     if (_isPSectionMode) return 21;
-    if (_isRSectionMode || _isTSectionMode) return 17;
-    if (_isSSectionMode) return 18;
     if (_isXSectionMode) return 22;
     if (_isYSectionMode) return 23;
     if (_isZSectionMode) return 24;
@@ -1961,11 +2083,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isLSectionMode) {
       return true; // L section: all fields optional to proceed
     }
+    if (_isMarketingSectionMode) {
+      return true; // Marketing section: all fields optional to proceed
+    }
     if (_isOSectionMode) {
       return true; // O section matrix: all fields optional to proceed
     }
     if (_isPSectionMode) {
-      return true; // P2 training needs: all fields optional to proceed
+      return true; // U training needs: all fields optional to proceed
+    }
+    if (_isQSectionMode) {
+      return true; // Q gender/women/youth: all fields optional to proceed
     }
     if (_isRSectionMode) {
       return true; // R gender/decision making: all fields optional to proceed
@@ -2738,10 +2866,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (row != null) {
         final responses = row['responses'];
         if (responses is Map) {
-          final loaded = <String, dynamic>{};
+          final rawLoaded = <String, dynamic>{};
           responses.forEach((key, value) {
-            if (key is String) loaded[key] = value;
+            if (key is String) rawLoaded[key] = value;
           });
+          final loaded = PrivacyMaskUtils.transformAadhaarInResponses(
+            rawLoaded,
+            encrypt: false,
+          );
 
           // ── Remap option_value → option_text for multipleChoice answers ──
           for (final q in _dbQuestions) {
@@ -2807,8 +2939,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _isLoadingAnswers = false;
           if (_isReadOnly) {
             _isReviewMode = true;
-          } else if (widget.surveyMode == 'edit') {
-            _jumpToFirstUnanswered();
           }
         });
       }
@@ -2835,10 +2965,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
         final responsesJson = localRow['responses_json'] as String? ?? '{}';
         final responses = jsonDecode(responsesJson);
         if (responses is Map) {
-          final loaded = <String, dynamic>{};
+          final rawLoaded = <String, dynamic>{};
           responses.forEach((key, value) {
-            if (key is String) loaded[key] = value;
+            if (key is String) rawLoaded[key] = value;
           });
+          final loaded = PrivacyMaskUtils.transformAadhaarInResponses(
+            rawLoaded,
+            encrypt: false,
+          );
           if (mounted) {
             setState(() {
               _answers.addAll(loaded);
@@ -2856,8 +2990,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _isLoadingAnswers = false;
           if (_isReadOnly) {
             _isReviewMode = true;
-          } else if (widget.surveyMode == 'edit') {
-            _jumpToFirstUnanswered();
           }
         });
       }
@@ -2893,7 +3025,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // Check Section C (Land Holding)
     final cCompleted = _hasCSection &&
         _answers.keys.any((k) =>
-            (k.startsWith('c_') || k.startsWith('C_')) &&
+            (k.startsWith('c_') ||
+                k.startsWith('C_') ||
+                k.startsWith('C-') ||
+                k.contains('land_holding') ||
+                k.contains('household_assets')) &&
             _isAnswerFilled(_answers[k]));
     if (!cCompleted) {
       final cId = _cSectionId;
@@ -3115,62 +3251,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    // ── Section E mode: advance to section after E ───────────────────────
+    // ── Section D33–D36 (Crop Pest & Disease) mode: advance to Section E ──
     if (_isPestSectionMode) {
-      if (_hasFSection) {
-        final fId = _fSectionId;
-        final fIdx = fId != null ? _questions.indexWhere((q) => q.sectionId == fId) : -1;
-        setState(() {
-          _isPestSectionMode = false;
-          _isFSectionMode = true;
-          if (fIdx >= 0) {
-            _currentQuestionIndex = fIdx;
-          } else {
-            final pestOrder = _pestSectionDisplayOrder;
-            for (int i = 0; i < _questions.length; i++) {
-              final secOrder = (_orderedSections.firstWhere(
-                (s) => s['id'] == _questions[i].sectionId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder'] as int?) ?? -1;
-              if (secOrder > pestOrder) {
-                _currentQuestionIndex = i;
-                break;
-              }
-            }
-          }
-        });
-        return;
-      }
-      final pestOrder = _pestSectionDisplayOrder;
-      int nextVisibleAfterPest = -1;
-      for (int i = 0; i < _questions.length; i++) {
-        final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
-        if (secOrder > pestOrder && _isQuestionVisible(q)) {
-          nextVisibleAfterPest = i;
-          break;
-        }
-      }
-      if (nextVisibleAfterPest >= 0) {
-        setState(() {
-          _isPestSectionMode = false;
-          _currentQuestionIndex = nextVisibleAfterPest;
-        });
-        return;
-      }
-      if (_hasLSection) {
-        setState(() {
-          _isPestSectionMode = false;
-          _isLSectionMode = true;
-        });
-        return;
-      }
+      final eId = _eSectionId;
+      final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
       setState(() {
         _isPestSectionMode = false;
-        _isReviewMode = true;
+        _isLivestockSectionMode = true;
+        if (eIdx >= 0) _currentQuestionIndex = eIdx;
       });
       return;
     }
@@ -3216,7 +3304,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final state = _agriculturalInfoKey.currentState;
       if (state != null) {
         if (!state.validateCurrentPage()) return;
-        if (_dSectionPageIndex < 1) {
+        if (_dSectionPageIndex < 2) {
           setState(() {
             _dSectionPageIndex++;
             state.goToPage(_dSectionPageIndex);
@@ -3226,12 +3314,75 @@ class _SurveyScreenState extends State<SurveyScreen> {
         state.saveData();
       }
       _dSectionPageIndex = 0;
+      if (_currentSurveyId != null) {
+        // Advance to D33–D36: Crop Pest & Disease Inventory before Section E
+        setState(() {
+          _isPestSectionMode = true;
+        });
+        return;
+      }
       final eId = _eSectionId;
       final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
       // Advance to canonical Section E: Livestock Inventory & Management
       setState(() {
         _isLivestockSectionMode = true;
         if (eIdx >= 0) _currentQuestionIndex = eIdx;
+      });
+      return;
+    }
+
+    // ── Section Q (Gender, Women & Youth Participation) mode ───────────────
+    if (_isQSectionMode) {
+      final qId = _qSectionId;
+      final qOrder = _qSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != qId) {
+          final order = _sectionDisplayOrder(q.sectionId);
+          if (order > qOrder) {
+            nextIdx = i;
+            break;
+          }
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      if (_hasRSection) {
+        setState(() => _isRSectionMode = true);
+        return;
+      }
+      setState(() => _isReviewMode = true);
+      return;
+    }
+
+    // ── Section L (Marketing of Farm Produce) mode ───────────────────────
+    if (_isMarketingSectionMode) {
+      final mId = _marketingSectionId;
+      final mOrder = _marketingSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != mId) {
+          final qOrder = _sectionDisplayOrder(q.sectionId);
+          if (qOrder > mOrder) {
+            nextIdx = i;
+            break;
+          }
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
+        _isReviewMode = true;
       });
       return;
     }
@@ -4113,6 +4264,60 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    // ── In Section Q (Gender, Women & Youth) mode ──────────────────
+    if (_isQSectionMode) {
+      final qId = _qSectionId;
+      final qOrder = _qSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != qId) {
+          final order = _sectionDisplayOrder(q.sectionId);
+          if (order < qOrder) {
+            prevIdx = i;
+            break;
+          }
+        }
+      }
+      if (prevIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = prevIdx;
+        });
+        return;
+      }
+      setState(() {
+        _currentQuestionIndex = 0;
+      });
+      return;
+    }
+
+    // ── In Section L (Produce Marketing) mode ─────────────────────
+    if (_isMarketingSectionMode) {
+      final mId = _marketingSectionId;
+      final mOrder = _marketingSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != mId) {
+          final qOrder = _sectionDisplayOrder(q.sectionId);
+          if (qOrder < mOrder) {
+            prevIdx = i;
+            break;
+          }
+        }
+      }
+      if (prevIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = prevIdx;
+        });
+        return;
+      }
+      setState(() {
+        _currentQuestionIndex = 0;
+      });
+      return;
+    }
+
     // ── In Section D (Agricultural Information) mode ─────────────
     if (_isDSectionMode) {
       final state = _agriculturalInfoKey.currentState;
@@ -4253,11 +4458,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // ── In C-10 Livestock mode: go back to Asset Matrix ───────────────────
     // ── In Section E mode: go back to Section D ───────────────────
     if (_isLivestockSectionMode) {
+      if (_currentSurveyId != null) {
+        setState(() {
+          _isLivestockSectionMode = false;
+          _isPestSectionMode = true;
+        });
+        return;
+      }
       final dId = _dSectionId;
       final dIdx = dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
       setState(() {
         _isLivestockSectionMode = false;
-        _dSectionPageIndex = 1;
+        _dSectionPageIndex = 2;
         if (dIdx >= 0) _currentQuestionIndex = dIdx;
       });
       return;
@@ -5262,6 +5474,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    if (_isCorrectionMode && _currentSurveyId != null) {
+      final reasonCtrl = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Correction Audit Reason'),
+          content: TextField(
+            controller: reasonCtrl,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              hintText: 'Briefly describe what was corrected & why...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Submit Correction'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      _answers['_last_correction_reason'] = reasonCtrl.text.trim();
+      _answers['_last_corrected_at'] = DateTime.now().toIso8601String();
+      reasonCtrl.dispose();
+    }
+
     setState(() => _isSubmitting = true);
     try {
       final client = SupabaseService.instance.client;
@@ -5270,14 +5514,32 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
       // Determine the target status
       final targetStatus = 'submitted';
+      final encryptedResponses = PrivacyMaskUtils.transformAadhaarInResponses(
+        _answers,
+        encrypt: true,
+      );
 
       if (_currentSurveyId != null) {
+        Map<String, dynamic>? oldSnapshot;
+        if (_isCorrectionMode) {
+          try {
+            final prev = await client
+                .from('surveys')
+                .select('status, responses, updated_at, submitted_at')
+                .eq('id', _currentSurveyId!)
+                .maybeSingle();
+            if (prev != null) {
+              oldSnapshot = Map<String, dynamic>.from(prev);
+            }
+          } catch (_) {}
+        }
+
         // Update existing survey
         await client
             .from('surveys')
             .update({
               'status': targetStatus,
-              'responses': _answers,
+              'responses': encryptedResponses,
               'submitted_at': DateTime.now().toIso8601String(),
               'last_survey_date': DateTime.now().toIso8601String().substring(
                 0,
@@ -5286,23 +5548,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
               'updated_at': DateTime.now().toIso8601String(),
             })
             .eq('id', _currentSurveyId!);
+
+        if (_isCorrectionMode) {
+          try {
+            await client.from('audit_log').insert({
+              'table_name': 'surveys',
+              'record_id': _currentSurveyId,
+              'action': 'CORRECTION_EDIT',
+              if (oldSnapshot != null) 'old_data': oldSnapshot,
+              'new_data': {
+                'correction_reason': _answers['_last_correction_reason'],
+                'corrected_at': _answers['_last_corrected_at'],
+                'survey_round': widget.surveyRound,
+              },
+              'performed_by': uid,
+            });
+          } catch (e) {
+            debugPrint('Audit log insert skipped: $e');
+          }
+        }
       } else {
         // Create new survey and submit immediately
-        final inserted = await client
-            .from('surveys')
-            .insert({
-              'household_id': widget.householdId,
-              'agent_id': uid,
-              'status': targetStatus,
-              'responses': _answers,
-              'last_survey_date': DateTime.now().toIso8601String().substring(
-                0,
-                10,
-              ),
-            })
-            .select('id')
-            .single();
-        _currentSurveyId = inserted['id'] as String?;
+        _currentSurveyId = await _insertSurveyRow(client, uid, targetStatus);
       }
 
       if (mounted) setState(() => _isSubmitting = false);
@@ -5453,20 +5720,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 'Correction survey record not found. Please reload the household list.',
               );
             }
-            final inserted = await client
-                .from('surveys')
-                .insert({
-                  'household_id': widget.householdId,
-                  'agent_id': uid,
-                  'status': 'draft',
-                  'responses': _answers,
-                  'last_survey_date': DateTime.now()
-                      .toIso8601String()
-                      .substring(0, 10),
-                })
-                .select('id')
-                .single();
-            final newId = inserted['id'] as String?;
+            final newId = await _insertSurveyRow(client, uid, 'draft');
             if (newId != null && newId.isNotEmpty) {
               _currentSurveyId = newId;
             }
@@ -5481,20 +5735,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             'SAVE DRAFT: Attempting INSERT with household_id=${widget.householdId}, agent_id=$uid',
           );
           try {
-            final inserted = await client
-                .from('surveys')
-                .insert({
-                  'household_id': widget.householdId,
-                  'agent_id': uid,
-                  'status': 'draft',
-                  'responses': _answers,
-                  'last_survey_date': DateTime.now()
-                      .toIso8601String()
-                      .substring(0, 10),
-                })
-                .select('id')
-                .single();
-            final newId = inserted['id'] as String?;
+            final newId = await _insertSurveyRow(client, uid, 'draft');
             if (newId != null && newId.isNotEmpty) {
               _currentSurveyId = newId;
               debugPrint(
@@ -5623,6 +5864,45 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Also enqueues a sync operation for the surveys table.
   /// Fire-and-forget — errors are logged but not surfaced to the user.
 
+  Future<String?> _insertSurveyRow(
+    dynamic client,
+    String uid,
+    String status,
+  ) async {
+    final encryptedResponses = PrivacyMaskUtils.transformAadhaarInResponses(
+      _answers,
+      encrypt: true,
+    );
+    final basePayload = <String, dynamic>{
+      'household_id': widget.householdId,
+      'agent_id': uid,
+      'status': status,
+      'responses': encryptedResponses,
+      'last_survey_date': DateTime.now().toIso8601String().substring(0, 10),
+    };
+    try {
+      final inserted = await client
+          .from('surveys')
+          .insert({
+            ...basePayload,
+            'survey_round': widget.surveyRound,
+            if (widget.parentSurveyId != null)
+              'parent_survey_id': widget.parentSurveyId,
+          })
+          .select('id')
+          .single();
+      return inserted['id'] as String?;
+    } catch (_) {
+      // Fallback if longitudinal columns migration hasn't been applied yet
+      final inserted = await client
+          .from('surveys')
+          .insert(basePayload)
+          .select('id')
+          .single();
+      return inserted['id'] as String?;
+    }
+  }
+
   Future<void> _mirrorDraftToLocalDb({
     required String uid,
     required String status,
@@ -5636,7 +5916,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
       throw Exception('Survey ID is missing.');
     }
 
-    final responsesJson = jsonEncode(_answers);
+    final encryptedResponses = PrivacyMaskUtils.transformAadhaarInResponses(
+      _answers,
+      encrypt: true,
+    );
+    final responsesJson = jsonEncode(encryptedResponses);
 
     await LocalDatabaseService.instance.upsertSurvey(
       surveyId: surveyId,
@@ -5644,6 +5928,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       agentId: uid,
       status: status,
       responsesJson: responsesJson,
+      surveyRound: widget.surveyRound,
+      parentSurveyId: widget.parentSurveyId,
     );
 
     final operationId = 'survey_${surveyId}_draft';
@@ -5652,7 +5938,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       'household_id': widget.householdId,
       'agent_id': uid,
       'status': status,
-      'responses': _answers,
+      'survey_round': widget.surveyRound,
+      if (widget.parentSurveyId != null) 'parent_survey_id': widget.parentSurveyId,
+      'responses': encryptedResponses,
       'updated_at': DateTime.now().toIso8601String(),
     });
 
@@ -5765,6 +6053,56 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final iStr = iAnswer.toString().toLowerCase();
       if (iStr == 'yes' || iStr.contains('yes')) {
         practicing.add('food_processing');
+      }
+    }
+
+    // 4. Check Section D3b (Household Enterprise Profile)
+    final d3b = _answers['D3b_enterprises'];
+    if (d3b is Map) {
+      d3b.forEach((key, val) {
+        if (val is Map) {
+          final status = (val['status'] ?? '').toString().toLowerCase();
+          if (status.isNotEmpty && status != 'none') {
+            final k = key.toString().toLowerCase();
+            if (k.contains('crop') || k.contains('cereal') || k.contains('millet') || k.contains('pulse') || k.contains('oilseed')) {
+              practicing.add('crop_production');
+            } else if (k.contains('horti') || k.contains('fruit') || k.contains('veg') || k.contains('spice')) {
+              practicing.add('horticulture');
+            } else if (k.contains('dairy') || k.contains('poultry') || k.contains('goat') || k.contains('pig') || k.contains('livestock') || k.contains('yak')) {
+              practicing.add('livestock');
+            } else if (k.contains('fish')) {
+              practicing.add('fishery');
+            } else if (k.contains('bee') || k.contains('honey') || k.contains('apiary')) {
+              practicing.add('beekeeping');
+            } else if (k.contains('mushroom')) {
+              practicing.add('mushroom');
+            } else if (k.contains('process') || k.contains('value')) {
+              practicing.add('food_processing');
+            } else if (k.contains('nursery')) {
+              practicing.add('nursery');
+            } else if (k.contains('market') || k.contains('trade')) {
+              practicing.add('marketing_business');
+            }
+          }
+        }
+      });
+    }
+
+    // 5. Check Section B1 (8.1.15 Secondary Skills)
+    final members = _answers['b1_members'];
+    if (members is List) {
+      for (final m in members) {
+        if (m is Map && m['secondary_skills'] is List) {
+          for (final sk in (m['secondary_skills'] as List)) {
+            final s = sk.toString().toLowerCase();
+            if (s.contains('bee')) practicing.add('beekeeping');
+            if (s.contains('mushroom')) practicing.add('mushroom');
+            if (s.contains('food') || s.contains('process')) practicing.add('food_processing');
+            if (s.contains('horti') || s.contains('nursery')) practicing.add('horticulture');
+            if (s.contains('livestock') || s.contains('dairy') || s.contains('poultry')) practicing.add('livestock');
+            if (s.contains('fish')) practicing.add('fishery');
+          }
+        }
       }
     }
 
@@ -5961,6 +6299,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     (_isASectionMode ||
                         _isBSectionMode ||
                         _isCSectionMode ||
+                        _isDSectionMode ||
+                        _isMarketingSectionMode ||
+                        _isQSectionMode ||
                         _isPestSectionMode ||
                         _isFSectionMode ||
                         _isKSectionMode ||
@@ -6029,15 +6370,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: true,
+                              initialAnswers: _answers,
                             )
                           : null,
+                      householdIncomeWidget: HouseholdIncomeSectionWidget(
+                        answer: _answers[kHouseholdIncomeKey] ?? _answers['J-HOUSEHOLD-INCOME'],
+                        allAnswers: _answers,
+                        onAnswer: (_) {},
+                        isReadOnly: true,
+                      ),
                       seasonalityWidget: _currentSurveyId != null
                           ? EmploymentSeasonalitySectionWidget(
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: true,
+                              d3bActiveEnterprises: _resolvePracticingEnterprises(),
                             )
                           : null,
+                      produceMarketingWidget: ProduceMarketingSectionWidget(
+                        answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
+                        onAnswer: (_) {},
+                        isReadOnly: true,
+                      ),
+                      genderParticipationWidget: GenderParticipationSectionWidget(
+                        allAnswers: _answers,
+                        onSaveKey: (_, __) {},
+                        isReadOnly: true,
+                      ),
+                      foodSecurityWidget: FoodSecuritySectionWidget(
+                        answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
+                        onAnswer: (_) {},
+                        isReadOnly: true,
+                      ),
                       schemeMatrixWidget: _hasOSection
                           ? SchemeMatrixSectionWidget.reviewOnly(
                               answer: _answers[_kOSchemeMatrixKey],
@@ -6091,6 +6455,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                           ? P2TrainingNeedsSectionWidget(
                               answer: _answers[_kP2TrainingNeedsKey],
                               practicingEnterprises: _resolvePracticingEnterprises(),
+                              allAnswers: _answers,
                               onAnswer: (_) {},
                               isReadOnly: true,
                             )
@@ -6190,6 +6555,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
+                              d3bActiveEnterprises: _resolvePracticingEnterprises(),
                             )
                           : const Center(
                               child: Padding(
@@ -6252,6 +6618,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                             : (value) => _onAnswer(_kO02QuestionId, value),
                         // Matrix
                         answer: _answers[_kOSchemeMatrixKey],
+                        allAnswers: _answers,
                         onMatrixAnswer: _isReadOnly
                             ? (_) {}
                             : (value) => _onAnswer(_kOSchemeMatrixKey, value),
@@ -6267,9 +6634,33 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       child: P2TrainingNeedsSectionWidget(
                         answer: _answers[_kP2TrainingNeedsKey],
                         practicingEnterprises: _resolvePracticingEnterprises(),
+                        allAnswers: _answers,
+                        onSaveKey: _isReadOnly
+                            ? null
+                            : (k, v) {
+                                _onAnswer(k, v);
+                                _answers[k] = v;
+                              },
                         onAnswer: _isReadOnly
                             ? (_) {}
                             : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
+                        isReadOnly: _isReadOnly,
+                      ),
+                    )
+                  : _isQSectionMode
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: GenderParticipationSectionWidget(
+                        allAnswers: _answers,
+                        onSaveKey: _isReadOnly
+                            ? (_, __) {}
+                            : (k, v) {
+                                _onAnswer(k, v);
+                                _answers[k] = v;
+                              },
                         isReadOnly: _isReadOnly,
                       ),
                     )
@@ -6279,14 +6670,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: GenderDecisionMakingSectionWidget(
-                        answer: _answers[_kRGenderDecisionMakingKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) =>
-                                  _onAnswer(_kRGenderDecisionMakingKey, value),
-                        isReadOnly: _isReadOnly,
-                      ),
+                      child: (_currentSectionTitle.toLowerCase().contains('gender') ||
+                              _currentSectionTitle.toLowerCase().contains('decision'))
+                          ? GenderDecisionMakingSectionWidget(
+                              answer: _answers[_kRGenderDecisionMakingKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) =>
+                                        _onAnswer(_kRGenderDecisionMakingKey, value),
+                              isReadOnly: _isReadOnly,
+                            )
+                          : HouseholdExpenditureSectionWidget(
+                              answer: _answers[_kSHouseholdExpenditureKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) =>
+                                        _onAnswer(_kSHouseholdExpenditureKey, value),
+                              isReadOnly: _isReadOnly,
+                            ),
                     )
                   : _isSSectionMode
                   ? SingleChildScrollView(
@@ -6309,16 +6710,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: GenderWorkDistributionSectionWidget(
-                        answer: _answers[_kTGenderWorkDistributionKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(
-                                _kTGenderWorkDistributionKey,
-                                value,
-                              ),
-                        isReadOnly: _isReadOnly,
-                      ),
+                      child: (_currentSectionTitle.toLowerCase().contains('gender') ||
+                              _currentSectionTitle.toLowerCase().contains('work distribution'))
+                          ? GenderWorkDistributionSectionWidget(
+                              answer: _answers[_kTGenderWorkDistributionKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) => _onAnswer(
+                                      _kTGenderWorkDistributionKey,
+                                      value,
+                                    ),
+                              isReadOnly: _isReadOnly,
+                            )
+                          : FoodSecuritySectionWidget(
+                              answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) {
+                                      _onAnswer(kFoodSecurityKey, value);
+                                      _answers[kFoodSecurityKey] = value;
+                                    },
+                              isReadOnly: _isReadOnly,
+                            ),
                     )
                   : _isXSectionMode
                   ? SingleChildScrollView(
@@ -6366,6 +6779,23 @@ class _SurveyScreenState extends State<SurveyScreen> {
                             ? (_) {}
                             : (value) =>
                                   _onAnswer(_kZEnumeratorObservationKey, value),
+                        isReadOnly: _isReadOnly,
+                      ),
+                    )
+                  : _isMarketingSectionMode
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: ProduceMarketingSectionWidget(
+                        answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
+                        onAnswer: _isReadOnly
+                            ? (_) {}
+                            : (value) {
+                                _onAnswer(kProduceMarketingKey, value);
+                                _answers[kProduceMarketingKey] = value;
+                              },
                         isReadOnly: _isReadOnly,
                       ),
                     )
@@ -6443,6 +6873,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
+                              initialAnswers: _answers,
+                              onDataChanged: (updated) {
+                                setState(() => _answers.addAll(updated));
+                              },
                             )
                           : const Center(
                               child: Padding(
@@ -6575,6 +7009,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isYSectionMode ||
                     _isZSectionMode ||
                     _isDSectionMode ||
+                    _isMarketingSectionMode ||
+                    _isQSectionMode ||
                     _isCSectionMode ||
                     _isAssetMatrixMode ||
                     _isLivestockSectionMode ||
@@ -6596,6 +7032,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isYSectionMode ||
                         _isZSectionMode ||
                         _isDSectionMode ||
+                        _isMarketingSectionMode ||
+                        _isQSectionMode ||
                         _isCSectionMode ||
                         _isAssetMatrixMode ||
                         _isLivestockSectionMode ||
@@ -6929,265 +7367,45 @@ class _SurveyScreenState extends State<SurveyScreen> {
             answer: _answers[q.id],
             onAnswer: _isReadOnly ? (_) {} : (value) => _onAnswer(q.id, value),
             isReadOnly: _isReadOnly,
+            allAnswers: _answers,
+            onSaveKey: _isReadOnly
+                ? null
+                : (k, v) {
+                    _onAnswer(k, v);
+                    _answers[k] = v;
+                  },
           ),
         ],
       ),
     );
   }
 
-  /// Builds the Section K grouped income distribution screen.
-  /// Displays all active numeric questions for Section K on one screen,
-  /// with a dynamically calculated read-only total at the bottom.
+  /// Builds the Section J grouped income distribution screen.
   Widget _buildKSectionWidget(ThemeData theme) {
-    final kQuestions = _kNumericQuestions;
-
-    // Calculate total from current answers
-    double total = 0;
-    for (final q in kQuestions) {
-      final ans = _answers[q.id];
-      if (ans != null) {
-        final str = ans.toString().trim();
-        if (str.isNotEmpty) {
-          total += double.tryParse(str) ?? 0;
-        }
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section header
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.primaryContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Section J: Household Income Distribution',
-                style: GoogleFonts.manrope(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Enter annual income (in Rs.) for each source below.',
-                style: GoogleFonts.manrope(
-                  fontSize: 12,
-                  color: AppTheme.primary.withAlpha(179),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Income source rows
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.outline.withAlpha(51)),
-          ),
-          child: Column(
-            children: [
-              for (int i = 0; i < kQuestions.length; i++) ...[
-                _buildKIncomeRow(theme, kQuestions[i], i, kQuestions.length),
-                if (i < kQuestions.length - 1)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: theme.colorScheme.outline.withAlpha(26),
-                    indent: 16,
-                    endIndent: 16,
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Total Annual Household Income (read-only, calculated)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppTheme.success.withAlpha(20),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppTheme.success.withAlpha(77),
-              width: 1.5,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Annual Household Income (Rs.)',
-                      style: GoogleFonts.manrope(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.success,
-                      ),
-                    ),
-                    Text(
-                      'Auto-calculated from all income sources above',
-                      style: GoogleFonts.manrope(
-                        fontSize: 11,
-                        color: AppTheme.success.withAlpha(179),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.success.withAlpha(26),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.success.withAlpha(77)),
-                ),
-                child: Text(
-                  _formatCurrency(total),
-                  style: GoogleFonts.manrope(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.success,
-                    fontFeatures: [const FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
+    return HouseholdIncomeSectionWidget(
+      answer: _answers[kHouseholdIncomeKey] ??
+          _answers['J-HOUSEHOLD-INCOME'] ??
+          _answers['k_section_income'],
+      allAnswers: _answers,
+      onAnswer: _isReadOnly
+          ? (_) {}
+          : (val) {
+              _onAnswer(kHouseholdIncomeKey, val);
+              _answers[kHouseholdIncomeKey] = val;
+              if (val['categories'] is Map) {
+                final cats = val['categories'] as Map;
+                cats.forEach((catKey, catVal) {
+                  if (catVal is Map && catVal['amount'] != null) {
+                    _onAnswer('income_$catKey', catVal['amount']);
+                  }
+                });
+              }
+              if (val['total_annual_income'] != null) {
+                _onAnswer('income_total', val['total_annual_income']);
+              }
+            },
+      isReadOnly: _isReadOnly,
     );
-  }
-
-  /// Builds a single income source row with label and numeric input.
-  Widget _buildKIncomeRow(
-    ThemeData theme,
-    SurveyQuestion question,
-    int index,
-    int total,
-  ) {
-    final currentValue = _answers[question.id]?.toString() ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Row number badge
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: AppTheme.primaryContainer,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${index + 1}',
-              style: GoogleFonts.manrope(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Income source label
-          Expanded(
-            flex: 3,
-            child: Text(
-              question.questionText,
-              style: GoogleFonts.manrope(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Numeric input field
-          Expanded(
-            flex: 2,
-            child: _isReadOnly
-                ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(51),
-                      ),
-                    ),
-                    child: Text(
-                      currentValue.isEmpty ? '—' : currentValue,
-                      style: GoogleFonts.manrope(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: currentValue.isEmpty
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.onSurface,
-                      ),
-                      textAlign: TextAlign.right,
-                    ),
-                  )
-                : _KIncomeInputField(
-                    questionId: question.id,
-                    initialValue: currentValue,
-                    hint: question.hint ?? 'Rs.',
-                    onChanged: (value) {
-                      _onAnswer(question.id, value);
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Formats a number as Indian currency string (e.g. 11000 → "11,000").
-  String _formatCurrency(double value) {
-    if (value == 0) return '0';
-    // Format with commas for Indian numbering
-    final intVal = value.truncate();
-    final fracVal = value - intVal;
-    String result = intVal.toString();
-    // Insert commas: last 3 digits, then groups of 2
-    if (result.length > 3) {
-      final last3 = result.substring(result.length - 3);
-      String rest = result.substring(0, result.length - 3);
-      final parts = <String>[];
-      while (rest.length > 2) {
-        parts.insert(0, rest.substring(rest.length - 2));
-        rest = rest.substring(0, rest.length - 2);
-      }
-      if (rest.isNotEmpty) parts.insert(0, rest);
-      result = '${parts.join(',')},$last3';
-    }
-    if (fracVal > 0) {
-      result += '.${(fracVal * 100).round().toString().padLeft(2, '0')}';
-    }
-    return result;
   }
 
   Widget _buildAppBar(ThemeData theme) {
@@ -7271,99 +7489,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Stateful input field for Section K income rows.
-/// Uses its own TextEditingController to avoid rebuilding issues.
-class _KIncomeInputField extends StatefulWidget {
-  final String questionId;
-  final String initialValue;
-  final String hint;
-  final ValueChanged<String> onChanged;
-
-  const _KIncomeInputField({
-    required this.questionId,
-    required this.initialValue,
-    required this.hint,
-    required this.onChanged,
-  });
-
-  @override
-  State<_KIncomeInputField> createState() => _KIncomeInputFieldState();
-}
-
-class _KIncomeInputFieldState extends State<_KIncomeInputField> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialValue);
-  }
-
-  @override
-  void didUpdateWidget(_KIncomeInputField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Sync controller if external value changed (e.g. loaded from DB)
-    if (oldWidget.initialValue != widget.initialValue &&
-        _controller.text != widget.initialValue) {
-      _controller.text = widget.initialValue;
-      _controller.selection = TextSelection.fromPosition(
-        TextPosition(offset: _controller.text.length),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextField(
-      controller: _controller,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textAlign: TextAlign.right,
-      style: GoogleFonts.manrope(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: theme.colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        hintText: widget.hint,
-        hintStyle: GoogleFonts.manrope(
-          fontSize: 12,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: theme.colorScheme.outline.withAlpha(102),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: theme.colorScheme.outline.withAlpha(77),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
-        ),
-        filled: true,
-        fillColor: theme.colorScheme.surfaceContainerLowest,
-      ),
-      onChanged: widget.onChanged,
     );
   }
 }

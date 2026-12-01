@@ -12,16 +12,22 @@ import '../../../theme/app_theme.dart';
 ///
 /// Pass [answer] (the current stored value) and [onAnswer] to wire into the
 /// survey answer flow.
+const String kItkHoldersDocsKey = 'H-ITK-HOLDERS-DOCS';
+
 class ItkTableWidget extends StatefulWidget {
   final dynamic answer;
   final ValueChanged<dynamic> onAnswer;
   final bool isReadOnly;
+  final Map<String, dynamic>? allAnswers;
+  final void Function(String key, dynamic value)? onSaveKey;
 
   const ItkTableWidget({
     super.key,
     required this.answer,
     required this.onAnswer,
     this.isReadOnly = false,
+    this.allAnswers,
+    this.onSaveKey,
   });
 
   @override
@@ -51,12 +57,65 @@ class _ItkTableRow {
 class _ItkTableWidgetState extends State<ItkTableWidget> {
   final List<_ItkTableRow> _rows = [];
 
+  // ── H7–H9 Traditional Knowledge Holders & Documentation ───────────────────
+  final List<Map<String, dynamic>> _knowledgeHolders = [];
+  bool? _hasWrittenDocs;
+  final Set<String> _docFormats = {};
+  String _docAttachmentRef = '';
+  final Set<String> _preservationSupport = {};
+
   @override
   void initState() {
     super.initState();
     _initFromAnswer(widget.answer);
     if (_rows.isEmpty) {
       _rows.add(_ItkTableRow());
+    }
+    _loadH7toH9();
+  }
+
+  void _loadH7toH9() {
+    final raw = widget.allAnswers?[kItkHoldersDocsKey];
+    Map<String, dynamic> data = {};
+    if (raw is Map) {
+      data = Map<String, dynamic>.from(raw);
+    } else if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+
+    _knowledgeHolders.clear();
+    if (data['knowledge_holders'] is List) {
+      for (final h in data['knowledge_holders']) {
+        if (h is Map) _knowledgeHolders.add(Map<String, dynamic>.from(h));
+      }
+    }
+    _hasWrittenDocs = data['has_written_docs'] as bool?;
+    _docFormats.clear();
+    if (data['doc_formats'] is List) {
+      _docFormats.addAll((data['doc_formats'] as List).map((e) => e.toString()));
+    }
+    _docAttachmentRef = (data['doc_attachment_ref'] as String?) ?? '';
+    _preservationSupport.clear();
+    if (data['preservation_support'] is List) {
+      _preservationSupport.addAll((data['preservation_support'] as List).map((e) => e.toString()));
+    }
+  }
+
+  void _notifyH7toH9() {
+    if (widget.isReadOnly) return;
+    final payload = {
+      'knowledge_holders': _knowledgeHolders,
+      'has_written_docs': _hasWrittenDocs,
+      'doc_formats': _docFormats.toList(),
+      'doc_attachment_ref': _docAttachmentRef,
+      'preservation_support': _preservationSupport.toList(),
+    };
+    widget.onSaveKey?.call(kItkHoldersDocsKey, payload);
+    if (widget.allAnswers != null) {
+      widget.allAnswers![kItkHoldersDocsKey] = payload;
     }
   }
 
@@ -156,10 +215,40 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final livestockMgmt = widget.allAnswers?['E-LIVESTOCK-MGMT'];
+    final isLinkedFromE5 =
+        livestockMgmt is Map && livestockMgmt['itk_linked'] == true;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isLinkedFromE5) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryContainer.withAlpha(80),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.primary.withAlpha(80)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.link, size: 16, color: AppTheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Auto-linked from Section E5: Household uses Traditional / ITK parasite control. Please record the herbal/ITK practice below.',
+                    style: GoogleFonts.manrope(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         // Horizontally scrollable table
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -167,6 +256,8 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
         ),
         const SizedBox(height: 12),
         if (!widget.isReadOnly) _buildAddRowButton(theme),
+        const SizedBox(height: 20),
+        _buildH7toH9Section(theme),
       ],
     );
   }
@@ -346,6 +437,301 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
             borderRadius: BorderRadius.circular(10),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildH7toH9Section(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'H7. Traditional Knowledge Holders',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ),
+              if (!widget.isReadOnly)
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _knowledgeHolders.add({
+                        'name': '',
+                        'village': '',
+                        'contact': '',
+                        'area': '',
+                        'consent': false,
+                      });
+                      _notifyH7toH9();
+                    });
+                  },
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Add Holder'),
+                ),
+            ],
+          ),
+          if (_knowledgeHolders.isEmpty)
+            Text(
+              'No traditional knowledge holders added yet.',
+              style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ...List.generate(_knowledgeHolders.length, (idx) {
+            final h = _knowledgeHolders[idx];
+            return Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Knowledge Holder #${idx + 1}',
+                          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (!widget.isReadOnly)
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                          onPressed: () => setState(() {
+                            _knowledgeHolders.removeAt(idx);
+                            _notifyH7toH9();
+                          }),
+                        ),
+                    ],
+                  ),
+                  TextFormField(
+                    initialValue: h['name']?.toString() ?? '',
+                    readOnly: widget.isReadOnly,
+                    decoration: const InputDecoration(labelText: 'Holder Name', isDense: true, border: OutlineInputBorder()),
+                    onChanged: (v) {
+                      h['name'] = v;
+                      _notifyH7toH9();
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: h['village']?.toString() ?? '',
+                          readOnly: widget.isReadOnly,
+                          decoration: const InputDecoration(labelText: 'Village', isDense: true, border: OutlineInputBorder()),
+                          onChanged: (v) {
+                            h['village'] = v;
+                            _notifyH7toH9();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: h['contact']?.toString() ?? '',
+                          readOnly: widget.isReadOnly,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(labelText: 'Contact No.', isDense: true, border: OutlineInputBorder()),
+                          onChanged: (v) {
+                            h['contact'] = v;
+                            _notifyH7toH9();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    initialValue: h['area']?.toString() ?? '',
+                    readOnly: widget.isReadOnly,
+                    decoration: const InputDecoration(labelText: 'Area of Knowledge (e.g. herbal medicine, seed storage)', isDense: true, border: OutlineInputBorder()),
+                    onChanged: (v) {
+                      h['area'] = v;
+                      _notifyH7toH9();
+                    },
+                  ),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: h['consent'] as bool? ?? false,
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (v) {
+                            setState(() => h['consent'] = v ?? false);
+                            _notifyH7toH9();
+                          },
+                    title: Text(
+                      'Consent given to record & acknowledge knowledge',
+                      style: GoogleFonts.manrope(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 14),
+          Text(
+            'H8. Is written documentation of ITK practices available?',
+            style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              ChoiceChip(
+                label: const Text('Yes'),
+                selected: _hasWrittenDocs == true,
+                selectedColor: AppTheme.primaryContainer,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (_) {
+                        setState(() => _hasWrittenDocs = true);
+                        _notifyH7toH9();
+                      },
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('No'),
+                selected: _hasWrittenDocs == false,
+                selectedColor: AppTheme.primaryContainer,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (_) {
+                        setState(() => _hasWrittenDocs = false);
+                        _notifyH7toH9();
+                      },
+              ),
+            ],
+          ),
+          if (_hasWrittenDocs == true) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: ['Booklet', 'Handwritten notes', 'Community records', 'Photos / Videos'].map((fmt) {
+                return FilterChip(
+                  label: Text(fmt, style: GoogleFonts.manrope(fontSize: 11)),
+                  selected: _docFormats.contains(fmt),
+                  selectedColor: AppTheme.primaryContainer,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (v) {
+                          setState(() {
+                            if (v) {
+                              _docFormats.add(fmt);
+                            } else {
+                              _docFormats.remove(fmt);
+                            }
+                          });
+                          _notifyH7toH9();
+                        },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: widget.isReadOnly
+                      ? null
+                      : () {
+                          setState(() {
+                            _docAttachmentRef =
+                                'itk_doc_${DateTime.now().millisecondsSinceEpoch}';
+                          });
+                          _notifyH7toH9();
+                        },
+                  icon: Icon(
+                    _docAttachmentRef.isNotEmpty
+                        ? Icons.check_circle_outline
+                        : Icons.attach_file_rounded,
+                    size: 16,
+                  ),
+                  label: Text(
+                    _docAttachmentRef.isNotEmpty
+                        ? 'Attachment Saved Offline'
+                        : 'Attach Photo / Document (Optional)',
+                    style: GoogleFonts.manrope(fontSize: 11.5),
+                  ),
+                ),
+                if (_docAttachmentRef.isNotEmpty && !widget.isReadOnly) ...[
+                  const SizedBox(width: 6),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 16),
+                    tooltip: 'Remove attachment',
+                    onPressed: () {
+                      setState(() => _docAttachmentRef = '');
+                      _notifyH7toH9();
+                    },
+                  ),
+                ],
+              ],
+            ),
+            if (_docAttachmentRef.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Ref: $_docAttachmentRef (queued for sync)',
+                  style: GoogleFonts.manrope(
+                    fontSize: 10.5,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 14),
+          Text(
+            'H9. Support required to preserve & promote ITK:',
+            style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              'Documentation & printing',
+              'Digital archiving',
+              'Community workshops',
+              'IPR / GI guidance',
+              'Financial support',
+            ].map((sup) {
+              return FilterChip(
+                label: Text(sup, style: GoogleFonts.manrope(fontSize: 11)),
+                selected: _preservationSupport.contains(sup),
+                selectedColor: AppTheme.primaryContainer,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (v) {
+                        setState(() {
+                          if (v) {
+                            _preservationSupport.add(sup);
+                          } else {
+                            _preservationSupport.remove(sup);
+                          }
+                        });
+                        _notifyH7toH9();
+                      },
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }

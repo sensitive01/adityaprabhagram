@@ -38,6 +38,7 @@ class _ConstraintRow {
   final String label;
   final bool isOthers;
   String seriousness = ''; // one of _kSeriousnessOptions or ''
+  int? priorityRank; // 1..10, unique across rows
   String othersText = ''; // only used when isOthers == true
 
   _ConstraintRow({
@@ -50,6 +51,7 @@ class _ConstraintRow {
     'code': code,
     'label': label,
     'seriousness': seriousness,
+    if (priorityRank != null) 'priority_rank': priorityRank,
     if (isOthers) 'othersText': othersText,
   };
 }
@@ -148,6 +150,7 @@ class _BorderSpecificConstraintsSectionWidgetState
         final rowIdx = _rows.indexWhere((r) => r.code == code);
         if (rowIdx < 0) continue;
         _rows[rowIdx].seriousness = (itemMap['seriousness'] as String?) ?? '';
+        _rows[rowIdx].priorityRank = itemMap['priority_rank'] as int?;
         if (_rows[rowIdx].isOthers) {
           _rows[rowIdx].othersText = (itemMap['othersText'] as String?) ?? '';
         }
@@ -426,6 +429,64 @@ class _BorderSpecificConstraintsSectionWidgetState
                   ),
                 );
               }).toList(),
+            ),
+          ),
+          // Priority Rank selector (duplicate-free)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Row(
+              children: [
+                Text(
+                  'Priority Rank:',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<int?>(
+                    initialValue: row.priorityRank,
+                    isDense: true,
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Not ranked', style: TextStyle(fontSize: 12)),
+                      ),
+                      ...List.generate(_kConstraints.length, (rIdx) {
+                        final rankVal = rIdx + 1;
+                        final usedElsewhere = _rows.any(
+                          (other) => other.code != row.code && other.priorityRank == rankVal,
+                        );
+                        return DropdownMenuItem<int?>(
+                          value: rankVal,
+                          enabled: !usedElsewhere,
+                          child: Text(
+                            usedElsewhere ? 'Rank $rankVal (Used)' : 'Rank $rankVal',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: usedElsewhere ? Colors.grey : null,
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (val) {
+                            setState(() {
+                              row.priorityRank = val;
+                              _emitAnswer();
+                            });
+                          },
+                  ),
+                ),
+              ],
             ),
           ),
         ],

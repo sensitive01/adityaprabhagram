@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/data/location_master_data.dart';
 import '../../../theme/app_theme.dart';
+import '../../../core/utils/privacy_mask_utils.dart';
 
 class RespondentDetailsSectionWidget extends StatefulWidget {
   final String householdId;
@@ -361,11 +362,6 @@ class RespondentDetailsSectionWidgetState
 
   String _formatDateDisplay(DateTime date) {
     return "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
-  }
-
-  String _getMaskedAadhaar(String raw) {
-    if (raw.length != 12) return raw;
-    return "XXXX-XXXX-${raw.substring(8)}";
   }
 
   @override
@@ -1048,7 +1044,7 @@ class RespondentDetailsSectionWidgetState
             children: [
               _label('A7. Aadhaar Number (12 digits, Optional)', theme),
               const Spacer(),
-              if (_aadhaarController.text.isNotEmpty)
+              if (!widget.isReadOnly && _aadhaarController.text.isNotEmpty)
                 GestureDetector(
                   onTap: () => setState(() => _maskAadhaar = !_maskAadhaar),
                   child: Row(
@@ -1076,32 +1072,54 @@ class RespondentDetailsSectionWidgetState
             ],
           ),
           const SizedBox(height: 6),
-          TextFormField(
-            controller: _aadhaarController,
-            readOnly: widget.isReadOnly,
-            keyboardType: TextInputType.number,
-            maxLength: 12,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: _inputDecoration(theme, 'Enter 12-digit Aadhaar number')
-                .copyWith(counterText: ''),
-            validator: (v) {
-              if (v != null && v.isNotEmpty && v.length != 12) {
-                return 'Aadhaar must be exactly 12 digits';
-              }
-              return null;
-            },
-            onChanged: (_) => _notifyParent(),
-          ),
-          if (_maskAadhaar && _aadhaarController.text.length == 12) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Masked Preview: ${_getMaskedAadhaar(_aadhaarController.text)}',
-              style: GoogleFonts.manrope(
-                fontSize: 11,
-                color: Colors.green.shade700,
-                fontWeight: FontWeight.w600,
+          if (widget.isReadOnly)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
               ),
+              child: Text(
+                _aadhaarController.text.trim().isEmpty
+                    ? 'Not provided'
+                    : PrivacyMaskUtils.maskAadhaar(_aadhaarController.text),
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade800,
+                ),
+              ),
+            )
+          else ...[
+            TextFormField(
+              controller: _aadhaarController,
+              readOnly: widget.isReadOnly,
+              keyboardType: TextInputType.number,
+              maxLength: 12,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _inputDecoration(theme, 'Enter 12-digit Aadhaar number')
+                  .copyWith(counterText: ''),
+              validator: (v) {
+                if (v != null && v.isNotEmpty && v.length != 12) {
+                  return 'Aadhaar must be exactly 12 digits';
+                }
+                return null;
+              },
+              onChanged: (_) => _notifyParent(),
             ),
+            if (_maskAadhaar && _aadhaarController.text.length == 12) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Masked Preview: ${PrivacyMaskUtils.maskAadhaar(_aadhaarController.text)}',
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ],
         ],
       ),
