@@ -1477,12 +1477,20 @@ class AgriculturalInformationSectionWidgetState
               label: Text(
                 sel ? '#${idx + 1} $opt' : opt,
                 style: GoogleFonts.manrope(
-                  fontSize: 11,
-                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 12,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                  color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
                 ),
               ),
               selected: sel,
               selectedColor: const Color(0xFFD8F3DC),
+              backgroundColor: Colors.white,
+              checkmarkColor: const Color(0xFF1B4332),
+              side: BorderSide(
+                color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                width: sel ? 1.5 : 1.0,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: widget.isReadOnly
                   ? null
                   : (v) => setState(() {
@@ -1511,10 +1519,25 @@ class AgriculturalInformationSectionWidgetState
           spacing: 6,
           runSpacing: 6,
           children: options.map((opt) {
+            final sel = target.contains(opt);
             return FilterChip(
-              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
-              selected: target.contains(opt),
+              label: Text(
+                opt,
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                  color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                ),
+              ),
+              selected: sel,
               selectedColor: const Color(0xFFD8F3DC),
+              backgroundColor: Colors.white,
+              checkmarkColor: const Color(0xFF1B4332),
+              side: BorderSide(
+                color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                width: sel ? 1.5 : 1.0,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: widget.isReadOnly
                   ? null
                   : (v) => setState(() {
@@ -1546,10 +1569,24 @@ class AgriculturalInformationSectionWidgetState
           spacing: 6,
           runSpacing: 6,
           children: options.map((opt) {
+            final sel = selected == opt;
             return ChoiceChip(
-              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
-              selected: selected == opt,
+              label: Text(
+                opt,
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                  color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                ),
+              ),
+              selected: sel,
               selectedColor: const Color(0xFFD8F3DC),
+              backgroundColor: Colors.white,
+              side: BorderSide(
+                color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                width: sel ? 1.5 : 1.0,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: widget.isReadOnly
                   ? null
                   : (v) => setState(() => onChanged(v ? opt : null)),
@@ -1569,16 +1606,42 @@ class AgriculturalInformationSectionWidgetState
         Row(
           children: [
             ChoiceChip(
-              label: const Text('Yes'),
+              label: Text(
+                'Yes',
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: value == true ? FontWeight.w700 : FontWeight.w600,
+                  color: value == true ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                ),
+              ),
               selected: value == true,
               selectedColor: const Color(0xFFD8F3DC),
+              backgroundColor: Colors.white,
+              side: BorderSide(
+                color: value == true ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                width: value == true ? 1.5 : 1.0,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: widget.isReadOnly ? null : (_) => setState(() => onChanged(true)),
             ),
             const SizedBox(width: 8),
             ChoiceChip(
-              label: const Text('No'),
+              label: Text(
+                'No',
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: value == false ? FontWeight.w700 : FontWeight.w600,
+                  color: value == false ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                ),
+              ),
               selected: value == false,
               selectedColor: const Color(0xFFD8F3DC),
+              backgroundColor: Colors.white,
+              side: BorderSide(
+                color: value == false ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                width: value == false ? 1.5 : 1.0,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: widget.isReadOnly ? null : (_) => setState(() => onChanged(false)),
             ),
           ],
