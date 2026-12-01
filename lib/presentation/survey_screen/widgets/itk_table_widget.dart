@@ -568,19 +568,22 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
                       _notifyH7toH9();
                     },
                   ),
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: h['consent'] as bool? ?? false,
-                    onChanged: widget.isReadOnly
-                        ? null
-                        : (v) {
-                            setState(() => h['consent'] = v ?? false);
-                            _notifyH7toH9();
-                          },
-                    title: Text(
-                      'Consent given to record & acknowledge knowledge',
-                      style: GoogleFonts.manrope(fontSize: 11),
+                  Material(
+                    color: Colors.transparent,
+                    child: CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: h['consent'] as bool? ?? false,
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (v) {
+                              setState(() => h['consent'] = v ?? false);
+                              _notifyH7toH9();
+                            },
+                      title: Text(
+                        'Consent given to record & acknowledge knowledge',
+                        style: GoogleFonts.manrope(fontSize: 11),
+                      ),
                     ),
                   ),
                 ],

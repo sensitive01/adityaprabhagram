@@ -1058,6 +1058,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Helper to get the display order of any section by its ID.
   int _sectionDisplayOrder(String? secId) {
     if (secId == null) return -1;
+    if (secId == _kB1SectionId) {
+      return _sectionDisplayOrder(_bSectionId);
+    }
     final sec = _orderedSections.firstWhere(
       (s) => s['id'] == secId,
       orElse: () => {'displayOrder': -1},
@@ -2685,6 +2688,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
   }
 
+  static String? _lastCachedTemplateId;
+
   /// Saves the loaded questionnaire to the local cache for offline use.
   /// Runs in the background — never blocks the UI.
   void _cacheQuestionnaire({
@@ -2693,6 +2698,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     required List<SurveyQuestion> questions,
   }) {
     if (!LocalDatabaseService.instance.isAvailable) return;
+    if (_lastCachedTemplateId == templateId) return;
+    _lastCachedTemplateId = templateId;
     final cachePayload = {
       'templateId': templateId,
       'sections': sections,
@@ -2996,133 +3003,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
   }
 
-  /// When resuming a draft in edit mode, jumps directly to the first unanswered question
-  /// instead of resetting the user to Section A (page 1).
-  void _jumpToFirstUnanswered() {
-    if (widget.surveyMode != 'edit') return;
-    if (_questions.isEmpty) return;
 
-    // Check Section A (Respondent Details)
-    final aCompleted = _hasASection &&
-        (_isAnswerFilled(_answers['A-01']) ||
-            _isAnswerFilled(_answers['respondent_name']));
-    if (!aCompleted) return; // Stays on index 0 (Section A)
+  void _onAnswer(String questionId, dynamic value) {
+    _answers[questionId] = value;
 
-    // Check Section B (Household Profile)
-    final bCompleted = _hasBSection &&
-        (_isAnswerFilled(_answers['b1_members']) ||
-            _isAnswerFilled(_answers['b1_family_size']) ||
-            (_familySizeQuestion != null &&
-                _isAnswerFilled(_answers[_familySizeQuestion!.id])));
-    if (!bCompleted) {
-      final bId = _bSectionId;
-      final bIdx =
-          bId != null ? _questions.indexWhere((q) => q.sectionId == bId) : -1;
-      if (bIdx >= 0) _goToQuestion(bIdx);
-      return;
-    }
-
-    // Check Section C (Land Holding)
-    final cCompleted = _hasCSection &&
-        _answers.keys.any((k) =>
-            (k.startsWith('c_') ||
-                k.startsWith('C_') ||
-                k.startsWith('C-') ||
-                k.contains('land_holding') ||
-                k.contains('household_assets')) &&
-            _isAnswerFilled(_answers[k]));
-    if (!cCompleted) {
-      final cId = _cSectionId;
-      final cIdx =
-          cId != null ? _questions.indexWhere((q) => q.sectionId == cId) : -1;
-      if (cIdx >= 0) _goToQuestion(cIdx);
-      return;
-    }
-
-    // Check Section D (Cropping Pattern & Agriculture)
-    final dCompleted = _hasDSection &&
-        _answers.keys.any((k) =>
-            (k.startsWith('d_') || k.startsWith('D_')) &&
-            _isAnswerFilled(_answers[k]));
-    if (!dCompleted) {
-      final dId = _dSectionId;
-      final dIdx =
-          dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
-      if (dIdx >= 0) _goToQuestion(dIdx);
-      return;
-    }
-
-    // Check Section E (Livestock)
-    final eCompleted = _eSectionId != null &&
-        _answers.keys.any((k) =>
-            (k.startsWith('e_') ||
-                k.startsWith('E_') ||
-                k.contains('livestock')) &&
-            _isAnswerFilled(_answers[k]));
-    if (!eCompleted) {
-      final eId = _eSectionId;
-      final eIdx =
-          eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
+    // When Q-BASIC-01 (family size) changes, rebuild B.1 virtual questions.
+    final fsq = _familySizeQuestion;
+    if (fsq != null && questionId == fsq.id) {
       setState(() {
-        _isLivestockSectionMode = true;
-        _isReviewMode = false;
-        if (eIdx >= 0) _currentQuestionIndex = eIdx;
+        _rebuildQuestionsWithB1(preserveIndex: true);
       });
       return;
     }
 
-    // Check individual questionnaire questions from Section F onwards
-    for (int i = 0; i < _questions.length; i++) {
-      final q = _questions[i];
-      if (!_isQuestionVisible(q)) continue;
-      if (q.sectionId == _aSectionId ||
-          q.sectionId == _bSectionId ||
-          q.sectionId == _kB1SectionId ||
-          q.sectionId == _cSectionId ||
-          q.sectionId == _dSectionId ||
-          q.sectionId == _eSectionId) {
-        continue;
-      }
-
-      if (_hasKSection && q.sectionId == _kSectionId) {
-        final anyK = _questions
-            .where((item) => item.sectionId == _kSectionId)
-            .any((item) => _isAnswerFilled(_answers[item.id]));
-        if (!anyK) {
-          _goToQuestion(i);
-          return;
-        }
-        continue;
-      }
-
-      if (_hasLSection && q.sectionId == _lSectionId) {
-        final anyL = _questions
-            .where((item) => item.sectionId == _lSectionId)
-            .any((item) => _isAnswerFilled(_answers[item.id]));
-        if (!anyL) {
-          _goToQuestion(i);
-          return;
-        }
-        continue;
-      }
-
-      if (!_isAnswerFilled(_answers[q.id])) {
-        _goToQuestion(i);
-        return;
-      }
+    // Only rebuild root SurveyScreen for standard single-question cards;
+    // specialized section widgets manage their own local UI state.
+    if (!_isAnySpecializedModeActive) {
+      setState(() {});
     }
-  }
-
-  void _onAnswer(String questionId, dynamic value) {
-    setState(() {
-      _answers[questionId] = value;
-
-      // When Q-BASIC-01 (family size) changes, rebuild B.1 virtual questions.
-      final fsq = _familySizeQuestion;
-      if (fsq != null && questionId == fsq.id) {
-        _rebuildQuestionsWithB1(preserveIndex: true);
-      }
-    });
   }
 
   void _goNext() {
@@ -3493,6 +3391,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isLSectionMode) {
       // Auto-save Section L data when navigating away
       _lSectionKey.currentState?.saveData();
+      final lOrder = _lSectionDisplayOrder;
       final afterLId = _sectionAfterL;
       if (afterLId != null) {
         final firstIdx = _questions.indexWhere((q) => q.sectionId == afterLId);
@@ -3500,6 +3399,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
           setState(() {
             _isLSectionMode = false;
             _currentQuestionIndex = firstIdx;
+          });
+          return;
+        }
+      }
+      // Fallback: find the next visible question in any section after L
+      for (int i = 0; i < _questions.length; i++) {
+        if (_sectionDisplayOrder(_questions[i].sectionId) > lOrder &&
+            _isQuestionVisible(_questions[i])) {
+          setState(() {
+            _isLSectionMode = false;
+            _currentQuestionIndex = i;
           });
           return;
         }
@@ -4280,8 +4190,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       }
       if (prevIdx >= 0) {
+        final prevQ = _questions[prevIdx];
         setState(() {
           _currentQuestionIndex = prevIdx;
+          if (_hasLSection && prevQ.sectionId == _lSectionId) {
+            _isLSectionMode = true;
+          } else if (_hasOSection && prevQ.sectionId == _oSectionId) {
+            _isOSectionMode = true;
+          } else if (prevQ.id == _kLastPQuestionId) {
+            _isPSectionMode = true;
+          }
         });
         return;
       }
@@ -4295,6 +4213,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isMarketingSectionMode) {
       final mId = _marketingSectionId;
       final mOrder = _marketingSectionDisplayOrder;
+      if (_hasLSection &&
+          _lSectionDisplayOrder >= 0 &&
+          _lSectionDisplayOrder < mOrder) {
+        final hasQuestionsBetween = _questions.any((q) {
+          final qo = _sectionDisplayOrder(q.sectionId);
+          return qo > _lSectionDisplayOrder && qo < mOrder && _isQuestionVisible(q);
+        });
+        if (!hasQuestionsBetween) {
+          setState(() => _isLSectionMode = true);
+          return;
+        }
+      }
       int prevIdx = -1;
       for (int i = _questions.length - 1; i >= 0; i--) {
         final q = _questions[i];
@@ -4307,8 +4237,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       }
       if (prevIdx >= 0) {
+        final prevQ = _questions[prevIdx];
         setState(() {
           _currentQuestionIndex = prevIdx;
+          if (_hasLSection && prevQ.sectionId == _lSectionId) {
+            _isLSectionMode = true;
+          } else if (_hasOSection && prevQ.sectionId == _oSectionId) {
+            _isOSectionMode = true;
+          } else if (prevQ.id == _kLastPQuestionId) {
+            _isPSectionMode = true;
+          }
         });
         return;
       }
@@ -4859,6 +4797,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     // ── In L section mode: go back to section before L ─────────────────────
     if (_isLSectionMode) {
+      // Auto-save Section L data when navigating away
+      _lSectionKey.currentState?.saveData();
       // Check if K section is immediately before L
       if (_hasKSection && _sectionBeforeL == _kSectionId) {
         setState(() {
@@ -4867,15 +4807,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
         });
         return;
       }
-      // Check if F section comes before L
-      if (_hasFSection) {
+      // Check if F section is immediately before L
+      if (_hasFSection && _sectionBeforeL == _fSectionId) {
         setState(() {
           _isLSectionMode = false;
           _isFSectionMode = true;
         });
         return;
       }
-      if (_hasPestSection) {
+      if (_hasPestSection && _sectionAfterPest == _lSectionId) {
         setState(() {
           _isLSectionMode = false;
           _isPestSectionMode = true;
@@ -4896,6 +4836,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
           setState(() {
             _isLSectionMode = false;
             _currentQuestionIndex = lastIdx;
+          });
+          return;
+        }
+      }
+      // Fallback: find the last visible question in any section before L
+      final lOrder = _lSectionDisplayOrder;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        if (_sectionDisplayOrder(_questions[i].sectionId) < lOrder &&
+            _isQuestionVisible(_questions[i])) {
+          setState(() {
+            _isLSectionMode = false;
+            _currentQuestionIndex = i;
           });
           return;
         }

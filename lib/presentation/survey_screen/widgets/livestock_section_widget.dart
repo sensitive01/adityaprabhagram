@@ -1086,7 +1086,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               style: GoogleFonts.manrope(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface.withAlpha(179),
+                color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 6),
@@ -1120,11 +1120,13 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               style: GoogleFonts.manrope(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface.withAlpha(179),
+                color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 6),
             ...def.marketValueKeys.map((key) {
+              final isYield = key.toLowerCase().contains('yield') ||
+                  key.toLowerCase().contains('egg');
               return Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
@@ -1135,7 +1137,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         key,
                         style: GoogleFonts.manrope(
                           fontSize: 12,
-                          color: theme.colorScheme.onSurface.withAlpha(153),
+                          fontWeight: FontWeight.w500,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -1144,7 +1147,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         theme: theme,
                         value: row.marketValues[key] ?? '',
                         isReadOnly: isReadOnly,
-                        hint: 'Rs',
+                        hint: isYield ? 'Enter yield' : 'Rs',
                         onChanged: (v) => setState(() {
                           _rows[rowIndex].marketValues[key] = v;
                         }),
@@ -1164,7 +1167,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               style: GoogleFonts.manrope(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface.withAlpha(179),
+                color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 6),
@@ -1242,7 +1245,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           border: Border.all(
             color: selected
                 ? AppTheme.primary
-                : theme.colorScheme.outline.withAlpha(102),
+                : Colors.grey.shade400,
             width: selected ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(20),
@@ -1251,10 +1254,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           label,
           style: GoogleFonts.manrope(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected
                 ? AppTheme.primary
-                : theme.colorScheme.onSurface.withAlpha(179),
+                : theme.colorScheme.onSurface,
           ),
         ),
       ),
@@ -1276,8 +1279,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           label,
           style: GoogleFonts.manrope(
             fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: theme.colorScheme.onSurface.withAlpha(153),
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 4),
@@ -1290,7 +1293,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             hintText: hint,
             hintStyle: GoogleFonts.manrope(
               fontSize: 12,
-              color: theme.colorScheme.onSurface.withAlpha(102),
+              color: const Color(0xFF64748B),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 10,
@@ -1299,13 +1302,13 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
-                color: theme.colorScheme.outline.withAlpha(102),
+                color: Colors.grey.shade400,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
-                color: theme.colorScheme.outline.withAlpha(102),
+                color: Colors.grey.shade400,
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -1338,7 +1341,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             style: GoogleFonts.manrope(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withAlpha(179),
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ),
@@ -1355,7 +1358,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               hintText: '0',
               hintStyle: GoogleFonts.manrope(
                 fontSize: 12,
-                color: theme.colorScheme.onSurface.withAlpha(102),
+                color: const Color(0xFF64748B),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 10,
@@ -1364,13 +1367,13 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
-                  color: theme.colorScheme.outline.withAlpha(102),
+                  color: Colors.grey.shade400,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
-                  color: theme.colorScheme.outline.withAlpha(102),
+                  color: Colors.grey.shade400,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
@@ -1408,19 +1411,19 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
         hintText: hint,
         hintStyle: GoogleFonts.manrope(
           fontSize: 12,
-          color: theme.colorScheme.onSurface.withAlpha(102),
+          color: const Color(0xFF64748B),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: theme.colorScheme.outline.withAlpha(102),
+            color: Colors.grey.shade400,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: theme.colorScheme.outline.withAlpha(102),
+            color: Colors.grey.shade400,
           ),
         ),
         focusedBorder: OutlineInputBorder(

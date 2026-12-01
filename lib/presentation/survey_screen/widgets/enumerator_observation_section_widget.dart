@@ -268,34 +268,41 @@ class _EnumeratorObservationSectionWidgetState
                 ),
               ),
               const SizedBox(height: 8),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: _respondentDeclaration,
-                onChanged: widget.isReadOnly
-                    ? null
-                    : (val) {
-                        setState(() => _respondentDeclaration = val ?? false);
-                        _emitAnswer();
-                      },
-                title: Text(
-                  'Respondent Declaration: Information provided is true to the best of my knowledge and consent is given for APG survey use.',
-                  style: GoogleFonts.manrope(fontSize: 12),
-                ),
-              ),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: _enumeratorDeclaration,
-                onChanged: widget.isReadOnly
-                    ? null
-                    : (val) {
-                        setState(() => _enumeratorDeclaration = val ?? false);
-                        _emitAnswer();
-                      },
-                title: Text(
-                  'Enumerator Verification: I have personally interviewed the household and verified responses.',
-                  style: GoogleFonts.manrope(fontSize: 12),
+              Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: _respondentDeclaration,
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) {
+                              setState(() => _respondentDeclaration = val ?? false);
+                              _emitAnswer();
+                            },
+                      title: Text(
+                        'Respondent Declaration: Information provided is true to the best of my knowledge and consent is given for APG survey use.',
+                        style: GoogleFonts.manrope(fontSize: 12),
+                      ),
+                    ),
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: _enumeratorDeclaration,
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) {
+                              setState(() => _enumeratorDeclaration = val ?? false);
+                              _emitAnswer();
+                            },
+                      title: Text(
+                        'Enumerator Verification: I have personally interviewed the household and verified responses.',
+                        style: GoogleFonts.manrope(fontSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

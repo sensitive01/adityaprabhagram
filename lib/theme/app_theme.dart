@@ -175,15 +175,22 @@ class AppTheme {
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: surfaceVariantLight,
+      backgroundColor: Colors.white,
       selectedColor: primaryContainer,
+      checkmarkColor: primary,
       labelStyle: GoogleFonts.manrope(
         fontSize: 13,
         fontWeight: FontWeight.w500,
+        color: const Color(0xFF1E293B),
+      ),
+      secondaryLabelStyle: GoogleFonts.manrope(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: primary,
       ),
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      side: BorderSide.none,
+      side: const BorderSide(color: Color(0xFFCBD5E1)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surfaceLight,

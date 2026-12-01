@@ -584,11 +584,14 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '(${cat.examples})',
-                style: GoogleFonts.manrope(
-                  fontSize: 11,
-                  color: theme.colorScheme.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  '(${cat.examples})',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
