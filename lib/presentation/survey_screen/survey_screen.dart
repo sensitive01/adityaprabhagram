@@ -37,6 +37,9 @@ import './widgets/household_income_section_widget.dart';
 import './widgets/produce_marketing_section_widget.dart';
 import './widgets/food_security_section_widget.dart';
 import './widgets/gender_participation_section_widget.dart';
+import './widgets/extension_services_section_widget.dart';
+import './widgets/financial_inclusion_section_widget.dart';
+import './widgets/operational_gap_section_widget.dart';
 
 // --- DATA MODELS ---
 
@@ -448,6 +451,46 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Sub-page index for Section D (0: Practices & Seeds, 1: Cropping Matrix & Crop Details).
   int _dSectionPageIndex = 0;
 
+  /// Live sync state shown in the survey AppBar: Pending | Synchronised | Failed.
+  String _syncStatus = 'Synchronised';
+
+  Future<void> _refreshSyncStatus() async {
+    if (!LocalDatabaseService.instance.isAvailable) {
+      if (mounted) {
+        setState(() {
+          _syncStatus = ConnectivityService.instance.isOnline
+              ? 'Synchronised'
+              : 'Pending';
+        });
+      }
+      return;
+    }
+    try {
+      final ops = await LocalDatabaseService.instance.getPendingSyncOperations();
+      final surveyId = _currentSurveyId;
+      final relevant = surveyId == null || surveyId.isEmpty
+          ? ops
+          : ops.where((op) {
+              final payload = (op['payload_json'] ?? '').toString();
+              return payload.contains(surveyId);
+            }).toList();
+      String next = 'Synchronised';
+      if (relevant.isNotEmpty) {
+        final hasFailure = relevant.any(
+          (op) =>
+              ((op['retry_count'] as int?) ?? 0) > 0 &&
+              (op['last_error']?.toString().isNotEmpty ?? false),
+        );
+        next = hasFailure ? 'Failed' : 'Pending';
+      } else if (!ConnectivityService.instance.isOnline) {
+        next = 'Pending';
+      }
+      if (mounted && _syncStatus != next) {
+        setState(() => _syncStatus = next);
+      }
+    } catch (_) {}
+  }
+
   /// Tracks the survey UUID for the current session.
   /// Initialised from widget.surveyId; updated after a new draft is created.
   String? _currentSurveyId;
@@ -725,22 +768,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return -1;
   }
 
-  /// Section immediately before Section J / Income (by display_order).
-  String? get _sectionBeforeK {
-    final kOrder = _kSectionDisplayOrder;
-    if (kOrder < 0) return null;
-    Map<String, dynamic>? best;
-    for (final s in _orderedSections) {
-      final order = s['displayOrder'] as int? ?? 0;
-      if (order < kOrder) {
-        if (best == null || order > (best['displayOrder'] as int? ?? 0)) {
-          best = s;
-        }
-      }
-    }
-    return best?['id'] as String?;
-  }
-
   /// Section immediately after Section J / Income (by display_order).
   String? get _sectionAfterK {
     final kOrder = _kSectionDisplayOrder;
@@ -798,22 +825,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (c == 'L' || c == 'SEC-L') return (s['displayOrder'] as int? ?? -1);
     }
     return -1;
-  }
-
-  /// Section immediately before Section L (by display_order).
-  String? get _sectionBeforeL {
-    final lOrder = _lSectionDisplayOrder;
-    if (lOrder < 0) return null;
-    Map<String, dynamic>? best;
-    for (final s in _orderedSections) {
-      final order = s['displayOrder'] as int? ?? 0;
-      if (order < lOrder) {
-        if (best == null || order > (best['displayOrder'] as int? ?? 0)) {
-          best = s;
-        }
-      }
-    }
-    return best?['id'] as String?;
   }
 
   /// Section immediately after Section L (by display_order).
@@ -1220,6 +1231,74 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final qId = _qSectionId;
     if (qId == null) return false;
     return _currentSectionId == qId;
+  }
+
+  /// Section O (Access to Extension Services & Digital Connectivity) ID.
+  String? get _extSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'O' || c == 'SEC-O') && !t.contains('scheme')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  int get _extSectionDisplayOrder => _sectionDisplayOrder(_extSectionId);
+
+  bool get _isExtSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_questions.isEmpty) return false;
+    final extId = _extSectionId;
+    if (extId == null) return false;
+    return _currentSectionId == extId;
+  }
+
+  /// Section P (Financial Inclusion / Access) ID.
+  String? get _finSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'P' || c == 'SEC-P') &&
+          !t.contains('training') &&
+          !t.contains('skill')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  int get _finSectionDisplayOrder => _sectionDisplayOrder(_finSectionId);
+
+  bool get _isFinSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_questions.isEmpty) return false;
+    final finId = _finSectionId;
+    if (finId == null) return false;
+    return _currentSectionId == finId;
+  }
+
+  /// Section S (Operational Gap) ID.
+  String? get _opGapSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if ((c == 'S' || c == 'SEC-S') && !t.contains('expenditure')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  int get _opGapSectionDisplayOrder => _sectionDisplayOrder(_opGapSectionId);
+
+  bool get _isOpGapSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_questions.isEmpty) return false;
+    final opId = _opGapSectionId;
+    if (opId == null) return false;
+    return _currentSectionId == opId;
   }
 
   // ── Section R (Major Household Expenditure) helpers ───────────────────────
@@ -2107,8 +2186,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isPSectionMode) {
       return true; // U training needs: all fields optional to proceed
     }
-    if (_isQSectionMode) {
-      return true; // Q gender/women/youth: all fields optional to proceed
+    if (_isQSectionMode ||
+        _isExtSectionMode ||
+        _isFinSectionMode ||
+        _isOpGapSectionMode) {
+      return true; // Specialized section: all fields optional to proceed
     }
     if (_isRSectionMode) {
       return true; // R gender/decision making: all fields optional to proceed
@@ -2549,6 +2631,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     } else if (_isReadOnly) {
       // read-only — no GPS banner to set
     }
+    _refreshSyncStatus();
     // Load questions from DB, then load existing answers if needed
     _loadQuestionsFromDb();
   }
@@ -2680,11 +2763,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
       );
 
       // After questions are loaded, load existing answers if needed
-      if (_currentSurveyId != null &&
-          (widget.surveyMode == 'view' ||
-              widget.surveyMode == 'submitted' ||
-              widget.surveyMode == 'correction' ||
-              widget.surveyMode == 'edit')) {
+      final shouldLoadParentBaseline =
+          _currentSurveyId == null &&
+          widget.surveyMode == 'resurvey' &&
+          widget.parentSurveyId != null &&
+          widget.parentSurveyId!.isNotEmpty;
+      if ((_currentSurveyId != null &&
+              (widget.surveyMode == 'view' ||
+                  widget.surveyMode == 'submitted' ||
+                  widget.surveyMode == 'correction' ||
+                  widget.surveyMode == 'edit')) ||
+          shouldLoadParentBaseline) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -2841,11 +2930,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
       debugPrint('[LocalDB] Questionnaire loaded from cache (offline).');
 
       // Load existing answers from local DB when offline
-      if (_currentSurveyId != null &&
-          (widget.surveyMode == 'view' ||
-              widget.surveyMode == 'submitted' ||
-              widget.surveyMode == 'correction' ||
-              widget.surveyMode == 'edit')) {
+      final shouldLoadParentBaselineOffline =
+          _currentSurveyId == null &&
+          widget.surveyMode == 'resurvey' &&
+          widget.parentSurveyId != null &&
+          widget.parentSurveyId!.isNotEmpty;
+      if ((_currentSurveyId != null &&
+              (widget.surveyMode == 'view' ||
+                  widget.surveyMode == 'submitted' ||
+                  widget.surveyMode == 'correction' ||
+                  widget.surveyMode == 'edit')) ||
+          shouldLoadParentBaselineOffline) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -2865,8 +2960,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Loads saved survey answers from the surveys.responses JSONB column.
   /// When offline, falls back to the local_surveys table.
   Future<void> _loadExistingAnswers() async {
+    final sourceSurveyId =
+        (_currentSurveyId != null && _currentSurveyId!.isNotEmpty)
+            ? _currentSurveyId!
+            : (widget.surveyMode == 'resurvey'
+                ? (widget.parentSurveyId ?? '')
+                : '');
     // Guard: only proceed with a valid non-empty UUID
-    if (_currentSurveyId == null || _currentSurveyId!.isEmpty) return;
+    if (sourceSurveyId.isEmpty) return;
     // _isLoadingAnswers is already true (set synchronously in initState)
     try {
       // ── Offline path: load from local DB ─────────────────────────────────
@@ -2880,7 +2981,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final row = await client
           .from('surveys')
           .select('responses')
-          .eq('id', _currentSurveyId!)
+          .eq('id', sourceSurveyId)
           .maybeSingle();
       if (row != null) {
         final responses = row['responses'];
@@ -2972,13 +3073,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// Loads existing answers from the local SQLite database.
   Future<void> _loadExistingAnswersFromLocal() async {
-    if (_currentSurveyId == null || _currentSurveyId!.isEmpty) {
+    final sourceSurveyId =
+        (_currentSurveyId != null && _currentSurveyId!.isNotEmpty)
+            ? _currentSurveyId!
+            : (widget.surveyMode == 'resurvey'
+                ? (widget.parentSurveyId ?? '')
+                : '');
+    if (sourceSurveyId.isEmpty) {
       if (mounted) setState(() => _isLoadingAnswers = false);
       return;
     }
     try {
       final localRow = await LocalDatabaseService.instance.getSurvey(
-        _currentSurveyId!,
+        sourceSurveyId,
       );
       if (localRow != null) {
         final responsesJson = localRow['responses_json'] as String? ?? '{}';
@@ -3238,6 +3345,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _isLivestockSectionMode = true;
         if (eIdx >= 0) _currentQuestionIndex = eIdx;
       });
+      return;
+    }
+
+    // ── Section O (Extension), P (Financial), S (Operational Gap) modes ───
+    if (_isExtSectionMode || _isFinSectionMode || _isOpGapSectionMode) {
+      final curSecId = _isExtSectionMode
+          ? _extSectionId
+          : _isFinSectionMode
+          ? _finSectionId
+          : _opGapSectionId;
+      final curOrder = _isExtSectionMode
+          ? _extSectionDisplayOrder
+          : _isFinSectionMode
+          ? _finSectionDisplayOrder
+          : _opGapSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != curSecId && _sectionDisplayOrder(q.sectionId) > curOrder) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() => _currentQuestionIndex = nextIdx);
+        return;
+      }
+      if (_hasRSection && _rSectionDisplayOrder > curOrder) {
+        setState(() => _isRSectionMode = true);
+        return;
+      }
+      setState(() => _isReviewMode = true);
       return;
     }
 
@@ -4311,6 +4450,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    // ── In Section O (Extension), P (Financial), S (Operational Gap) modes ──
+    if (_isExtSectionMode || _isFinSectionMode || _isOpGapSectionMode) {
+      final curOrder = _isExtSectionMode
+          ? _extSectionDisplayOrder
+          : _isFinSectionMode
+          ? _finSectionDisplayOrder
+          : _opGapSectionDisplayOrder;
+      _goToPreviousSectionBefore(curOrder, () {});
+      return;
+    }
+
     // ── In Section Q (Gender, Women & Youth) mode ──────────────────
     if (_isQSectionMode) {
       final qId = _qSectionId;
@@ -5214,17 +5364,20 @@ class _SurveyScreenState extends State<SurveyScreen> {
             })
             .eq('id', _currentSurveyId!);
 
-        if (_isCorrectionMode) {
+        if (_isCorrectionMode || widget.surveyMode == 'edit') {
           try {
             await client.from('audit_log').insert({
               'table_name': 'surveys',
               'record_id': _currentSurveyId,
-              'action': 'CORRECTION_EDIT',
+              'action': _isCorrectionMode ? 'CORRECTION_EDIT' : 'SURVEY_EDIT',
               if (oldSnapshot != null) 'old_data': oldSnapshot,
               'new_data': {
-                'correction_reason': _answers['_last_correction_reason'],
-                'corrected_at': _answers['_last_corrected_at'],
+                if (_isCorrectionMode) ...{
+                  'correction_reason': _answers['_last_correction_reason'],
+                  'corrected_at': _answers['_last_corrected_at'],
+                },
                 'survey_round': widget.surveyRound,
+                'updated_at': DateTime.now().toIso8601String(),
               },
               'performed_by': uid,
             });
@@ -5235,7 +5388,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
       } else {
         // Create new survey and submit immediately
         _currentSurveyId = await _insertSurveyRow(client, uid, targetStatus);
+        if (widget.surveyMode == 'resurvey' && _currentSurveyId != null) {
+          try {
+            await client.from('audit_log').insert({
+              'table_name': 'surveys',
+              'record_id': _currentSurveyId,
+              'action': 'RESURVEY_CREATED',
+              'new_data': {
+                'survey_round': widget.surveyRound,
+                'parent_survey_id': widget.parentSurveyId,
+              },
+              'performed_by': uid,
+            });
+          } catch (e) {
+            debugPrint('Audit log resurvey insert skipped: $e');
+          }
+        }
       }
+      _refreshSyncStatus();
 
       if (mounted) setState(() => _isSubmitting = false);
 
@@ -5434,6 +5604,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         backgroundColor: AppTheme.primary,
         textColor: Colors.white,
       );
+      _refreshSyncStatus();
     } catch (e) {
       debugPrint('SAVE DRAFT FINAL CATCH: $e — attempting local fallback');
       // Fix 5: Remote save failed — fall back to local persistence and queue sync.
@@ -5771,7 +5942,52 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
 
+    // 6. Check Section H (ITK) & Section M (Seed Production training interest)
+    if (_answers['H-ITK-HOLDERS-DOCS'] != null || _answers['I-07'] != null) {
+      practicing.add('crop_production');
+    }
+    final m4 = _answers['M-04'] ?? _answers['Q-M-04'];
+    if (m4 != null && m4.toString().toLowerCase().contains('yes')) {
+      practicing.add('crop_production');
+    }
+    final d36 = _answers['D36_ipm_training']?.toString().trim().toLowerCase();
+    if (d36 == 'yes') {
+      practicing.add('ipm');
+      practicing.add('pest_management');
+    }
+
     return practicing;
+  }
+
+  List<String> _resolveAvailableCropNames() {
+    final names = <String>{};
+    final crops = _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
+    if (crops is List) {
+      for (final c in crops) {
+        if (c is Map) {
+          final name = c['crop_name']?.toString().trim() ?? '';
+          if (name.isNotEmpty) names.add(name);
+        }
+      }
+    }
+    return names.toList()..sort();
+  }
+
+  List<String> _resolveAvailableProduceNames() {
+    final names = <String>{};
+    final crops = _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
+    if (crops is List) {
+      for (final c in crops) {
+        if (c is Map) {
+          final name = c['crop_name']?.toString().trim() ?? '';
+          if (name.isNotEmpty) names.add(name);
+        }
+      }
+    }
+    if (_livestockSectionKey.currentState != null) {
+      names.addAll(_livestockSectionKey.currentState!.practicedLivestockEnterprises);
+    }
+    return names.toList()..sort();
   }
 
   @override
@@ -6028,6 +6244,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
+                              availableCrops: _resolveAvailableCropNames(),
+                              initialAnswers: _answers,
                             )
                           : null,
                       livestockWidget: _currentSurveyId != null
@@ -6155,6 +6373,29 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               answer: _answers[_kZEnumeratorObservationKey],
                             )
                           : null,
+                      extensionServicesWidget: _extSectionId != null
+                          ? ExtensionServicesSectionWidget(
+                              answer: _answers[kExtensionServicesKey],
+                              onAnswer: (_) {},
+                              isReadOnly: true,
+                            )
+                          : null,
+                      financialInclusionWidget: _finSectionId != null
+                          ? FinancialInclusionSectionWidget(
+                              answer: _answers[kFinancialInclusionKey],
+                              onAnswer: (_) {},
+                              isReadOnly: true,
+                            )
+                          : null,
+                      operationalGapWidget: _opGapSectionId != null
+                          ? OperationalGapSectionWidget(
+                              answer: _answers[kOperationalGapKey],
+                              practicedEnterprises:
+                                  _resolvePracticingEnterprises().toList(),
+                              onAnswer: (_) {},
+                              isReadOnly: true,
+                            )
+                          : null,
                     )
                   : _isPestSectionMode
                   ? SingleChildScrollView(
@@ -6167,6 +6408,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
+                              availableCrops: _resolveAvailableCropNames(),
+                              initialAnswers: _answers,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
                             )
                           : const Center(
                               child: Padding(
@@ -6309,6 +6557,50 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         onAnswer: _isReadOnly
                             ? (_) {}
                             : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
+                        isReadOnly: _isReadOnly,
+                      ),
+                    )
+                  : _isExtSectionMode
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: ExtensionServicesSectionWidget(
+                        answer: _answers[kExtensionServicesKey],
+                        onAnswer: _isReadOnly
+                            ? (_) {}
+                            : (value) => _onAnswer(kExtensionServicesKey, value),
+                        isReadOnly: _isReadOnly,
+                      ),
+                    )
+                  : _isFinSectionMode
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: FinancialInclusionSectionWidget(
+                        answer: _answers[kFinancialInclusionKey],
+                        onAnswer: _isReadOnly
+                            ? (_) {}
+                            : (value) => _onAnswer(kFinancialInclusionKey, value),
+                        isReadOnly: _isReadOnly,
+                      ),
+                    )
+                  : _isOpGapSectionMode
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: OperationalGapSectionWidget(
+                        answer: _answers[kOperationalGapKey],
+                        practicedEnterprises:
+                            _resolvePracticingEnterprises().toList(),
+                        onAnswer: _isReadOnly
+                            ? (_) {}
+                            : (value) => _onAnswer(kOperationalGapKey, value),
                         isReadOnly: _isReadOnly,
                       ),
                     )
@@ -6455,6 +6747,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       ),
                       child: ProduceMarketingSectionWidget(
                         answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
+                        availableProduceNames: _resolveAvailableProduceNames(),
                         onAnswer: _isReadOnly
                             ? (_) {}
                             : (value) {
@@ -7108,6 +7401,30 @@ class _SurveyScreenState extends State<SurveyScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: _syncStatus == 'Failed'
+                  ? AppTheme.error.withValues(alpha: 0.12)
+                  : _syncStatus == 'Pending'
+                  ? AppTheme.warning.withValues(alpha: 0.14)
+                  : AppTheme.success.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              _syncStatus,
+              style: GoogleFonts.manrope(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: _syncStatus == 'Failed'
+                    ? AppTheme.error
+                    : _syncStatus == 'Pending'
+                    ? AppTheme.warning
+                    : AppTheme.success,
+              ),
             ),
           ),
           if (!_isReadOnly)

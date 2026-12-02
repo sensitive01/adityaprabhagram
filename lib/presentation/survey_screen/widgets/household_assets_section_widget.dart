@@ -196,13 +196,14 @@ final List<Map<String, String>> _kDefaultAssets = [
   {'name': 'Rice / Dal mill', 'category': 'Agricultural'},
   {'name': 'Pump set / Water pump', 'category': 'Agricultural'},
   {'name': 'Chaff cutter / Feed grinder', 'category': 'Agricultural'},
-  {'name': 'Smartphones', 'category': 'Household'},
+  {'name': 'Mobile phone / Smartphone', 'category': 'Household'},
   {'name': 'Television', 'category': 'Household'},
-  {'name': 'Refrigerator', 'category': 'Household'},
+  {'name': 'Refrigerator / Washing machine', 'category': 'Household'},
   {'name': 'Computer / Laptop', 'category': 'Household'},
   {'name': 'Two-wheeler', 'category': 'Household'},
-  {'name': 'Car / Pickup truck', 'category': 'Household'},
-  {'name': 'Generator', 'category': 'Household'},
+  {'name': 'Car / Pickup vehicle', 'category': 'Household'},
+  {'name': 'Generator / Solar power system', 'category': 'Household'},
+  {'name': 'Other household assets', 'category': 'Household'},
 ];
 
 final List<Map<String, String>> _kDefaultLivestock = [
@@ -1505,17 +1506,23 @@ class HouseholdAssetsSectionWidgetState
             ),
             const SizedBox(height: 8),
 
-            // 4 Segmented options: Owned, Hired / Rented, Both owned and hired, Not available
+            // Household assets use Available / Not available; Agricultural tools use 4-way status
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                'Owned',
-                'Hired / Rented',
-                'Both owned and hired',
-                'Not available',
-              ].map((opt) {
-                final isSel = asset.status == opt;
+              children: (asset.category == 'Household'
+                      ? ['Available', 'Not available']
+                      : [
+                          'Owned',
+                          'Hired / Rented',
+                          'Both owned and hired',
+                          'Not available',
+                        ])
+                  .map((opt) {
+                final isSel = asset.status == opt ||
+                    (asset.category == 'Household' &&
+                        opt == 'Available' &&
+                        asset.status == 'Owned');
                 return ChoiceChip(
                   label: Text(
                     opt,

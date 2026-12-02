@@ -481,7 +481,7 @@ class _HouseholdExpenditureSectionWidgetState
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _questionBadge('S-01'),
+                _questionBadge('R1'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -836,7 +836,7 @@ class _HouseholdExpenditureSectionWidgetState
   Widget _buildS03Card(ThemeData theme) {
     return _buildChoiceCard(
       theme: theme,
-      badge: 'S-03',
+      badge: 'R3',
       question: 'In which months do you have higher expenses?',
       options: _kHigherExpenseMonthOptions,
       selected: _s03,
@@ -853,7 +853,7 @@ class _HouseholdExpenditureSectionWidgetState
   Widget _buildS04Card(ThemeData theme) {
     return _buildChoiceCard(
       theme: theme,
-      badge: 'S-04',
+      badge: 'R4',
       question: 'Do you face difficulty in meeting household expenses?',
       options: _kDifficultyOptions,
       selected: _s04,
@@ -889,7 +889,7 @@ class _HouseholdExpenditureSectionWidgetState
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _questionBadge('S-05'),
+                _questionBadge('R5'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

@@ -304,7 +304,42 @@ class _GenderParticipationSectionWidgetState
     );
   }
 
+  bool get _hasAdultWoman {
+    final raw = widget.allAnswers['b1_members'];
+    if (raw is! List || raw.isEmpty) return true;
+    for (final item in raw) {
+      if (item is Map) {
+        final gender = (item['gender']?.toString() ?? '').toLowerCase();
+        final age = int.tryParse(item['age']?.toString() ?? '') ?? 18;
+        if ((gender.contains('female') || gender == 'f') && age >= 18) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   Widget _buildMobilityAndResourcesCard() {
+    if (!_hasAdultWoman) {
+      return Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Colors.grey.shade300),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Q2.12–Q2.14 Women\'s Mobility & Resource Control: Not applicable (no adult woman recorded in Section B1).',
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontStyle: FontStyle.italic,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+      );
+    }
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -424,6 +459,47 @@ class _GenderParticipationSectionWidgetState
           barriers: _womenBarriers,
         ),
         const SizedBox(height: 16),
+        if (widget.allAnswers['D3b_enterprises'] is Map &&
+            (widget.allAnswers['D3b_enterprises'] as Map).isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryContainer.withAlpha(45),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.primary.withAlpha(60)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Linked Household Enterprises (from Section D3b)',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: (widget.allAnswers['D3b_enterprises'] as Map)
+                      .values
+                      .whereType<Map>()
+                      .map((e) => Chip(
+                            label: Text(
+                              '${e['enterprise'] ?? e['category']} (${e['status'] ?? ''})',
+                              style: GoogleFonts.manrope(fontSize: 11),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ))
+                      .toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         _buildGroupAspirationCard(
           title: 'Q3(b). Youth (15–35 yrs) Livelihood Aspirations & Barriers',
           icon: Icons.school_outlined,

@@ -140,12 +140,14 @@ const List<String> _kDistressSaleReasons = [
 class ProduceMarketingSectionWidget extends StatefulWidget {
   final dynamic answer;
   final ValueChanged<Map<String, dynamic>> onAnswer;
+  final List<String> availableProduceNames;
   final bool isReadOnly;
 
   const ProduceMarketingSectionWidget({
     super.key,
     required this.answer,
     required this.onAnswer,
+    this.availableProduceNames = const [],
     this.isReadOnly = false,
   });
 
@@ -167,6 +169,7 @@ class _ProduceMarketingSectionWidgetState
   bool? _storesProduce;
   String? _storageType;
   final TextEditingController _storageDurationCtrl = TextEditingController();
+  final Set<String> _valueAddition = {};
 
   final Set<String> _priceInfoSources = {};
   final Set<String> _marketingConstraints = {};
@@ -249,6 +252,10 @@ class _ProduceMarketingSectionWidgetState
     _storesProduce = raw['stores_produce'] as bool?;
     _storageType = raw['storage_type'] as String?;
     _storageDurationCtrl.text = raw['storage_duration'] as String? ?? '';
+    _valueAddition.clear();
+    if (raw['value_addition'] is List) {
+      _valueAddition.addAll((raw['value_addition'] as List).map((e) => e.toString()));
+    }
 
     _priceInfoSources.clear();
     if (raw['price_info_sources'] is List) {
@@ -303,6 +310,7 @@ class _ProduceMarketingSectionWidgetState
       'stores_produce': _storesProduce,
       'storage_type': _storageType,
       'storage_duration': _storageDurationCtrl.text.trim(),
+      'value_addition': _valueAddition.toList(),
       'price_info_sources': _priceInfoSources.toList(),
       'marketing_constraints': _marketingConstraints.toList(),
       'is_fpo_member': _isFpoMember,
@@ -610,8 +618,26 @@ class _ProduceMarketingSectionWidgetState
               '2. Specific produce name',
               style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
             ),
+            if (widget.availableProduceNames.isNotEmpty && !widget.isReadOnly) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: widget.availableProduceNames.map((name) {
+                  return ActionChip(
+                    label: Text(name, style: GoogleFonts.manrope(fontSize: 11)),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      setState(() => record.specificProduce = name);
+                      _notifyChange();
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
             const SizedBox(height: 6),
             TextFormField(
+              key: ValueKey('produce_name_${index}_${record.specificProduce}'),
               initialValue: record.specificProduce,
               enabled: !widget.isReadOnly,
               decoration: InputDecoration(
@@ -881,6 +907,46 @@ class _ProduceMarketingSectionWidgetState
           const SizedBox(height: 20),
           const Divider(),
           const SizedBox(height: 12),
+
+          // Value addition (L10 in spec)
+          Text(
+            'Do you do any value addition?',
+            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: ['Cleaning', 'Grading', 'Packaging', 'Processing', 'None'].map((opt) {
+              final isSel = _valueAddition.contains(opt);
+              return FilterChip(
+                label: Text(opt),
+                selected: isSel,
+                selectedColor: AppTheme.primaryContainer,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() {
+                          if (val) {
+                            if (opt == 'None') {
+                              _valueAddition
+                                ..clear()
+                                ..add('None');
+                            } else {
+                              _valueAddition.remove('None');
+                              _valueAddition.add(opt);
+                            }
+                          } else {
+                            _valueAddition.remove(opt);
+                          }
+                          _notifyChange();
+                        });
+                      },
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 20),
 
           // L10 Price info sources
           Text(

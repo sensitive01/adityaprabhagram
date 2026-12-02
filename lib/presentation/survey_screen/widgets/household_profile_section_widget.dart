@@ -46,6 +46,7 @@ class HouseholdMemberRecord {
   String?
   skillProficiency; // Basic | Moderate | Advanced | Master or traditional expert
   List<String> commercialSupportNeeded;
+  Map<String, Map<String, dynamic>> skillDetails;
 
   HouseholdMemberRecord({
     required this.memberId,
@@ -78,13 +79,15 @@ class HouseholdMemberRecord {
     List<String>? skillMonths,
     this.skillProficiency,
     List<String>? commercialSupportNeeded,
+    Map<String, Map<String, dynamic>>? skillDetails,
   }) : dropoutReasons = dropoutReasons ?? [],
        supportNeeded = supportNeeded ?? [],
        farmingActivities = farmingActivities ?? [],
        notWorkingReasons = notWorkingReasons ?? [],
        secondarySkills = secondarySkills ?? [],
        skillMonths = skillMonths ?? [],
-       commercialSupportNeeded = commercialSupportNeeded ?? [];
+       commercialSupportNeeded = commercialSupportNeeded ?? [],
+       skillDetails = skillDetails ?? {};
 
   Map<String, dynamic> toJson() => {
     'member_id': memberId,
@@ -117,6 +120,7 @@ class HouseholdMemberRecord {
     'skill_months': skillMonths,
     'skill_proficiency': skillProficiency,
     'commercial_support_needed': commercialSupportNeeded,
+    'skill_details': skillDetails,
   };
 
   factory HouseholdMemberRecord.fromJson(Map<String, dynamic> json) {
@@ -161,6 +165,14 @@ class HouseholdMemberRecord {
       skillProficiency: json['skill_proficiency'] as String?,
       commercialSupportNeeded:
           (json['commercial_support_needed'] as List?)?.cast<String>() ?? [],
+      skillDetails: json['skill_details'] is Map
+          ? (json['skill_details'] as Map).map(
+              (k, v) => MapEntry(
+                k.toString(),
+                v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{},
+              ),
+            )
+          : {},
     );
   }
 }
@@ -187,6 +199,7 @@ class HouseholdProfileSectionWidget extends StatefulWidget {
 class HouseholdProfileSectionWidgetState
     extends State<HouseholdProfileSectionWidget> {
   final _formKey = GlobalKey<FormState>();
+  int? _expandedMemberIndex;
 
   // B1: Household Type
   String? _householdType;
@@ -408,13 +421,18 @@ class HouseholdProfileSectionWidgetState
       gender: 'Male',
       relationToHead: 'Son or daughter',
     );
-
-    _showMemberDialog(newMember, isNew: true);
+    setState(() {
+      _members.add(newMember);
+      _expandedMemberIndex = _members.length - 1;
+    });
+    _notifyParent();
   }
 
   void _editMember(int index) {
     if (widget.isReadOnly) return;
-    _showMemberDialog(_members[index], isNew: false, index: index);
+    setState(() {
+      _expandedMemberIndex = _expandedMemberIndex == index ? null : index;
+    });
   }
 
   void _deleteMember(int index) {
@@ -423,31 +441,6 @@ class HouseholdProfileSectionWidgetState
       _members.removeAt(index);
     });
     _notifyParent();
-  }
-
-  void _showMemberDialog(
-    HouseholdMemberRecord member, {
-    required bool isNew,
-    int? index,
-  }) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => _MemberFormDialog(
-        member: member,
-        householdId: widget.householdId,
-        onSave: (savedMember) {
-          setState(() {
-            if (isNew) {
-              _members.add(savedMember);
-            } else if (index != null && index < _members.length) {
-              _members[index] = savedMember;
-            }
-          });
-          _notifyParent();
-        },
-      ),
-    );
   }
 
   @override
@@ -1151,7 +1144,12 @@ class HouseholdProfileSectionWidgetState
                             size: 18,
                             color: Colors.red,
                           ),
-                          onPressed: () => _deleteMember(index),
+                          onPressed: () {
+                            if (_expandedMemberIndex == index) {
+                              _expandedMemberIndex = null;
+                            }
+                            _deleteMember(index);
+                          },
                           tooltip: 'Delete Member',
                         ),
                       ],
@@ -1160,6 +1158,26 @@ class HouseholdProfileSectionWidgetState
                 );
               },
             ),
+            if (_expandedMemberIndex != null &&
+                _expandedMemberIndex! < _members.length &&
+                !widget.isReadOnly) ...[
+              const SizedBox(height: 12),
+              _MemberFormDialog(
+                key: ValueKey('inline_member_$_expandedMemberIndex'),
+                member: _members[_expandedMemberIndex!],
+                householdId: widget.householdId,
+                inline: true,
+                onCancelInline: () =>
+                    setState(() => _expandedMemberIndex = null),
+                onSave: (savedMember) {
+                  setState(() {
+                    _members[_expandedMemberIndex!] = savedMember;
+                    _expandedMemberIndex = null;
+                  });
+                  _notifyParent();
+                },
+              ),
+            ],
         ],
       ),
     );
@@ -1192,11 +1210,16 @@ class _MemberFormDialog extends StatefulWidget {
   final HouseholdMemberRecord member;
   final String householdId;
   final ValueChanged<HouseholdMemberRecord> onSave;
+  final bool inline;
+  final VoidCallback? onCancelInline;
 
   const _MemberFormDialog({
+    super.key,
     required this.member,
     required this.householdId,
     required this.onSave,
+    this.inline = false,
+    this.onCancelInline,
   });
 
   @override
@@ -1243,6 +1266,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   late List<String> _skillMonths;
   String? _skillProficiency;
   late List<String> _commercialSupport;
+  late Map<String, Map<String, dynamic>> _skillDetails;
 
   final List<String> _genders = ['Male', 'Female', 'Transgender'];
   final List<String> _relations = [
@@ -1452,6 +1476,9 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _skillMonths = List.from(m.skillMonths);
     _skillProficiency = m.skillProficiency;
     _commercialSupport = List.from(m.commercialSupportNeeded);
+    _skillDetails = m.skillDetails.map(
+      (k, v) => MapEntry(k, Map<String, dynamic>.from(v)),
+    );
   }
 
   @override
@@ -1529,10 +1556,13 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
       commercialSupportNeeded: (!isUnder5 && _hasSkills)
           ? _commercialSupport
           : [],
+      skillDetails: (!isUnder5 && _hasSkills) ? _skillDetails : {},
     );
 
     widget.onSave(updated);
-    Navigator.of(context).pop();
+    if (!widget.inline) {
+      Navigator.of(context).pop();
+    }
   }
 
   bool get _isPursuing => _presentEducationStatus == 'Pursuing';
@@ -1545,12 +1575,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
-        child: Column(
+    final content = Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             // Header
             Container(
@@ -2247,99 +2273,115 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
 
                           if (_hasSkills) ...[
                             const SizedBox(height: 14),
-                            _label('Frequency of Secondary Occupation', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _skillFrequency,
-                              decoration: _dialogInputDecoration(
-                                'Select Frequency',
-                              ),
-                              items: _allSkillFrequencies
-                                  .map(
-                                    (f) => DropdownMenuItem(
-                                      value: f,
-                                      child: Text(
-                                        f,
-                                        overflow: TextOverflow.ellipsis,
+                            ..._secondarySkills
+                                .where((s) => s != "Don't Know")
+                                .map((skill) {
+                              final det = _skillDetails.putIfAbsent(
+                                skill,
+                                () => <String, dynamic>{
+                                  'frequency': _skillFrequency,
+                                  'months': List<String>.from(_skillMonths),
+                                  'proficiency': _skillProficiency,
+                                  'support': List<String>.from(_commercialSupport),
+                                },
+                              );
+                              final sFreq = det['frequency'] as String?;
+                              final sMonths = (det['months'] as List?)?.cast<String>() ?? <String>[];
+                              final sProf = det['proficiency'] as String?;
+                              final sSup = (det['support'] as List?)?.cast<String>() ?? <String>[];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.grey.shade300),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Skill: $skill',
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.primary,
                                       ),
                                     ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _skillFrequency = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Months / Season of Involvement', theme),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _allSkillMonths.map((m) {
-                                final sel = _skillMonths.contains(m);
-                                return _filterChip(
-                                  label: m,
-                                  selected: sel,
-                                  onSelected: (val) {
-                                    setState(() {
-                                      if (val) {
-                                        _skillMonths.add(m);
-                                      } else {
-                                        _skillMonths.remove(m);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Skill Proficiency Level', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _skillProficiency,
-                              decoration: _dialogInputDecoration(
-                                'Select Proficiency',
-                              ),
-                              items: _allProficiencies
-                                  .map(
-                                    (p) => DropdownMenuItem(
-                                      value: p,
-                                      child: Text(
-                                        p,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+                                    const SizedBox(height: 8),
+                                    _label('8.1.16 Frequency', theme),
+                                    DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue: sFreq,
+                                      decoration: _dialogInputDecoration('Select Frequency'),
+                                      items: _allSkillFrequencies
+                                          .map((f) => DropdownMenuItem(value: f, child: Text(f, overflow: TextOverflow.ellipsis)))
+                                          .toList(),
+                                      onChanged: (val) => setState(() {
+                                        det['frequency'] = val;
+                                        _skillFrequency = val;
+                                      }),
                                     ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _skillProficiency = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label(
-                              'Support Needed to Commercialise Skill',
-                              theme,
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _allCommercialSupports.map((cs) {
-                                final sel = _commercialSupport.contains(cs);
-                                return _filterChip(
-                                  label: cs,
-                                  selected: sel,
-                                  onSelected: (val) {
-                                    setState(() {
-                                      if (val) {
-                                        _commercialSupport.add(cs);
-                                      } else {
-                                        _commercialSupport.remove(cs);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
+                                    const SizedBox(height: 10),
+                                    _label('8.1.17 Months / Season', theme),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: _allSkillMonths.map((m) {
+                                        final sel = sMonths.contains(m);
+                                        return _filterChip(
+                                          label: m,
+                                          selected: sel,
+                                          onSelected: (val) => setState(() {
+                                            if (val) {
+                                              if (!sMonths.contains(m)) sMonths.add(m);
+                                            } else {
+                                              sMonths.remove(m);
+                                            }
+                                            det['months'] = sMonths;
+                                          }),
+                                        );
+                                      }).toList(),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _label('8.1.18 Skill Proficiency', theme),
+                                    DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue: sProf,
+                                      decoration: _dialogInputDecoration('Select Proficiency'),
+                                      items: _allProficiencies
+                                          .map((p) => DropdownMenuItem(value: p, child: Text(p, overflow: TextOverflow.ellipsis)))
+                                          .toList(),
+                                      onChanged: (val) => setState(() {
+                                        det['proficiency'] = val;
+                                        _skillProficiency = val;
+                                      }),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _label('8.1.19 Support Needed to Commercialise', theme),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: _allCommercialSupports.map((cs) {
+                                        final sel = sSup.contains(cs);
+                                        return _filterChip(
+                                          label: cs,
+                                          selected: sel,
+                                          onSelected: (val) => setState(() {
+                                            if (val) {
+                                              if (!sSup.contains(cs)) sSup.add(cs);
+                                            } else {
+                                              sSup.remove(cs);
+                                            }
+                                            det['support'] = sSup;
+                                          }),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                           ],
                       ],
                     ],
@@ -2363,8 +2405,10 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    onPressed: widget.inline
+                        ? widget.onCancelInline
+                        : () => Navigator.of(context).pop(),
+                    child: Text(widget.inline ? 'Collapse' : 'Cancel'),
                   ),
                   const SizedBox(width: 12),
                   FilledButton(
@@ -2378,7 +2422,36 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
               ),
             ),
           ],
+        );
+
+    if (widget.inline) {
+      return Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppTheme.primary.withAlpha(110), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(12),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 640),
+          child: content,
+        ),
+      );
+    }
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
+        child: content,
       ),
     );
   }

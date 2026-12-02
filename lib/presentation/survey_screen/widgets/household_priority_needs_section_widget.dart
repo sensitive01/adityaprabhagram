@@ -319,7 +319,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Priority Rank $rank *',
+          rank == 1 ? 'Priority Rank $rank *' : 'Priority Rank $rank (Optional)',
           style: GoogleFonts.manrope(
             fontSize: 13,
             fontWeight: FontWeight.w700,

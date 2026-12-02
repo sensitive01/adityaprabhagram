@@ -82,6 +82,7 @@ class _BorderSpecificConstraintsSectionWidgetState
 
   // Q2: Has agricultural income been affected due to border-related issues?
   String _q2 = '';
+  String _q2AffectedActivity = '';
 
   // Constraint rows (only relevant when _q2 == 'Yes')
   late List<_ConstraintRow> _rows;
@@ -139,6 +140,7 @@ class _BorderSpecificConstraintsSectionWidgetState
 
     _q1 = (data['q1'] as String?) ?? '';
     _q2 = (data['q2'] as String?) ?? '';
+    _q2AffectedActivity = (data['q2_affected_activity'] as String?) ?? '';
 
     final rawConstraints = data['constraints'];
     if (rawConstraints is List) {
@@ -164,7 +166,13 @@ class _BorderSpecificConstraintsSectionWidgetState
         ? _rows.map((r) => r.toJson()).toList()
         : <Map<String, dynamic>>[];
 
-    final payload = {'q1': _q1, 'q2': _q2, 'constraints': constraintsPayload};
+    final payload = {
+      'q1': _q1,
+      'q2': _q2,
+      if (_q2 == 'Yes' && _q2AffectedActivity.isNotEmpty)
+        'q2_affected_activity': _q2AffectedActivity,
+      'constraints': constraintsPayload,
+    };
     widget.onAnswer(payload);
   }
 
@@ -578,6 +586,36 @@ class _BorderSpecificConstraintsSectionWidgetState
 
         // ── Constraints section (only when Q2 == Yes) ───────────────────────
         if (_q2 == 'Yes') ...[
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(10),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: TextFormField(
+              initialValue: _q2AffectedActivity,
+              readOnly: widget.isReadOnly,
+              decoration: const InputDecoration(
+                labelText:
+                    'Identify affected crop / livestock / enterprise / income source (optional)',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                _q2AffectedActivity = v;
+                _emitAnswer();
+              },
+            ),
+          ),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

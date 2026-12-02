@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/utils/media_capture_helper.dart';
 import '../../../theme/app_theme.dart';
 
 /// A dynamic table widget for I-07 (ITK — Indigenous Technical Knowledge).
@@ -36,19 +37,23 @@ class ItkTableWidget extends StatefulWidget {
 
 class _ItkTableRow {
   final TextEditingController itkPractice;
+  final TextEditingController localName;
   final TextEditingController purposeUse;
   final TextEditingController materialsUsed;
 
   _ItkTableRow({
     String itkPractice = '',
+    String localName = '',
     String purposeUse = '',
     String materialsUsed = '',
   }) : itkPractice = TextEditingController(text: itkPractice),
+       localName = TextEditingController(text: localName),
        purposeUse = TextEditingController(text: purposeUse),
        materialsUsed = TextEditingController(text: materialsUsed);
 
   void dispose() {
     itkPractice.dispose();
+    localName.dispose();
     purposeUse.dispose();
     materialsUsed.dispose();
   }
@@ -152,6 +157,7 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
           _rows.add(
             _ItkTableRow(
               itkPractice: (item['itk_practice'] as String?) ?? '',
+              localName: (item['local_name'] as String?) ?? '',
               purposeUse: (item['purpose_use'] as String?) ?? '',
               materialsUsed: (item['materials_used'] as String?) ?? '',
             ),
@@ -182,6 +188,7 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
         .map(
           (r) => {
             'itk_practice': r.itkPractice.text.trim(),
+            'local_name': r.localName.text.trim(),
             'purpose_use': r.purposeUse.text.trim(),
             'materials_used': r.materialsUsed.text.trim(),
           },
@@ -290,7 +297,13 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
   }
 
   TableRow _buildHeaderRow(ThemeData theme) {
-    const headers = ['S. No.', 'ITK Practice', 'Purpose/Use', 'Materials Used'];
+    const headers = [
+      'S. No.',
+      'ITK Practice',
+      'Local Name',
+      'Purpose/Use',
+      'Materials Used',
+    ];
     return TableRow(
       decoration: BoxDecoration(color: AppTheme.primaryContainer),
       children: [
@@ -341,6 +354,8 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
         ),
         // ITK Practice
         _buildCell(row.itkPractice, 'Enter text...'),
+        // Local Name
+        _buildCell(row.localName, 'Local name...'),
         // Purpose/Use
         _buildCell(row.purposeUse, 'Enter text...'),
         // Materials Used
@@ -654,11 +669,13 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
                 OutlinedButton.icon(
                   onPressed: widget.isReadOnly
                       ? null
-                      : () {
-                          setState(() {
-                            _docAttachmentRef =
-                                'itk_doc_${DateTime.now().millisecondsSinceEpoch}';
-                          });
+                      : () async {
+                          final path = await MediaCaptureHelper.pickImagePath(
+                            context,
+                            fallbackPrefix: 'itk_doc',
+                          );
+                          if (!mounted || path == null) return;
+                          setState(() => _docAttachmentRef = path);
                           _notifyH7toH9();
                         },
                   icon: Icon(

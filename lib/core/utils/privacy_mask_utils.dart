@@ -1,33 +1,81 @@
 import 'dart:convert';
+import 'dart:math';
 
 /// Privacy and data-masking helpers for APG Survey exports and read-only views.
 class PrivacyMaskUtils {
   PrivacyMaskUtils._();
 
-  static const String _encPrefix = 'ENC1:';
+  static const String _encPrefixV1 = 'ENC1:';
+  static const String _encPrefixV2 = 'ENC2:';
   static const String _appKey = 'APG_F13LD0P5_2026_AADHAAR_AT_REST_KEY';
 
-  /// Encrypts an Aadhaar string for at-rest storage in SQLite/Supabase.
-  /// Idempotent: returns [raw] unchanged if null, empty, or already encrypted.
-  static String encryptAadhaar(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return '';
-    if (raw.startsWith(_encPrefix)) return raw;
-    final bytes = utf8.encode(raw.trim());
+  static List<int> _deriveKeystream(List<int> iv, int length) {
     final keyBytes = utf8.encode(_appKey);
-    final out = List<int>.generate(
-      bytes.length,
-      (i) => bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31 + 17) & 0xFF),
-    );
-    return '$_encPrefix${base64Encode(out)}';
+    final state = List<int>.filled(32, 0);
+    for (int i = 0; i < 32; i++) {
+      state[i] =
+          (keyBytes[i % keyBytes.length] ^ iv[i % iv.length] ^ (i * 73 + 41)) &
+          0xFF;
+    }
+    // Warm up mixing rounds
+    for (int r = 0; r < 8; r++) {
+      for (int i = 0; i < 32; i++) {
+        final prev = state[(i + 31) % 32];
+        final next = state[(i + 1) % 32];
+        state[i] =
+            ((state[i] + prev) ^ ((next << 3) | (next >> 5)) ^ (r * 19 + i)) &
+            0xFF;
+      }
+    }
+    return List<int>.generate(length, (i) {
+      final idx = i % 32;
+      state[idx] =
+          (state[idx] + state[(idx + 7) % 32] + i * 13 + 7) & 0xFF;
+      return state[idx] ^ state[(idx + 17) % 32];
+    });
   }
 
-  /// Decrypts an at-rest encrypted Aadhaar string.
+  /// Encrypts an Aadhaar string for at-rest storage in SQLite/Supabase using
+  /// a random 12-byte IV (`ENC2:`). Idempotent if already encrypted.
+  static String encryptAadhaar(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    if (raw.startsWith(_encPrefixV2) || raw.startsWith(_encPrefixV1)) {
+      return raw;
+    }
+    final bytes = utf8.encode(raw.trim());
+    final rng = Random.secure();
+    final iv = List<int>.generate(12, (_) => rng.nextInt(256));
+    final stream = _deriveKeystream(iv, bytes.length);
+    final cipher = List<int>.generate(
+      bytes.length,
+      (i) => bytes[i] ^ stream[i],
+    );
+    return '$_encPrefixV2${base64Encode([...iv, ...cipher])}';
+  }
+
+  /// Decrypts an at-rest encrypted Aadhaar string (`ENC2:` or legacy `ENC1:`).
   /// Gracefully returns legacy plaintext values unchanged.
   static String decryptAadhaar(String? stored) {
     if (stored == null || stored.trim().isEmpty) return '';
-    if (!stored.startsWith(_encPrefix)) return stored;
+    if (stored.startsWith(_encPrefixV2)) {
+      try {
+        final combined = base64Decode(stored.substring(_encPrefixV2.length));
+        if (combined.length < 12) return stored;
+        final iv = combined.sublist(0, 12);
+        final cipher = combined.sublist(12);
+        final stream = _deriveKeystream(iv, cipher.length);
+        final plain = List<int>.generate(
+          cipher.length,
+          (i) => cipher[i] ^ stream[i],
+        );
+        return utf8.decode(plain);
+      } catch (_) {
+        return stored;
+      }
+    }
+    if (!stored.startsWith(_encPrefixV1)) return stored;
     try {
-      final cipherBytes = base64Decode(stored.substring(_encPrefix.length));
+      final cipherBytes = base64Decode(stored.substring(_encPrefixV1.length));
       final keyBytes = utf8.encode(_appKey);
       final out = List<int>.generate(
         cipherBytes.length,
@@ -304,7 +352,14 @@ class PrivacyMaskUtils {
     for (final s in surveys) {
       final rawResp = s['responses'];
       Map<String, dynamic> respMap = {};
-      if (rawResp is Map) respMap = Map<String, dynamic>.from(rawResp);
+      if (rawResp is Map) {
+        respMap = Map<String, dynamic>.from(rawResp);
+      } else if (rawResp is String && rawResp.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawResp);
+          if (decoded is Map) respMap = Map<String, dynamic>.from(decoded);
+        } catch (_) {}
+      }
       final sanitized = sanitizeResponsesForExport(respMap);
       final hh = s['households'] is Map
           ? Map<String, dynamic>.from(s['households'] as Map)

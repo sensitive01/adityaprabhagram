@@ -12,25 +12,29 @@ const String kGenderWorkDistributionKey = 'T-GENDER-WORK-DISTRIBUTION';
 // ─── Stable deterministic codes for the 18 activity rows ─────────────────────
 // Fixed at compile time so edits/reopens never create duplicate logical rows.
 
+/// The 21 canonical activities across 5 groups for Q1.1–Q1.21 (preserving legacy codes).
 const List<Map<String, String>> _kActivities = [
-  {'code': 'T-01', 'label': 'Sowing of seeds'},
-  {'code': 'T-02', 'label': 'Weeding'},
-  {'code': 'T-03', 'label': 'Harvesting'},
-  {'code': 'T-04', 'label': 'Threshing'},
-  {'code': 'T-05', 'label': 'Storage of grains'},
-  {'code': 'T-06', 'label': 'Winnowing'},
-  {'code': 'T-07', 'label': 'Traditional health care to animals'},
-  {'code': 'T-08', 'label': 'Collection of fuel/firewood'},
-  {'code': 'T-09', 'label': 'Procurement of feed'},
-  {'code': 'T-10', 'label': "Cleaning animal's shed"},
-  {'code': 'T-11', 'label': 'Feeding animals'},
-  {'code': 'T-12', 'label': 'Getting green fodder from fields'},
-  {'code': 'T-13', 'label': 'Milking'},
-  {'code': 'T-14', 'label': 'Milk disposal'},
-  {'code': 'T-15', 'label': 'Breeding of animals'},
-  {'code': 'T-16', 'label': 'Selling of green fodder in market'},
-  {'code': 'T-17', 'label': 'Taking care of Children'},
-  {'code': 'T-18', 'label': 'Other'},
+  {'code': 'T-01', 'group': '01. Crop Production', 'label': 'Q1.1 Land preparation & sowing / planting'},
+  {'code': 'T-02', 'group': '01. Crop Production', 'label': 'Q1.2 Weeding & intercultural operations'},
+  {'code': 'T-19', 'group': '01. Crop Production', 'label': 'Q1.3 Irrigation & water management'},
+  {'code': 'T-20', 'group': '01. Crop Production', 'label': 'Q1.4 Application of manure & fertilisers'},
+  {'code': 'T-03', 'group': '01. Crop Production', 'label': 'Q1.5 Harvesting, threshing & winnowing'},
+  {'code': 'T-05', 'group': '01. Crop Production', 'label': 'Q1.6 Drying & storage of harvested produce'},
+  {'code': 'T-06', 'group': '01. Crop Production', 'label': 'Q1.7 Seed selection & preservation'},
+  {'code': 'T-07', 'group': '02. Livestock Management', 'label': 'Q1.8 Traditional animal healthcare'},
+  {'code': 'T-09', 'group': '02. Livestock Management', 'label': 'Q1.9 Procurement of animal feed'},
+  {'code': 'T-10', 'group': '02. Livestock Management', 'label': 'Q1.10 Cleaning animal sheds'},
+  {'code': 'T-11', 'group': '02. Livestock Management', 'label': 'Q1.11 Feeding & care of livestock'},
+  {'code': 'T-12', 'group': '02. Livestock Management', 'label': 'Q1.12 Collection of green fodder'},
+  {'code': 'T-13', 'group': '02. Livestock Management', 'label': 'Q1.13 Milking & milk disposal'},
+  {'code': 'T-15', 'group': '02. Livestock Management', 'label': 'Q1.14 Animal breeding management'},
+  {'code': 'T-04', 'group': '03. Post-harvest & Marketing', 'label': 'Q1.15 Processing & value addition'},
+  {'code': 'T-14', 'group': '03. Post-harvest & Marketing', 'label': 'Q1.16 Marketing & selling of agri produce'},
+  {'code': 'T-16', 'group': '03. Post-harvest & Marketing', 'label': 'Q1.17 Sale of livestock & products'},
+  {'code': 'T-08', 'group': '04. Forest & Household', 'label': 'Q1.18 Collection of fuelwood / firewood'},
+  {'code': 'T-21', 'group': '04. Forest & Household', 'label': 'Q1.19 Collection of NTFP / forest products'},
+  {'code': 'T-17', 'group': '04. Forest & Household', 'label': 'Q1.20 Childcare & household care'},
+  {'code': 'T-18', 'group': '05. Other Activities', 'label': 'Q1.21 Other livelihood / household activities'},
 ];
 
 const List<String> _kFrequencies = [
@@ -47,20 +51,32 @@ class _ActivityRow {
   final String code;
   final String label;
   final bool isOther;
+  String whoPerforms; // Male | Female | Both | Not practised | ''
   String frequency; // one of _kFrequencies or ''
+  String maleFrequency;
+  String femaleFrequency;
+  String remarks;
   String otherText; // only used when isOther == true
 
   _ActivityRow({
     required this.code,
     required this.label,
     required this.isOther,
-  }) : frequency = '',
+  }) : whoPerforms = '',
+       frequency = '',
+       maleFrequency = '',
+       femaleFrequency = '',
+       remarks = '',
        otherText = '';
 
   Map<String, dynamic> toJson() => {
     'code': code,
     'label': label,
+    'who_performs': whoPerforms,
     'frequency': frequency,
+    if (maleFrequency.isNotEmpty) 'male_frequency': maleFrequency,
+    if (femaleFrequency.isNotEmpty) 'female_frequency': femaleFrequency,
+    if (remarks.isNotEmpty) 'remarks': remarks,
     if (isOther) 'otherText': otherText,
   };
 }
@@ -147,7 +163,11 @@ class _GenderWorkDistributionSectionWidgetState
         if (code == null) continue;
         final rowIdx = _rows.indexWhere((r) => r.code == code);
         if (rowIdx < 0) continue;
+        _rows[rowIdx].whoPerforms = (itemMap['who_performs'] as String?) ?? '';
         _rows[rowIdx].frequency = (itemMap['frequency'] as String?) ?? '';
+        _rows[rowIdx].maleFrequency = (itemMap['male_frequency'] as String?) ?? '';
+        _rows[rowIdx].femaleFrequency = (itemMap['female_frequency'] as String?) ?? '';
+        _rows[rowIdx].remarks = (itemMap['remarks'] as String?) ?? '';
         if (_rows[rowIdx].isOther) {
           _rows[rowIdx].otherText = (itemMap['otherText'] as String?) ?? '';
         }
@@ -336,8 +356,103 @@ class _GenderWorkDistributionSectionWidgetState
               ),
             ),
 
-          // Frequency options
+          // Who performs this activity + separate Male/Female frequencies + Remarks
           Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: ['Male', 'Female', 'Both', 'Not practised'].map((who) {
+                    final sel = row.whoPerforms == who;
+                    return ChoiceChip(
+                      label: Text(who, style: GoogleFonts.manrope(fontSize: 11)),
+                      selected: sel,
+                      selectedColor: AppTheme.primaryContainer,
+                      onSelected: widget.isReadOnly
+                          ? null
+                          : (v) {
+                              if (v) {
+                                setState(() => row.whoPerforms = who);
+                                _emitAnswer();
+                              }
+                            },
+                    );
+                  }).toList(),
+                ),
+                if (row.whoPerforms == 'Both' || row.whoPerforms == 'Male') ...[
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: _kFrequencies.contains(row.maleFrequency)
+                        ? row.maleFrequency
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Male Frequency',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _kFrequencies
+                        .map((f) => DropdownMenuItem(value: f, child: Text(f, style: const TextStyle(fontSize: 12))))
+                        .toList(),
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (v) {
+                            setState(() {
+                              row.maleFrequency = v ?? '';
+                              if (row.frequency.isEmpty) row.frequency = v ?? '';
+                            });
+                            _emitAnswer();
+                          },
+                  ),
+                ],
+                if (row.whoPerforms == 'Both' || row.whoPerforms == 'Female') ...[
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: _kFrequencies.contains(row.femaleFrequency)
+                        ? row.femaleFrequency
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Female Frequency',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _kFrequencies
+                        .map((f) => DropdownMenuItem(value: f, child: Text(f, style: const TextStyle(fontSize: 12))))
+                        .toList(),
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (v) {
+                            setState(() {
+                              row.femaleFrequency = v ?? '';
+                              if (row.frequency.isEmpty) row.frequency = v ?? '';
+                            });
+                            _emitAnswer();
+                          },
+                  ),
+                ],
+                const SizedBox(height: 6),
+                TextFormField(
+                  initialValue: row.remarks,
+                  readOnly: widget.isReadOnly,
+                  decoration: const InputDecoration(
+                    labelText: 'Remarks (optional)',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (v) {
+                    row.remarks = v;
+                    _emitAnswer();
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Frequency options
+          if (row.whoPerforms != 'Not practised')
+            Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Column(
               children: _kFrequencies.map((freq) {

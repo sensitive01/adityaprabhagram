@@ -70,6 +70,9 @@ class SurveyReviewWidget extends StatelessWidget {
   final Widget? seasonalityWidget;
   final Widget? householdIncomeWidget;
   final Widget? produceMarketingWidget;
+  final Widget? extensionServicesWidget;
+  final Widget? financialInclusionWidget;
+  final Widget? operationalGapWidget;
   final Widget? genderParticipationWidget;
   final Widget? foodSecurityWidget;
 
@@ -97,6 +100,9 @@ class SurveyReviewWidget extends StatelessWidget {
     this.seasonalityWidget,
     this.householdIncomeWidget,
     this.produceMarketingWidget,
+    this.extensionServicesWidget,
+    this.financialInclusionWidget,
+    this.operationalGapWidget,
     this.genderParticipationWidget,
     this.foodSecurityWidget,
   });
@@ -344,6 +350,49 @@ class SurveyReviewWidget extends StatelessWidget {
               sectionSlivers.add(genderWorkDistributionWidget!);
             }
           }
+          continue;
+        }
+
+        // Section O (Extension Services): render read-only ExtensionServicesSectionWidget
+        if ((code == 'O' || code == 'SEC-O') &&
+            !title.toLowerCase().contains('scheme') &&
+            extensionServicesWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: extensionServicesWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section P (Financial Inclusion): render read-only FinancialInclusionSectionWidget
+        if ((code == 'P' || code == 'SEC-P') &&
+            !title.toLowerCase().contains('training') &&
+            !title.toLowerCase().contains('skill') &&
+            financialInclusionWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: financialInclusionWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section S (Operational Gap): render read-only OperationalGapSectionWidget
+        if ((code == 'S' || code == 'SEC-S') &&
+            !title.toLowerCase().contains('expenditure') &&
+            operationalGapWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: operationalGapWidget!,
+            ),
+          );
           continue;
         }
 

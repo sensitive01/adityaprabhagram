@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/utils/file_export_helper.dart';
 import '../../core/utils/privacy_mask_utils.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
@@ -101,7 +102,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             .from('surveys')
             .select('id, household_id, status, submitted_at, responses, households(village, district)');
       }
-      final surveys = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final allSurveys = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final surveys = _filterSurveys(allSurveys);
       final csv = PrivacyMaskUtils.buildMaskedSurveysCsv(surveys);
       if (!mounted) return;
       showDialog<void>(
@@ -141,6 +143,21 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Close'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final res = await saveExportedFile(
+                  'apg_masked_surveys_${DateTime.now().millisecondsSinceEpoch}.csv',
+                  csv,
+                );
+                if (ctx.mounted) {
+                  Navigator.of(ctx).pop();
+                  messenger.showSnackBar(SnackBar(content: Text(res)));
+                }
+              },
+              icon: const Icon(Icons.download_rounded, size: 16),
+              label: const Text('Save .csv'),
             ),
             ElevatedButton.icon(
               onPressed: () async {
@@ -272,7 +289,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget _buildContent() {
-    final surveys = _reportData['surveys'] as List? ?? [];
+    final rawSurveys = _reportData['surveys'] as List? ?? [];
+    final surveys = _filterSurveys(rawSurveys);
     final households = _reportData['households'] as List? ?? [];
     final clusters = _reportData['clusters'] as List? ?? [];
 
@@ -709,6 +727,17 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       .toList(),
                 ),
                 ...clusters.map((c) {
+                  final clusterId = c['id'];
+                  final clusterHhIds = households
+                      .where((h) => h['cluster_id'] == clusterId)
+                      .map((h) => h['id'])
+                      .toSet();
+                  final clusterSurveyCount = surveys.where((s) {
+                    if (s['cluster_id'] != null) {
+                      return s['cluster_id'] == clusterId;
+                    }
+                    return clusterHhIds.contains(s['household_id']);
+                  }).length;
                   return TableRow(
                     children: [
                       Padding(
@@ -727,7 +756,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                           vertical: 10,
                         ),
                         child: Text(
-                          '—',
+                          '${clusterHhIds.length}',
                           style: GoogleFonts.manrope(fontSize: 13),
                         ),
                       ),
@@ -737,7 +766,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                           vertical: 10,
                         ),
                         child: Text(
-                          '—',
+                          '$clusterSurveyCount',
                           style: GoogleFonts.manrope(fontSize: 13),
                         ),
                       ),
@@ -933,6 +962,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Close'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ext = isExcel ? 'xls' : 'html';
+              final res = await saveExportedFile(
+                'apg_report_${DateTime.now().millisecondsSinceEpoch}.$ext',
+                content,
+              );
+              if (ctx.mounted) {
+                Navigator.of(ctx).pop();
+                messenger.showSnackBar(SnackBar(content: Text(res)));
+              }
+            },
+            icon: const Icon(Icons.download_rounded, size: 16),
+            label: Text(isExcel ? 'Save .xls' : 'Save .html'),
           ),
           ElevatedButton.icon(
             onPressed: () async {
@@ -1178,6 +1223,77 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     );
   }
 
+  Widget _buildModuleSummaryTable(List<Map<String, dynamic>> filtered) {
+    num totalIncome = 0;
+    num totalExpenditure = 0;
+    int memberCount = 0;
+    int cropHh = 0;
+    int borderConstrainedHh = 0;
+
+    for (final s in filtered) {
+      final resp = s['responses'] is Map
+          ? Map<String, dynamic>.from(s['responses'] as Map)
+          : <String, dynamic>{};
+      final members = resp['b1_members'];
+      if (members is List) memberCount += members.length;
+      final crops = resp['D_crop_records'];
+      if (crops is List && crops.isNotEmpty) cropHh++;
+      final inc = resp['J_HOUSEHOLD_INCOME'];
+      if (inc is Map && inc['total_annual_income'] != null) {
+        totalIncome += num.tryParse(inc['total_annual_income'].toString()) ?? 0;
+      }
+      final exp = resp['S-HOUSEHOLD-EXPENDITURE'];
+      if (exp is Map && exp['total_annual_expenditure'] != null) {
+        totalExpenditure +=
+            num.tryParse(exp['total_annual_expenditure'].toString()) ?? 0;
+      }
+      final border = resp['X-BORDER-SPECIFIC-CONSTRAINTS'];
+      if (border is Map && border['q2'] == 'Yes') borderConstrainedHh++;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 10,
+        children: [
+          _summaryMetric('Recorded Members', '$memberCount'),
+          _summaryMetric('Crop-Inventory HHs', '$cropHh'),
+          _summaryMetric('Total Annual Income', '₹${totalIncome.round()}'),
+          _summaryMetric('Total Annual Exp.', '₹${totalExpenditure.round()}'),
+          _summaryMetric('Border-Affected HHs', '$borderConstrainedHh'),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryMetric(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.manrope(fontSize: 11, color: Colors.grey.shade600),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAnalyticsAndThematicSection(List surveys, List households) {
     final filtered = _filterSurveys(surveys);
     final thematic = _computeThematicCounts(filtered);
@@ -1235,6 +1351,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          _buildModuleSummaryTable(filtered),
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,

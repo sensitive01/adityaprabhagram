@@ -4,6 +4,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/utils/media_capture_helper.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/local_database_service.dart';
 import '../../../services/connectivity_service.dart';
@@ -110,12 +111,18 @@ class PestDiseaseSectionWidget extends StatefulWidget {
   final String householdId;
   final String surveyId;
   final bool isReadOnly;
+  final List<String> availableCrops;
+  final Map<String, dynamic>? initialAnswers;
+  final ValueChanged<Map<String, dynamic>>? onDataChanged;
 
   const PestDiseaseSectionWidget({
     super.key,
     required this.householdId,
     required this.surveyId,
     this.isReadOnly = false,
+    this.availableCrops = const [],
+    this.initialAnswers,
+    this.onDataChanged,
   });
 
   @override
@@ -128,10 +135,74 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
   bool _isLoading = true;
   bool _isSaving = false;
 
+  // D34: Who advises/recommends pest management?
+  List<String> _d34Advisors = [];
+  late final TextEditingController _d34OtherCtrl;
+  // D35: Major constraints in managing crop pests & diseases
+  List<String> _d35Constraints = [];
+  late final TextEditingController _d35OtherCtrl;
+  // D36: Interested in IPM training?
+  String? _d36IpmTraining;
+
+  static const List<String> _kD34AdvisorOptions = [
+    'Krishi Vigyan Kendra (KVK)',
+    'State Agriculture Dept / ADO / VLW',
+    'Input dealer / Agro-shop',
+    'Fellow farmers / Neighbours',
+    'Traditional / Self-experience',
+    'APG / FPO / SHG',
+    'Other',
+  ];
+
+  static const List<String> _kD35ConstraintOptions = [
+    'Lack of knowledge on pest/disease identification',
+    'High cost of pesticides / inputs',
+    'Unavailability of quality inputs locally',
+    'Lack of timely advisory',
+    'Resistance / recurring outbreaks',
+    'Labour shortage for spraying',
+    'Other',
+  ];
+
   @override
   void initState() {
     super.initState();
+    final ans = widget.initialAnswers ?? const {};
+    _d34Advisors = _parseStringList(ans['D34_pest_advisors']);
+    _d34OtherCtrl = TextEditingController(
+      text: ans['D34_pest_advisors_other']?.toString() ?? '',
+    );
+    _d35Constraints = _parseStringList(ans['D35_pest_constraints']);
+    _d35OtherCtrl = TextEditingController(
+      text: ans['D35_pest_constraints_other']?.toString() ?? '',
+    );
+    final d36 = ans['D36_ipm_training']?.toString().trim();
+    _d36IpmTraining = (d36 == 'Yes' || d36 == 'No') ? d36 : null;
     _loadRecords();
+  }
+
+  @override
+  void dispose() {
+    _d34OtherCtrl.dispose();
+    _d35OtherCtrl.dispose();
+    super.dispose();
+  }
+
+  List<String> _parseStringList(dynamic raw) {
+    if (raw is List) {
+      return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+    return [];
+  }
+
+  void _emitD34ToD36() {
+    widget.onDataChanged?.call({
+      'D34_pest_advisors': List<String>.from(_d34Advisors),
+      'D34_pest_advisors_other': _d34OtherCtrl.text.trim(),
+      'D35_pest_constraints': List<String>.from(_d35Constraints),
+      'D35_pest_constraints_other': _d35OtherCtrl.text.trim(),
+      'D36_ipm_training': _d36IpmTraining,
+    });
   }
 
   Future<void> _loadRecords() async {
@@ -418,6 +489,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
       builder: (ctx) => _PestDiseaseFormDialog(
         incidentType: type,
         existing: existing,
+        availableCrops: widget.availableCrops,
         onSave: (record) {
           Navigator.pop(ctx);
           _saveRecord(record);
@@ -479,10 +551,10 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
             child: Center(child: CircularProgressIndicator()),
           )
         else ...[
-          // ── E.1 Pest Incidence ──────────────────────────────────
+          // ── D33a Pest Incidence ──────────────────────────────────
           _buildSubsectionHeader(
             context,
-            'E.1 Pest Incidence',
+            'D33a. Crop Insect Pest Inventory',
             Icons.bug_report_outlined,
             Colors.orange,
           ),
@@ -501,10 +573,10 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
 
           const SizedBox(height: 8),
 
-          // ── E.2 Disease Incidence ───────────────────────────────
+          // ── D33b Disease Incidence ───────────────────────────────
           _buildSubsectionHeader(
             context,
-            'E.2 Disease Incidence',
+            'D33b. Crop Disease Inventory',
             Icons.coronavirus_outlined,
             Colors.red,
           ),
@@ -522,8 +594,173 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
             ),
 
           const SizedBox(height: 16),
+
+          // ── D34–D36 Advisory, Constraints & IPM Training ─────────
+          _buildD34ToD36Section(),
+
+          const SizedBox(height: 16),
         ],
       ],
+    );
+  }
+
+  Widget _buildD34ToD36Section() {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorScheme.outline.withAlpha(60)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'D34. Who advises / recommends pest & disease management?',
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _kD34AdvisorOptions.map((opt) {
+              final selected = _d34Advisors.contains(opt);
+              return FilterChip(
+                label: Text(
+                  opt,
+                  style: GoogleFonts.manrope(fontSize: 12),
+                ),
+                selected: selected,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() {
+                          if (val) {
+                            if (!_d34Advisors.contains(opt)) {
+                              _d34Advisors.add(opt);
+                            }
+                          } else {
+                            _d34Advisors.remove(opt);
+                          }
+                        });
+                        _emitD34ToD36();
+                      },
+              );
+            }).toList(),
+          ),
+          if (_d34Advisors.contains('Other')) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _d34OtherCtrl,
+              enabled: !widget.isReadOnly,
+              decoration: InputDecoration(
+                labelText: 'Specify other advisor',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _emitD34ToD36(),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            'D35. Major constraints in managing crop pests & diseases',
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _kD35ConstraintOptions.map((opt) {
+              final selected = _d35Constraints.contains(opt);
+              return FilterChip(
+                label: Text(
+                  opt,
+                  style: GoogleFonts.manrope(fontSize: 12),
+                ),
+                selected: selected,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() {
+                          if (val) {
+                            if (!_d35Constraints.contains(opt)) {
+                              _d35Constraints.add(opt);
+                            }
+                          } else {
+                            _d35Constraints.remove(opt);
+                          }
+                        });
+                        _emitD34ToD36();
+                      },
+              );
+            }).toList(),
+          ),
+          if (_d35Constraints.contains('Other')) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _d35OtherCtrl,
+              enabled: !widget.isReadOnly,
+              decoration: InputDecoration(
+                labelText: 'Specify other constraint',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _emitD34ToD36(),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            'D36. Interested in Integrated Pest Management (IPM) training?',
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Selecting "Yes" automatically links IPM & Pest Management to Section U (Training Needs).',
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: ['Yes', 'No'].map((opt) {
+              final selected = _d36IpmTraining == opt;
+              return Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: ChoiceChip(
+                  label: Text(opt, style: GoogleFonts.manrope(fontSize: 12)),
+                  selected: selected,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (val) {
+                          if (!val) return;
+                          setState(() => _d36IpmTraining = opt);
+                          _emitD34ToD36();
+                        },
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 
@@ -763,11 +1000,13 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
 class _PestDiseaseFormDialog extends StatefulWidget {
   final String incidentType;
   final PestDiseaseRecord? existing;
+  final List<String> availableCrops;
   final ValueChanged<PestDiseaseRecord> onSave;
 
   const _PestDiseaseFormDialog({
     required this.incidentType,
     this.existing,
+    this.availableCrops = const [],
     required this.onSave,
   });
 
@@ -781,6 +1020,9 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   late final TextEditingController _pestDiseaseNameCtrl;
   late final TextEditingController _symptomsCtrl;
   late final TextEditingController _controlMethodCtrl;
+
+  String? _selectedCropOption;
+  static const String _kOtherCropOption = 'Other (specify)';
 
   String? _cropStage;
   String? _infestationLevel;
@@ -804,7 +1046,18 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _cropNameCtrl = TextEditingController(text: e?.cropName ?? '');
+    final existingCrop = e?.cropName.trim() ?? '';
+    _cropNameCtrl = TextEditingController(text: existingCrop);
+    if (widget.availableCrops.isNotEmpty) {
+      if (existingCrop.isNotEmpty && widget.availableCrops.contains(existingCrop)) {
+        _selectedCropOption = existingCrop;
+      } else if (existingCrop.isNotEmpty) {
+        _selectedCropOption = _kOtherCropOption;
+      } else {
+        _selectedCropOption = widget.availableCrops.first;
+        _cropNameCtrl.text = widget.availableCrops.first;
+      }
+    }
     _pestDiseaseNameCtrl = TextEditingController(
       text: e?.pestDiseaseName ?? '',
     );
@@ -856,10 +1109,10 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isPest = widget.incidentType == 'pest';
-    final title = isPest ? 'E.1 — Add Pest Record' : 'E.2 — Add Disease Record';
+    final title = isPest ? 'D33a — Add Pest Record' : 'D33b — Add Disease Record';
     final editTitle = isPest
-        ? 'E.1 — Edit Pest Record'
-        : 'E.2 — Edit Disease Record';
+        ? 'D33a — Edit Pest Record'
+        : 'D33b — Edit Disease Record';
     final accentColor = isPest ? Colors.orange : Colors.red;
 
     return Dialog(
@@ -921,15 +1174,44 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Crop name
-                      _buildTextField(
-                        controller: _cropNameCtrl,
-                        label: 'Name of Crop *',
-                        hint: 'e.g. Rice, Maize, Tomato',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Crop name is required'
-                            : null,
-                      ),
+                      // Crop name (linked to D11/D_crop_records with Other fallback)
+                      if (widget.availableCrops.isNotEmpty) ...[
+                        _buildDropdown(
+                          label: 'Name of Crop (from Section D) *',
+                          value: _selectedCropOption,
+                          items: [...widget.availableCrops, _kOtherCropOption],
+                          onChanged: (v) {
+                            setState(() {
+                              _selectedCropOption = v;
+                              if (v != null && v != _kOtherCropOption) {
+                                _cropNameCtrl.text = v;
+                              } else if (v == _kOtherCropOption &&
+                                  widget.availableCrops.contains(_cropNameCtrl.text.trim())) {
+                                _cropNameCtrl.clear();
+                              }
+                            });
+                          },
+                        ),
+                        if (_selectedCropOption == _kOtherCropOption) ...[
+                          const SizedBox(height: 12),
+                          _buildTextField(
+                            controller: _cropNameCtrl,
+                            label: 'Specify Crop Name *',
+                            hint: 'e.g. Rice, Maize, Tomato',
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Crop name is required'
+                                : null,
+                          ),
+                        ],
+                      ] else
+                        _buildTextField(
+                          controller: _cropNameCtrl,
+                          label: 'Name of Crop *',
+                          hint: 'e.g. Rice, Maize, Tomato',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Crop name is required'
+                              : null,
+                        ),
                       const SizedBox(height: 12),
 
                       // Pest / Disease name
@@ -1022,11 +1304,14 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                       Row(
                         children: [
                           OutlinedButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _photoRef =
-                                    'pest_photo_${DateTime.now().millisecondsSinceEpoch}';
-                              });
+                            onPressed: () async {
+                              final path =
+                                  await MediaCaptureHelper.pickImagePath(
+                                context,
+                                fallbackPrefix: 'pest_photo',
+                              );
+                              if (!mounted || path == null) return;
+                              setState(() => _photoRef = path);
                             },
                             icon: Icon(
                               _photoRef != null

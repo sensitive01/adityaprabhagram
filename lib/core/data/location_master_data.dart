@@ -4,12 +4,18 @@ class VillageRecord {
   final String villageName;
   final String lgdCode;
   final String gramPanchayat;
+  final String circle;
+  final String policeStation;
+  final String postOffice;
   final String policeStationPostOffice;
 
   const VillageRecord({
     required this.villageName,
     required this.lgdCode,
     required this.gramPanchayat,
+    this.circle = '',
+    this.policeStation = '',
+    this.postOffice = '',
     required this.policeStationPostOffice,
   });
 
@@ -17,6 +23,9 @@ class VillageRecord {
         'villageName': villageName,
         'lgdCode': lgdCode,
         'gramPanchayat': gramPanchayat,
+        'circle': circle,
+        'policeStation': policeStation,
+        'postOffice': postOffice,
         'policeStationPostOffice': policeStationPostOffice,
       };
 
@@ -24,6 +33,9 @@ class VillageRecord {
         villageName: json['villageName'] ?? '',
         lgdCode: json['lgdCode'] ?? '',
         gramPanchayat: json['gramPanchayat'] ?? '',
+        circle: json['circle'] ?? '',
+        policeStation: json['policeStation'] ?? '',
+        postOffice: json['postOffice'] ?? '',
         policeStationPostOffice: json['policeStationPostOffice'] ?? '',
       );
 }
@@ -280,6 +292,37 @@ class LocationMasterData {
 
     if (lgdCode.isEmpty) {
       lgdCode = '50${cityOrBlockName.hashCode.abs().toString().padLeft(4, '0').substring(0, 4)}';
+    } else {
+      try {
+        final response = await _dio.get(
+          '/api/villages',
+          queryParameters: {'block_code': lgdCode},
+        );
+        if (response.statusCode == 200 && response.data is List) {
+          final apiVillages = (response.data as List)
+              .whereType<Map>()
+              .map((raw) {
+                final m = Map<String, dynamic>.from(raw);
+                final ps = m['police_station']?.toString() ?? '';
+                final po = m['post_office']?.toString() ?? '';
+                return VillageRecord(
+                  villageName: m['name']?.toString() ?? m['village_name']?.toString() ?? '',
+                  lgdCode: m['code']?.toString() ?? m['lgd_code']?.toString() ?? lgdCode,
+                  gramPanchayat: m['gram_panchayat']?.toString() ?? '',
+                  circle: m['circle']?.toString() ?? '',
+                  policeStation: ps,
+                  postOffice: po,
+                  policeStationPostOffice: [ps, po].where((s) => s.isNotEmpty).join(' / '),
+                );
+              })
+              .where((v) => v.villageName.isNotEmpty)
+              .toList();
+          if (apiVillages.isNotEmpty) {
+            _villagesByBlockKey[cacheKey] = apiVillages;
+            return apiVillages;
+          }
+        }
+      } catch (_) {}
     }
 
     final villages = [
@@ -287,24 +330,36 @@ class LocationMasterData {
         villageName: '$cityOrBlockName Central',
         lgdCode: lgdCode,
         gramPanchayat: '$cityOrBlockName Central GP',
+        circle: cityOrBlockName,
+        policeStation: '$cityOrBlockName PS',
+        postOffice: '$cityOrBlockName PO',
         policeStationPostOffice: '$cityOrBlockName PS / PO',
       ),
       VillageRecord(
         villageName: '$cityOrBlockName Rural',
         lgdCode: '${lgdCode}1',
         gramPanchayat: '$cityOrBlockName Rural GP',
+        circle: cityOrBlockName,
+        policeStation: '$cityOrBlockName PS',
+        postOffice: '$cityOrBlockName PO',
         policeStationPostOffice: '$cityOrBlockName PS / PO',
       ),
       VillageRecord(
         villageName: '$cityOrBlockName North',
         lgdCode: '${lgdCode}2',
         gramPanchayat: '$cityOrBlockName North GP',
+        circle: cityOrBlockName,
+        policeStation: '$cityOrBlockName PS',
+        postOffice: '$cityOrBlockName PO',
         policeStationPostOffice: '$cityOrBlockName PS / PO',
       ),
       VillageRecord(
         villageName: '$cityOrBlockName South',
         lgdCode: '${lgdCode}3',
         gramPanchayat: '$cityOrBlockName South GP',
+        circle: cityOrBlockName,
+        policeStation: '$cityOrBlockName PS',
+        postOffice: '$cityOrBlockName PO',
         policeStationPostOffice: '$cityOrBlockName PS / PO',
       ),
     ];

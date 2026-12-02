@@ -569,6 +569,14 @@ class EmploymentSeasonalitySectionWidgetState
           active.contains('beekeeping') ||
           active.any((e) => e.contains('livestock') || e.contains('poultry') || e.contains('dairy'));
     }
+    if (lower.startsWith('other')) {
+      return active.contains('mushroom') ||
+          active.contains('food_processing') ||
+          active.contains('nursery') ||
+          active.contains('marketing_business') ||
+          active.contains('agroforestry') ||
+          active.contains('sericulture');
+    }
     return false;
   }
 

@@ -402,6 +402,7 @@ class AgriculturalInformationSectionWidgetState
   String? _seedReplacementFrequency;
 
   bool? _usedImprovedVarieties; // D6: Yes / No
+  final TextEditingController _improvedVarietyNamesCtrl = TextEditingController();
 
   final Set<String> _preferredVarietyCharacteristics = {};
   final TextEditingController _varietyCharacteristicsOtherCtrl = TextEditingController();
@@ -421,19 +422,38 @@ class AgriculturalInformationSectionWidgetState
   // ── D3b Enterprise Profile State ─────────────────────────────────────────
   final Map<String, Map<String, dynamic>> _d3bEnterprises = {};
   final Set<String> _expandedD3bCategories = {};
+  final Set<String> _d3aReasons = {};
+  String? _d4AgriculturalSeasons;
 
   // ── D11–D32 Agronomy, Water, Weed, Soil & Harvest State ──────────────────
   final Set<String> _landPrepMethods = {};
+  final Set<String> _landPrepDifficulties = {};
   final Set<String> _sowingMethods = {};
   bool? _awareRecommendedSpacing;
   bool? _practicesSeedTreatment;
+  String? _seedTreatmentType;
+  final TextEditingController _seedTreatmentCropCtrl = TextEditingController();
+  final TextEditingController _seedTreatmentProductCtrl = TextEditingController();
   final Set<String> _waterMgmtPractices = {};
   final Set<String> _majorWeedTypes = {};
+  final TextEditingController _weedNamesCtrl = TextEditingController();
   String? _weedSeverity;
   final Set<String> _weedMgmtMethods = {};
+  String? _weedManualCount;
+  final TextEditingController _weedChemicalCtrl = TextEditingController();
+  final TextEditingController _weedIndigenousCtrl = TextEditingController();
+  final Set<String> _weedLabour = {};
+  final Set<String> _weedConstraints = {};
   final Set<String> _soilProblems = {};
   final Set<String> _nutrientInputs = {};
+  final Set<String> _nutrientBasis = {};
+  bool? _soilTestedEver;
+  String? _soilTestedWhen;
+  bool? _shcAware;
   bool? _hasSoilHealthCard;
+  bool? _shcUsed;
+  final Set<String> _nutrientPractices = {};
+  final Set<String> _nutrientConstraints = {};
   bool? _followsCropRotation;
   final Set<String> _harvestMethods = {};
   final Set<String> _harvestDifficulties = {};
@@ -511,6 +531,10 @@ class AgriculturalInformationSectionWidgetState
     // D3
     _dominantFarmingSystem = data['D3_dominant_farming_system']?.toString() ?? data['dominant_farming_system']?.toString();
     _dominantFarmingSystemOtherCtrl.text = data['D3_dominant_farming_system_other']?.toString() ?? '';
+    if (data['D3a_reasons'] is List) {
+      _d3aReasons.addAll((data['D3a_reasons'] as List).map((e) => e.toString()));
+    }
+    _d4AgriculturalSeasons = data['D4_agricultural_seasons']?.toString();
 
     // D4
     final d4List = data['D4_seed_sources'] ?? data['seed_sources'];
@@ -595,16 +619,33 @@ class AgriculturalInformationSectionWidgetState
         }
       }
       loadSet('land_prep_methods', _landPrepMethods);
+      loadSet('land_prep_difficulties', _landPrepDifficulties);
       loadSet('sowing_methods', _sowingMethods);
       _awareRecommendedSpacing = agroRaw['aware_recommended_spacing'] as bool?;
       _practicesSeedTreatment = agroRaw['practices_seed_treatment'] as bool?;
+      _seedTreatmentType = agroRaw['seed_treatment_type'] as String?;
+      _seedTreatmentCropCtrl.text = agroRaw['seed_treatment_crop']?.toString() ?? '';
+      _seedTreatmentProductCtrl.text = agroRaw['seed_treatment_product']?.toString() ?? '';
       loadSet('water_mgmt_practices', _waterMgmtPractices);
       loadSet('major_weed_types', _majorWeedTypes);
+      _weedNamesCtrl.text = agroRaw['weed_names']?.toString() ?? '';
       _weedSeverity = agroRaw['weed_severity'] as String?;
       loadSet('weed_mgmt_methods', _weedMgmtMethods);
+      _weedManualCount = agroRaw['weed_manual_count'] as String?;
+      _weedChemicalCtrl.text = agroRaw['weed_chemical_names']?.toString() ?? '';
+      _weedIndigenousCtrl.text = agroRaw['weed_indigenous_method']?.toString() ?? '';
+      loadSet('weed_labour', _weedLabour);
+      loadSet('weed_constraints', _weedConstraints);
       loadSet('soil_problems', _soilProblems);
       loadSet('nutrient_inputs', _nutrientInputs);
+      loadSet('nutrient_basis', _nutrientBasis);
+      _soilTestedEver = agroRaw['soil_tested_ever'] as bool?;
+      _soilTestedWhen = agroRaw['soil_tested_when'] as String?;
+      _shcAware = agroRaw['shc_aware'] as bool?;
       _hasSoilHealthCard = agroRaw['has_soil_health_card'] as bool?;
+      _shcUsed = agroRaw['shc_used'] as bool?;
+      loadSet('nutrient_practices', _nutrientPractices);
+      loadSet('nutrient_constraints', _nutrientConstraints);
       _followsCropRotation = agroRaw['follows_crop_rotation'] as bool?;
       _rotationSequences.clear();
       if (agroRaw['rotation_sequences'] is List) {
@@ -705,11 +746,14 @@ class AgriculturalInformationSectionWidgetState
       'D2_farming_practices_other': _farmingPracticesOtherCtrl.text.trim(),
       'D3_dominant_farming_system': _dominantFarmingSystem,
       'D3_dominant_farming_system_other': _dominantFarmingSystemOtherCtrl.text.trim(),
+      'D3a_reasons': _d3aReasons.toList(),
       'D3b_enterprises': _d3bEnterprises,
+      'D4_agricultural_seasons': _d4AgriculturalSeasons,
       'D4_seed_sources': _selectedSeedSources.toList(),
       'D4_seed_sources_other': _seedSourceOtherCtrl.text.trim(),
       'D5_seed_replacement_frequency': _seedReplacementFrequency,
       'D6_used_improved_varieties': _usedImprovedVarieties == true ? 'Yes' : (_usedImprovedVarieties == false ? 'No' : null),
+      'D6_improved_variety_names': _improvedVarietyNamesCtrl.text.trim(),
       'D7_preferred_variety_characteristics': _preferredVarietyCharacteristics.toList(),
       'D7_preferred_variety_characteristics_other': _varietyCharacteristicsOtherCtrl.text.trim(),
       'D8_changed_cropping_pattern': _changedCroppingPattern == true ? 'Yes' : (_changedCroppingPattern == false ? 'No' : null),
@@ -719,16 +763,33 @@ class AgriculturalInformationSectionWidgetState
       'D11_crops_repeatable': cropsList,
       'D11_to_D32_agronomy': {
         'land_prep_methods': _landPrepMethods.toList(),
+        'land_prep_difficulties': _landPrepDifficulties.toList(),
         'sowing_methods': _sowingMethods.toList(),
         'aware_recommended_spacing': _awareRecommendedSpacing,
         'practices_seed_treatment': _practicesSeedTreatment,
+        'seed_treatment_type': _seedTreatmentType,
+        'seed_treatment_crop': _seedTreatmentCropCtrl.text.trim(),
+        'seed_treatment_product': _seedTreatmentProductCtrl.text.trim(),
         'water_mgmt_practices': _waterMgmtPractices.toList(),
         'major_weed_types': _majorWeedTypes.toList(),
+        'weed_names': _weedNamesCtrl.text.trim(),
         'weed_severity': _weedSeverity,
         'weed_mgmt_methods': _weedMgmtMethods.toList(),
+        'weed_manual_count': _weedManualCount,
+        'weed_chemical_names': _weedChemicalCtrl.text.trim(),
+        'weed_indigenous_method': _weedIndigenousCtrl.text.trim(),
+        'weed_labour': _weedLabour.toList(),
+        'weed_constraints': _weedConstraints.toList(),
         'soil_problems': _soilProblems.toList(),
         'nutrient_inputs': _nutrientInputs.toList(),
+        'nutrient_basis': _nutrientBasis.toList(),
+        'soil_tested_ever': _soilTestedEver,
+        'soil_tested_when': _soilTestedWhen,
+        'shc_aware': _shcAware,
         'has_soil_health_card': _hasSoilHealthCard,
+        'shc_used': _shcUsed,
+        'nutrient_practices': _nutrientPractices.toList(),
+        'nutrient_constraints': _nutrientConstraints.toList(),
         'follows_crop_rotation': _followsCropRotation,
         'rotation_sequences': _rotationSequences,
         'harvest_methods': _harvestMethods.toList(),
@@ -1142,8 +1203,8 @@ class AgriculturalInformationSectionWidgetState
                                       underline: const SizedBox(),
                                       items: const [
                                         DropdownMenuItem(value: null, child: Text('None / Not Practiced', style: TextStyle(fontSize: 12))),
-                                        DropdownMenuItem(value: 'Practicing', child: Text('Practicing', style: TextStyle(fontSize: 12, color: Colors.green))),
-                                        DropdownMenuItem(value: 'Seasonal', child: Text('Seasonal', style: TextStyle(fontSize: 12, color: Colors.blue))),
+                                        DropdownMenuItem(value: 'Practicing', child: Text('Currently practising', style: TextStyle(fontSize: 12, color: Colors.green))),
+                                        DropdownMenuItem(value: 'Seasonal', child: Text('Occasionally', style: TextStyle(fontSize: 12, color: Colors.blue))),
                                         DropdownMenuItem(value: 'Discontinued', child: Text('Discontinued', style: TextStyle(fontSize: 12, color: Colors.orange))),
                                         DropdownMenuItem(value: 'Planning to start', child: Text('Planning to start', style: TextStyle(fontSize: 12, color: Colors.purple))),
                                       ],
@@ -1293,11 +1354,55 @@ class AgriculturalInformationSectionWidgetState
                 (v) => _awareRecommendedSpacing = v,
               ),
               const SizedBox(height: 12),
+              _agroMultiChips(
+                'D11a. Major difficulties in land preparation:',
+                [
+                  'Steep terrain',
+                  'Small plots',
+                  'Stones / stumps',
+                  'Soil erosion',
+                  'Labour shortage',
+                  'Machinery unavailable',
+                  'High hiring cost',
+                  'Waterlogged soil',
+                ],
+                _landPrepDifficulties,
+              ),
+              const SizedBox(height: 12),
               _agroYesNo(
                 'D12b. Do you practice seed treatment before sowing?',
                 _practicesSeedTreatment,
                 (v) => _practicesSeedTreatment = v,
               ),
+              if (_practicesSeedTreatment == true) ...[
+                const SizedBox(height: 8),
+                _agroChoiceChips(
+                  'Treatment type:',
+                  ['Fungicide', 'Insecticide', 'Bio-inoculant', 'Biofertilizer', 'Botanical', 'Hot-water / physical', 'Other'],
+                  _seedTreatmentType,
+                  (v) => _seedTreatmentType = v,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _seedTreatmentCropCtrl,
+                        readOnly: widget.isReadOnly,
+                        decoration: _inputDecoration(theme, 'Crop name (optional)'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _seedTreatmentProductCtrl,
+                        readOnly: widget.isReadOnly,
+                        decoration: _inputDecoration(theme, 'Product name (optional)'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -1333,6 +1438,49 @@ class AgriculturalInformationSectionWidgetState
                 ['Manual hand weeding', 'Power weeder / hoe', 'Mulching', 'Traditional / ITK weeding', 'Herbicides / chemical'],
                 _weedMgmtMethods,
               ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _weedNamesCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: _inputDecoration(theme, 'D14. Common weed names observed (optional)'),
+              ),
+              if (_weedMgmtMethods.contains('Manual hand weeding')) ...[
+                const SizedBox(height: 8),
+                _agroChoiceChips(
+                  'D17a. Manual weeding frequency:',
+                  ['Once', 'Twice', '3 or more'],
+                  _weedManualCount,
+                  (v) => _weedManualCount = v,
+                ),
+              ],
+              if (_weedMgmtMethods.contains('Herbicides / chemical')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _weedChemicalCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Chemical / herbicide name(s)'),
+                ),
+              ],
+              if (_weedMgmtMethods.contains('Traditional / ITK weeding')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _weedIndigenousCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'D18. Describe indigenous weeding method'),
+                ),
+              ],
+              const SizedBox(height: 10),
+              _agroMultiChips(
+                'D19. Who does manual weeding?',
+                ['Men', 'Women', 'Both', 'Community labour', 'Hired labour', 'Other'],
+                _weedLabour,
+              ),
+              const SizedBox(height: 10),
+              _agroMultiChips(
+                'D20. Major constraints in weed management:',
+                ['Labour shortage', 'High labour cost', 'Lack of tools', 'Difficult terrain', 'Lack of knowledge', 'Other'],
+                _weedConstraints,
+              ),
             ],
           ),
         ),
@@ -1356,10 +1504,57 @@ class AgriculturalInformationSectionWidgetState
                 _nutrientInputs,
               ),
               const SizedBox(height: 12),
+              _agroMultiChips(
+                'D23. Basis for fertilizer / manure decision:',
+                ['Soil testing', 'Soil Health Card', 'Agriculture / KVK recommendation', 'Input dealer advice', 'Previous experience', 'Other'],
+                _nutrientBasis,
+              ),
+              const SizedBox(height: 10),
+              _agroYesNo(
+                'Have you ever tested the soil of your farm?',
+                _soilTestedEver,
+                (v) => _soilTestedEver = v,
+              ),
+              if (_soilTestedEver == true) ...[
+                const SizedBox(height: 8),
+                _agroChoiceChips(
+                  'When was soil tested?',
+                  ['Within last year', '1–3 years ago', 'More than 3 years ago'],
+                  _soilTestedWhen,
+                  (v) => _soilTestedWhen = v,
+                ),
+              ],
+              const SizedBox(height: 10),
+              _agroYesNo(
+                'Are you aware of the Soil Health Card?',
+                _shcAware,
+                (v) => _shcAware = v,
+              ),
+              const SizedBox(height: 10),
               _agroYesNo(
                 'D23–D24. Do you possess a Soil Health Card (SHC)?',
                 _hasSoilHealthCard,
                 (v) => _hasSoilHealthCard = v,
+              ),
+              if (_hasSoilHealthCard == true) ...[
+                const SizedBox(height: 8),
+                _agroYesNo(
+                  'Has SHC been used to guide fertilizer application?',
+                  _shcUsed,
+                  (v) => _shcUsed = v,
+                ),
+              ],
+              const SizedBox(height: 10),
+              _agroMultiChips(
+                'D24. Nutrient management practices followed:',
+                ['Crop residue incorporation', 'Crop rotation with legumes', 'Organic manure application', 'Balanced fertilizer application', 'Split application', 'Green manuring', 'Other'],
+                _nutrientPractices,
+              ),
+              const SizedBox(height: 10),
+              _agroMultiChips(
+                'D25. Constraints in nutrient management:',
+                ['High cost', 'Non-availability of fertilizers/manures', 'Lack of soil testing facilities', 'Lack of technical knowledge', 'Difficult transportation', 'Poor soil fertility', 'Other'],
+                _nutrientConstraints,
               ),
             ],
           ),
@@ -1727,7 +1922,7 @@ class AgriculturalInformationSectionWidgetState
                   );
                 }).toList(),
               ),
-              if (_selectedFarmingPractices.contains('Other')) ...[
+              if (_selectedFarmingPractices.any((p) => p.startsWith('Other'))) ...[
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _farmingPracticesOtherCtrl,
@@ -1788,6 +1983,63 @@ class AgriculturalInformationSectionWidgetState
                   decoration: _inputDecoration(theme, 'Specify dominant farming system'),
                 ),
               ],
+              const SizedBox(height: 14),
+              _label('D3(a). Why is this the dominant system? (Multi-select)', theme),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  'Main source of household income',
+                  'Main source of household food',
+                  'Largest share of household labour',
+                  'Traditional/principal farming activity',
+                  'Combination of the above',
+                  'Other',
+                ].map((reason) {
+                  final sel = _d3aReasons.contains(reason);
+                  return FilterChip(
+                    label: Text(reason, style: GoogleFonts.manrope(fontSize: 11.5)),
+                    selected: sel,
+                    selectedColor: AppTheme.primaryContainer,
+                    onSelected: widget.isReadOnly
+                        ? null
+                        : (v) => setState(() {
+                              if (v) {
+                                _d3aReasons.add(reason);
+                              } else {
+                                _d3aReasons.remove(reason);
+                              }
+                            }),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              _label('D4. Which agricultural seasons are followed by your household?', theme),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  'Kharif',
+                  'Rabi',
+                  'Zaid',
+                  'Kharif-Rabi',
+                  'Kharif-Fallow',
+                  'Fallow-Rabi',
+                  'Rabi-Zaid',
+                  'Zaid-Kharif',
+                  'All the three',
+                ].map((s) {
+                  final sel = _d4AgriculturalSeasons == s;
+                  return ChoiceChip(
+                    label: Text(s, style: GoogleFonts.manrope(fontSize: 11.5)),
+                    selected: sel,
+                    selectedColor: AppTheme.primaryContainer,
+                    onSelected: widget.isReadOnly
+                        ? null
+                        : (v) => setState(() => _d4AgriculturalSeasons = v ? s : null),
+                  );
+                }).toList(),
+              ),
             ],
           ),
         ),
@@ -1939,6 +2191,17 @@ class AgriculturalInformationSectionWidgetState
                   ),
                 ],
               ),
+              if (_usedImprovedVarieties == true) ...[
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _improvedVarietyNamesCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(
+                    theme,
+                    'Crop and improved variety names (optional)',
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -2695,7 +2958,7 @@ class AgriculturalInformationSectionWidgetState
                   );
                 }).toList(),
               ),
-              if (crop.purposes.contains('Other ')) ...[
+              if (crop.purposes.any((p) => p.trim() == 'Other' || p.startsWith('Other'))) ...[
                 const SizedBox(height: 8),
                 TextFormField(
                   initialValue: crop.purposeOther,

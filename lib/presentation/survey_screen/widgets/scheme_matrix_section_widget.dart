@@ -11,77 +11,243 @@ class _SchemeItem {
   /// Stable client-generated UUID — generated once, reused on every reopen.
   final String id;
   final String schemeCode;
+  final String sector;
   String schemeName; // mutable for "other"
   String status; // "availed" | "not_availed" | ""
+  String aware; // N4: "Yes" | "No" | ""
+  String applied; // N5: "Yes" | "No" | "Don't know" | ""
+  String benefitReceived; // N7: "Yes" | "No" | "Partly" | ""
+  String benefitType; // N8: structured benefit type
   String utility;
+  List<String> notAvailedReasons; // N9: structured reasons
   String reason;
   String applicationStatus; // Pending | Approved | Rejected | Under process
   String recipientMemberId;
   String financialYear;
+  List<String> assistingAgencies; // N11: structured agencies ('No one' exclusive)
   String assistingAgency;
+  List<String> assistanceNeeded; // N12: structured assistance needed
   bool? apgFacilitationRequested;
 
   _SchemeItem({
     required this.id,
     required this.schemeCode,
+    this.sector = 'Other Schemes',
     required this.schemeName,
     this.status = '',
+    this.aware = '',
+    this.applied = '',
+    this.benefitReceived = '',
+    this.benefitType = '',
     this.utility = '',
+    List<String>? notAvailedReasons,
     this.reason = '',
     this.applicationStatus = '',
     this.recipientMemberId = '',
     this.financialYear = '',
+    List<String>? assistingAgencies,
     this.assistingAgency = '',
+    List<String>? assistanceNeeded,
     this.apgFacilitationRequested,
-  });
+  }) : notAvailedReasons = notAvailedReasons ?? [],
+       assistingAgencies = assistingAgencies ?? [],
+       assistanceNeeded = assistanceNeeded ?? [];
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'scheme_code': schemeCode,
+    'sector': sector,
     'scheme_name': schemeName,
     'status': status,
+    'n4_aware': aware,
+    'n5_applied': applied,
+    'n7_benefit_received': benefitReceived,
+    'n8_benefit_type': benefitType,
     'utility': utility,
+    'n9_reasons': notAvailedReasons,
     'reason': reason,
     'application_status': applicationStatus,
     'recipient_member_id': recipientMemberId,
     'financial_year': financialYear,
+    'n11_assisting_agencies': assistingAgencies,
     'assisting_agency': assistingAgency,
+    'n12_assistance_needed': assistanceNeeded,
     'apg_facilitation_requested': apgFacilitationRequested,
   };
 
   factory _SchemeItem.fromJson(Map<String, dynamic> json) {
     // Reuse the persisted id if present; otherwise generate a new stable one.
     final persistedId = (json['id'] as String?)?.trim() ?? '';
+    final code = (json['scheme_code'] as String?) ?? '';
+    final defaultSector = _kFixedSchemes
+            .where((s) => s['code'] == code)
+            .map((s) => s['sector'])
+            .firstOrNull ??
+        'Other Schemes';
     return _SchemeItem(
       id: persistedId.isNotEmpty ? persistedId : const Uuid().v4(),
-      schemeCode: (json['scheme_code'] as String?) ?? '',
+      schemeCode: code,
+      sector: (json['sector'] as String?)?.trim().isNotEmpty == true
+          ? (json['sector'] as String).trim()
+          : defaultSector,
       schemeName: (json['scheme_name'] as String?) ?? '',
       status: (json['status'] as String?) ?? '',
+      aware: (json['n4_aware'] as String?) ?? '',
+      applied: (json['n5_applied'] as String?) ?? '',
+      benefitReceived: (json['n7_benefit_received'] as String?) ?? '',
+      benefitType: (json['n8_benefit_type'] as String?) ?? '',
       utility: (json['utility'] as String?) ?? '',
+      notAvailedReasons: _toStringList(json['n9_reasons']),
       reason: (json['reason'] as String?) ?? '',
       applicationStatus: (json['application_status'] as String?) ?? '',
       recipientMemberId: (json['recipient_member_id'] as String?) ?? '',
       financialYear: (json['financial_year'] as String?) ?? '',
+      assistingAgencies: _toStringList(json['n11_assisting_agencies']),
       assistingAgency: (json['assisting_agency'] as String?) ?? '',
+      assistanceNeeded: _toStringList(json['n12_assistance_needed']),
       apgFacilitationRequested: json['apg_facilitation_requested'] as bool?,
     );
   }
+
+  static List<String> _toStringList(dynamic raw) {
+    if (raw is List) {
+      return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+    return [];
+  }
 }
 
-/// The 9 fixed scheme definitions (code → default display name).
+/// Canonical government scheme definitions (code → display name + sector).
 const List<Map<String, String>> _kFixedSchemes = [
-  {'code': 'ration_card', 'name': 'Ration card'},
-  {'code': 'kisan_credit_card', 'name': 'Kisan Credit Card'},
-  {'code': 'mgnrega_job_card', 'name': 'MGNREGA Job Card'},
-  {'code': 'pm_kisan_samman_nidhi', 'name': 'PM-Kisan Samman Nidhi'},
-  {'code': 'shg_membership', 'name': 'SHG membership'},
-  {'code': 'fpo_membership', 'name': 'FPO membership'},
+  {
+    'code': 'pm_kisan_samman_nidhi',
+    'name': 'PM-KISAN / Farmer Income Support',
+    'sector': 'Agriculture & Farmers',
+  },
+  {
+    'code': 'kisan_credit_card',
+    'name': 'Kisan Credit Card (KCC)',
+    'sector': 'Agriculture & Farmers',
+  },
+  {
+    'code': 'pmfby',
+    'name': 'PMFBY / Crop Insurance',
+    'sector': 'Agriculture & Farmers',
+  },
+  {
+    'code': 'namo_drone_didi',
+    'name': 'Namo Drone Didi scheme',
+    'sector': 'Agriculture & Farmers',
+  },
+  {
+    'code': 'midh_horticulture',
+    'name': 'MIDH / State Horticulture',
+    'sector': 'Horticulture',
+  },
+  {
+    'code': 'pmksy',
+    'name': 'PMKSY / Irrigation',
+    'sector': 'Irrigation',
+  },
+  {
+    'code': 'soil_health_card',
+    'name': 'Soil Health Card / Soil Testing',
+    'sector': 'Soil Health',
+  },
+  {
+    'code': 'pkvy_organic',
+    'name': 'PKVY / Organic & Natural Farming',
+    'sector': 'Organic Farming',
+  },
+  {
+    'code': 'mgnrega_job_card',
+    'name': 'VB–G RAM G / MGNREGA Job Card',
+    'sector': 'Rural Employment',
+  },
+  {
+    'code': 'shg_membership',
+    'name': 'DAY-NRLM / SHG Membership',
+    'sector': 'Livelihood / SHG',
+  },
+  {
+    'code': 'skill_entrepreneurship',
+    'name': 'Skill / Entrepreneurship Schemes',
+    'sector': 'Livelihood / SHG',
+  },
+  {
+    'code': 'fpo_membership',
+    'name': 'FPO Support / Membership',
+    'sector': 'FPO',
+  },
+  {
+    'code': 'livestock_development',
+    'name': 'Livestock Development Schemes',
+    'sector': 'Livestock',
+  },
+  {
+    'code': 'pmmsy_fisheries',
+    'name': 'PMMSY / State Fisheries',
+    'sector': 'Fisheries',
+  },
+  {
+    'code': 'pmay_g',
+    'name': 'PMAY-G (Rural Housing)',
+    'sector': 'Social Welfare / Health',
+  },
   {
     'code': 'health_insurance_pmjay',
-    'name': 'Health insurance (Ayushman Bharat - PM-JAY)',
+    'name': 'Ayushman Bharat / PM-JAY / State Health',
+    'sector': 'Social Welfare / Health',
   },
-  {'code': 'namo_drone_didi', 'name': 'Namo Drone Didi scheme'},
-  {'code': 'other', 'name': ''},
+  {
+    'code': 'ration_card',
+    'name': 'NFSA / PDS Ration Card',
+    'sector': 'Social Welfare / Health',
+  },
+  {
+    'code': 'pm_ujjwala',
+    'name': 'PM Ujjwala / Clean Cooking',
+    'sector': 'Social Welfare / Health',
+  },
+  {'code': 'other', 'name': '', 'sector': 'Other Schemes'},
+];
+
+const List<String> _kN8BenefitTypes = [
+  'Cash transfer',
+  'Subsidy / Input',
+  'Equipment / Asset',
+  'Credit / Loan',
+  'Insurance',
+  'Training / Capacity',
+  'Other',
+];
+
+const List<String> _kN9ReasonOptions = [
+  'Not aware',
+  'Not eligible',
+  'Lack of documents',
+  'Long / complex process',
+  'Application pending',
+  'Rejected',
+  'No facilitation',
+  'Other',
+];
+
+const List<String> _kN11AgencyOptions = [
+  'Self / Family',
+  'GP / VLW / ADO',
+  'Bank / CSC',
+  'SHG / FPO',
+  'APG / NGO',
+  'No one',
+];
+
+const List<String> _kN12AssistanceOptions = [
+  'Awareness / Info',
+  'Documentation',
+  'Online application',
+  'Bank / Dept follow-up',
+  'None',
 ];
 
 /// Section O — combined screen: O-01 (awareness), O-02 (availed any), and
@@ -242,6 +408,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     for (final def in _kFixedSchemes) {
       final code = def['code']!;
       final defaultName = def['name']!;
+      final sector = def['sector'] ?? 'Other Schemes';
       if (code == 'other') {
         if (savedOthers.isNotEmpty) {
           result.addAll(savedOthers);
@@ -249,6 +416,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           result.add(_SchemeItem(
             id: const Uuid().v4(),
             schemeCode: 'other',
+            sector: sector,
             schemeName: '',
           ));
         }
@@ -259,20 +427,29 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         result.add(_SchemeItem(
           id: saved.id,
           schemeCode: code,
+          sector: sector,
           schemeName: saved.schemeName.isNotEmpty ? saved.schemeName : defaultName,
           status: saved.status,
+          aware: saved.aware,
+          applied: saved.applied,
+          benefitReceived: saved.benefitReceived,
+          benefitType: saved.benefitType,
           utility: saved.utility,
+          notAvailedReasons: List<String>.from(saved.notAvailedReasons),
           reason: saved.reason,
           applicationStatus: saved.applicationStatus,
           recipientMemberId: saved.recipientMemberId,
           financialYear: saved.financialYear,
+          assistingAgencies: List<String>.from(saved.assistingAgencies),
           assistingAgency: saved.assistingAgency,
+          assistanceNeeded: List<String>.from(saved.assistanceNeeded),
           apgFacilitationRequested: saved.apgFacilitationRequested,
         ));
       } else {
         result.add(_SchemeItem(
           id: const Uuid().v4(),
           schemeCode: code,
+          sector: sector,
           schemeName: defaultName,
         ));
       }
@@ -311,16 +488,19 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
       case 'kisan_credit_card':
         return 'Short-term institutional crop/livestock working capital credit at subsidized interest rates.';
       case 'mgnrega_job_card':
-        return 'Guaranteed 100 days of unskilled wage employment per financial year for rural households.';
+        return 'Guaranteed 100 days of unskilled wage employment (VB-G RAM G / MGNREGA) per financial year for rural households.';
       case 'pm_kisan':
+      case 'pmkisan':
         return 'Direct income support of ₹6,000/year in 3 equal installments to eligible landholding farmer families.';
       case 'pmfby':
+      case 'crop_insurance':
         return 'Pradhan Mantri Fasal Bima Yojana: crop insurance against natural calamities, pests, and diseases.';
       case 'shg_membership':
         return 'Self-Help Group (NRLM/SRLM) membership for savings, revolving fund, and livelihood credit.';
       case 'fpo_membership':
         return 'Farmer Producer Organization membership for collective input procurement and produce marketing.';
       case 'soil_health_card':
+      case 'soil_health':
         return 'Soil testing and nutrient dosage recommendation card issued by Agriculture Department.';
       default:
         return 'Central or State Government welfare / agricultural support scheme.';
@@ -371,10 +551,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     setState(() {
       if (newStatus == 'availed') {
         item.reason = '';
-        _controllers['${item.schemeCode}_reason']?.text = '';
+        _controllers['${item.id}_reason']?.text = '';
       } else if (newStatus == 'not_availed') {
         item.utility = '';
-        _controllers['${item.schemeCode}_utility']?.text = '';
+        _controllers['${item.id}_utility']?.text = '';
       }
       item.status = newStatus;
     });
@@ -461,11 +641,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         ),
         const SizedBox(height: 12),
 
-        // ── Scheme cards ────────────────────────────────────────────────────
-        for (int i = 0; i < _items.length; i++) ...[
-          _buildSchemeCard(theme, i),
-          const SizedBox(height: 8),
-        ],
+        // ── Sector-wise expandable scheme accordions ────────────────────────
+        ..._buildSectorAccordions(theme),
         if (!widget.isReadOnly)
           Align(
             alignment: Alignment.centerLeft,
@@ -475,6 +652,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   final newItem = _SchemeItem(
                     id: const Uuid().v4(),
                     schemeCode: 'other',
+                    sector: 'Other Schemes',
                     schemeName: '',
                   );
                   _items.add(newItem);
@@ -723,6 +901,140 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     );
   }
 
+  // ── Sector-wise expandable menu ───────────────────────────────────────────
+
+  List<Widget> _buildSectorAccordions(ThemeData theme) {
+    final sectorOrder = <String>[];
+    final sectorIndices = <String, List<int>>{};
+    for (int i = 0; i < _items.length; i++) {
+      final sec = _items[i].sector.isNotEmpty ? _items[i].sector : 'Other Schemes';
+      if (!sectorIndices.containsKey(sec)) {
+        sectorOrder.add(sec);
+        sectorIndices[sec] = [];
+      }
+      sectorIndices[sec]!.add(i);
+    }
+
+    return sectorOrder.map((sector) {
+      final indices = sectorIndices[sector]!;
+      final availedCount = indices
+          .where((idx) => _items[idx].status == 'availed')
+          .length;
+      final filledCount = indices
+          .where(
+            (idx) =>
+                _items[idx].aware.isNotEmpty ||
+                _items[idx].applied.isNotEmpty ||
+                _items[idx].benefitReceived.isNotEmpty ||
+                _items[idx].status.isNotEmpty,
+          )
+          .length;
+      final containsExpanded =
+          _expandedIndex != null && indices.contains(_expandedIndex);
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: theme.colorScheme.outline.withAlpha(60)),
+          ),
+          child: Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              initiallyExpanded: containsExpanded || sectorOrder.first == sector,
+              tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      sector,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '$filledCount/${indices.length}${availedCount > 0 ? ' · $availedCount availed' : ''}',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              children: [
+                for (final idx in indices) ...[
+                  _buildSchemeCard(theme, idx),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }).toList();
+  }
+
+  void _syncDerivedStatus(_SchemeItem item) {
+    if (item.benefitReceived == 'Yes' || item.benefitReceived == 'Partly') {
+      item.status = 'availed';
+    } else if (item.benefitReceived == 'No' || item.applied == 'No') {
+      item.status = 'not_availed';
+    }
+  }
+
+  Widget _buildChoiceRow({
+    required String label,
+    required List<String> options,
+    required String selectedValue,
+    required ValueChanged<String> onSelected,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.manrope(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: options.map((opt) {
+            final isSelected = selectedValue == opt;
+            return ChoiceChip(
+              label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+              selected: isSelected,
+              selectedColor: AppTheme.primaryContainer,
+              onSelected: widget.isReadOnly
+                  ? null
+                  : (v) {
+                      if (!v) return;
+                      onSelected(opt);
+                    },
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
   // ── Scheme card ───────────────────────────────────────────────────────────
 
   Widget _buildSchemeCard(ThemeData theme, int index) {
@@ -907,9 +1219,51 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     const SizedBox(height: 16),
                   ],
 
-                  // Status selection
+                  // N4: Awareness per scheme
+                  _buildChoiceRow(
+                    label: 'N4. Aware of this scheme?',
+                    options: const ['Yes', 'No'],
+                    selectedValue: item.aware,
+                    onSelected: (v) {
+                      setState(() => item.aware = v);
+                      _notifyChange();
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // N5: Applied for this scheme?
+                  _buildChoiceRow(
+                    label: 'N5. Applied for this scheme?',
+                    options: const ['Yes', 'No', "Don't know"],
+                    selectedValue: item.applied,
+                    onSelected: (v) {
+                      setState(() {
+                        item.applied = v;
+                        _syncDerivedStatus(item);
+                      });
+                      _notifyChange();
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // N7: Benefit received?
+                  _buildChoiceRow(
+                    label: 'N7. Benefit received?',
+                    options: const ['Yes', 'No', 'Partly'],
+                    selectedValue: item.benefitReceived,
+                    onSelected: (v) {
+                      setState(() {
+                        item.benefitReceived = v;
+                        _syncDerivedStatus(item);
+                      });
+                      _notifyChange();
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Overall Status selection (kept in sync with N5/N7)
                   Text(
-                    'Status',
+                    'Overall Status',
                     style: GoogleFonts.manrope(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -925,7 +1279,12 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                           icon: Icons.check_circle_outline_rounded,
                           isSelected: item.status == 'availed',
                           selectedColor: AppTheme.success,
-                          onTap: () => _onStatusChanged(item, 'availed'),
+                          onTap: () {
+                            if (item.benefitReceived.isEmpty) {
+                              item.benefitReceived = 'Yes';
+                            }
+                            _onStatusChanged(item, 'availed');
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -935,15 +1294,46 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                           icon: Icons.cancel_outlined,
                           isSelected: item.status == 'not_availed',
                           selectedColor: AppTheme.error,
-                          onTap: () => _onStatusChanged(item, 'not_availed'),
+                          onTap: () {
+                            if (item.benefitReceived.isEmpty) {
+                              item.benefitReceived = 'No';
+                            }
+                            _onStatusChanged(item, 'not_availed');
+                          },
                         ),
                       ),
                     ],
                   ),
 
-                  // Utility field (shown when availed)
-                  if (item.status == 'availed') ...[
+                  // N8 & Utility fields (shown when availed / partly received)
+                  if (item.status == 'availed' ||
+                      item.benefitReceived == 'Yes' ||
+                      item.benefitReceived == 'Partly') ...[
                     const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _kN8BenefitTypes.contains(item.benefitType)
+                          ? item.benefitType
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'N8. Type of benefit received',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _kN8BenefitTypes
+                          .map((b) => DropdownMenuItem(
+                                value: b,
+                                child: Text(b, style: const TextStyle(fontSize: 12)),
+                              ))
+                          .toList(),
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (v) {
+                              setState(() => item.benefitType = v ?? '');
+                              _notifyChange();
+                            },
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       'Utility',
                       style: GoogleFonts.manrope(
@@ -965,7 +1355,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
-                            initialValue: ['Pending', 'Approved', 'Rejected', 'Under process'].contains(item.applicationStatus)
+                            initialValue: ['Pending', 'Approved', 'Rejected', 'Under process', 'Other'].contains(item.applicationStatus)
                                 ? item.applicationStatus
                                 : null,
                             decoration: const InputDecoration(
@@ -973,7 +1363,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
-                            items: ['Approved', 'Pending', 'Under process', 'Rejected']
+                            items: ['Approved', 'Pending', 'Under process', 'Rejected', 'Other']
                                 .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12))))
                                 .toList(),
                             onChanged: widget.isReadOnly
@@ -1020,22 +1410,15 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                               },
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      controller: _ctrl('${item.id}_agency', item.assistingAgency),
-                      hint: 'Assisting agency / person (e.g. VLW, GP, Bank, Self)',
-                      onChanged: (v) {
-                        item.assistingAgency = v;
-                        _notifyChange();
-                      },
-                    ),
                   ],
 
-                  // Reason field (shown when not availed)
-                  if (item.status == 'not_availed') ...[
+                  // N9: Structured Reasons (shown when not availed)
+                  if (item.status == 'not_availed' ||
+                      item.benefitReceived == 'No' ||
+                      item.applied == 'No') ...[
                     const SizedBox(height: 16),
                     Text(
-                      'Reason for not availing',
+                      'N9. Reason(s) for not availing / not applying',
                       style: GoogleFonts.manrope(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1043,13 +1426,132 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: _kN9ReasonOptions.map((opt) {
+                        final selected = item.notAvailedReasons.contains(opt);
+                        return FilterChip(
+                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          selected: selected,
+                          onSelected: widget.isReadOnly
+                              ? null
+                              : (val) {
+                                  setState(() {
+                                    if (val) {
+                                      if (!item.notAvailedReasons.contains(opt)) {
+                                        item.notAvailedReasons.add(opt);
+                                      }
+                                    } else {
+                                      item.notAvailedReasons.remove(opt);
+                                    }
+                                  });
+                                  _notifyChange();
+                                },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
                     _buildTextField(
                       controller: _ctrl('${item.id}_reason', item.reason),
-                      hint: 'Explain why this scheme was not availed',
+                      hint: 'Additional details (if any)',
                       onChanged: (v) => _onReasonChanged(item, v),
-                      maxLines: 3,
+                      maxLines: 2,
                     ),
                   ],
+
+                  // N11: Assisting agency ('No one' exclusive)
+                  const SizedBox(height: 16),
+                  Text(
+                    'N11. Assisting agency / person',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _kN11AgencyOptions.map((opt) {
+                      final selected = item.assistingAgencies.contains(opt);
+                      return FilterChip(
+                        label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                        selected: selected,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  if (opt == 'No one') {
+                                    item.assistingAgencies = val ? ['No one'] : [];
+                                  } else {
+                                    item.assistingAgencies.remove('No one');
+                                    if (val) {
+                                      if (!item.assistingAgencies.contains(opt)) {
+                                        item.assistingAgencies.add(opt);
+                                      }
+                                    } else {
+                                      item.assistingAgencies.remove(opt);
+                                    }
+                                  }
+                                });
+                                _notifyChange();
+                              },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTextField(
+                    controller: _ctrl('${item.id}_agency', item.assistingAgency),
+                    hint: 'Specify agency / person name (optional)',
+                    onChanged: (v) {
+                      item.assistingAgency = v;
+                      _notifyChange();
+                    },
+                  ),
+
+                  // N12: Assistance needed
+                  const SizedBox(height: 16),
+                  Text(
+                    'N12. Assistance needed',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _kN12AssistanceOptions.map((opt) {
+                      final selected = item.assistanceNeeded.contains(opt);
+                      return FilterChip(
+                        label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                        selected: selected,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  if (opt == 'None') {
+                                    item.assistanceNeeded = val ? ['None'] : [];
+                                  } else {
+                                    item.assistanceNeeded.remove('None');
+                                    if (val) {
+                                      if (!item.assistanceNeeded.contains(opt)) {
+                                        item.assistanceNeeded.add(opt);
+                                      }
+                                    } else {
+                                      item.assistanceNeeded.remove(opt);
+                                    }
+                                  }
+                                });
+                                _notifyChange();
+                              },
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [

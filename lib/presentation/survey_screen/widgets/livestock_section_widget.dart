@@ -311,35 +311,35 @@ const List<_LivestockDef> _kLivestockDefs = [
     type: 'Goat',
     label: 'Goat',
     purposes: ['Milk', 'Meat'],
-    marketValueKeys: ['Adult', 'Lamb', 'Milk yield (L/day)'],
+    marketValueKeys: ['Adult', 'Lamb', 'Milk yield (L/day)', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
     type: 'Sheep',
     label: 'Sheep',
     purposes: ['Milk', 'Meat'],
-    marketValueKeys: ['Adult', 'Kid', 'Milk yield (L/day)'],
+    marketValueKeys: ['Adult', 'Kid', 'Milk yield (L/day)', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
     type: 'Pig',
     label: 'Pig',
     purposes: ['Meat', 'Others'],
-    marketValueKeys: ['Adult', 'Piglet'],
+    marketValueKeys: ['Adult', 'Piglet', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
     type: 'Poultry',
     label: 'Poultry',
     purposes: ['Meat', 'Egg', 'Chicks'],
-    marketValueKeys: ['Adult', 'Chick', 'Eggs / week'],
+    marketValueKeys: ['Adult', 'Chick', 'Eggs / week', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
     type: 'Duck',
     label: 'Duck',
     purposes: ['Meat', 'Egg', 'Ducklings'],
-    marketValueKeys: ['Adult', 'Duckling', 'Eggs / week'],
+    marketValueKeys: ['Adult', 'Duckling', 'Eggs / week', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
@@ -422,6 +422,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
   String? _breedingMethod;
   final Set<String> _primarySupportRequired = {};
 
+  // ── E2 Hiring Livestock Facility / Equipment State ────────────────────────
+  bool? _e2HiresFacility;
+  String _e2FacilityName = '';
+  String _e2QtyHired = '';
+  String _e2HiringCharge = '';
+  String _e2RateUnit = 'Per day';
+  String _e2HiringSource = '';
+
   void goToPage(int page) {
     setState(() => _currentPage = page.clamp(0, 1));
   }
@@ -481,6 +489,15 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     if (data['primary_support_required'] is List) {
       _primarySupportRequired.addAll((data['primary_support_required'] as List).map((e) => e.toString()));
     }
+    if (data['e2_hiring'] is Map) {
+      final h = Map<String, dynamic>.from(data['e2_hiring'] as Map);
+      _e2HiresFacility = h['hires_facility'] as bool?;
+      _e2FacilityName = h['facility_name']?.toString() ?? '';
+      _e2QtyHired = h['quantity_hired']?.toString() ?? '';
+      _e2HiringCharge = h['hiring_charge']?.toString() ?? '';
+      _e2RateUnit = h['rate_unit']?.toString() ?? 'Per day';
+      _e2HiringSource = h['hiring_source']?.toString() ?? '';
+    }
   }
 
   void _notifyManagementChanged() {
@@ -499,6 +516,16 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
       'rearing_difficulties': _rearingDifficulties.toList(),
       'breeding_method': _breedingMethod,
       'primary_support_required': _primarySupportRequired.toList(),
+      'e2_hiring': {
+        'hires_facility': _e2HiresFacility,
+        if (_e2HiresFacility == true) ...{
+          'facility_name': _e2FacilityName,
+          'quantity_hired': _e2QtyHired,
+          'hiring_charge': _e2HiringCharge,
+          'rate_unit': _e2RateUnit,
+          'hiring_source': _e2HiringSource,
+        },
+      },
     };
     if (widget.initialAnswers != null) {
       widget.initialAnswers![kLivestockManagementKey] = payload;
@@ -945,7 +972,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
         ),
         const SizedBox(height: 16),
 
-        if (_currentPage == 0)
+        if (_currentPage == 0) ...[
           // ── Livestock rows ────────────────────────────────────────────────
           Container(
             decoration: BoxDecoration(
@@ -968,8 +995,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 ],
               ],
             ),
-          )
-        else
+          ),
+          const SizedBox(height: 12),
+          _buildE2HiringCard(theme),
+        ] else
           _buildManagementPage(theme),
         const SizedBox(height: 8),
       ],
@@ -1438,6 +1467,156 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     );
   }
 
+  Widget _buildE2HiringCard(ThemeData theme) {
+    final isReadOnly = widget.isReadOnly;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outline.withAlpha(51)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'E2. Does the household hire any livestock-related facility or equipment?',
+            style: GoogleFonts.manrope(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [true, false].map((val) {
+              final sel = _e2HiresFacility == val;
+              return ChoiceChip(
+                label: Text(val ? 'Yes' : 'No'),
+                selected: sel,
+                selectedColor: AppTheme.primary.withValues(alpha: 0.16),
+                onSelected: isReadOnly
+                    ? null
+                    : (_) {
+                        setState(() => _e2HiresFacility = val);
+                        _notifyManagementChanged();
+                      },
+              );
+            }).toList(),
+          ),
+          if (_e2HiresFacility == true) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              initialValue: _e2FacilityName,
+              readOnly: isReadOnly,
+              decoration: const InputDecoration(
+                labelText: 'Facility / equipment hired',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                _e2FacilityName = v;
+                _notifyManagementChanged();
+              },
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: _e2QtyHired,
+                    readOnly: isReadOnly,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Quantity hired',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (v) {
+                      _e2QtyHired = v;
+                      _notifyManagementChanged();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: _e2HiringCharge,
+                    readOnly: isReadOnly,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Hiring charge (₹)',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (v) {
+                      _e2HiringCharge = v;
+                      _notifyManagementChanged();
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: ['Per day', 'Per month', 'Per production cycle']
+                      .contains(_e2RateUnit)
+                  ? _e2RateUnit
+                  : 'Per day',
+              decoration: const InputDecoration(
+                labelText: 'Rate unit',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              items: ['Per day', 'Per month', 'Per production cycle']
+                  .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                  .toList(),
+              onChanged: isReadOnly
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        setState(() => _e2RateUnit = v);
+                        _notifyManagementChanged();
+                      }
+                    },
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: [
+                'Government department / institution',
+                'FPO / Cooperative',
+                'Private agency',
+                'Individual farmer',
+                'Other',
+              ].contains(_e2HiringSource)
+                  ? _e2HiringSource
+                  : null,
+              decoration: const InputDecoration(
+                labelText: 'Source of hiring',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                'Government department / institution',
+                'FPO / Cooperative',
+                'Private agency',
+                'Individual farmer',
+                'Other',
+              ].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+              onChanged: isReadOnly
+                  ? null
+                  : (v) {
+                      setState(() => _e2HiringSource = v ?? '');
+                      _notifyManagementChanged();
+                    },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ── Page 2: E3–E13 Livestock Health, Mortality & Management ───────────────
   Widget _buildManagementPage(ThemeData theme) {
     final ownedSpecies = _rows
@@ -1760,6 +1939,18 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                           },
                         ),
                       ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: m['cause']?.toString() ?? '',
+                          readOnly: widget.isReadOnly,
+                          decoration: const InputDecoration(labelText: 'Cause', isDense: true, border: OutlineInputBorder()),
+                          onChanged: (v) {
+                            m['cause'] = v;
+                            _notifyManagementChanged();
+                          },
+                        ),
+                      ),
                       if (!widget.isReadOnly)
                         IconButton(
                           icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
@@ -1820,18 +2011,67 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ),
               if (_interestedHealthTraining == true) ...[
                 const SizedBox(height: 10),
-                TextFormField(
-                  initialValue: _interestedTrainingMemberId,
-                  readOnly: widget.isReadOnly,
-                  decoration: InputDecoration(
-                    labelText: 'Interested Household Member ID / Name (Linked to Section U)',
-                    hintText: 'e.g. M-01 or Member Name',
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onChanged: (v) {
-                    _interestedTrainingMemberId = v.trim();
-                    _notifyManagementChanged();
+                Builder(
+                  builder: (context) {
+                    final rawMembers =
+                        widget.initialAnswers?['b1_members'] as List? ?? [];
+                    final memberOptions = rawMembers
+                        .whereType<Map>()
+                        .map((m) {
+                          final id = m['member_id']?.toString() ?? '';
+                          final name = m['member_name']?.toString() ?? '';
+                          return id.isNotEmpty
+                              ? '$id${name.isNotEmpty ? ' - $name' : ''}'
+                              : name;
+                        })
+                        .where((s) => s.isNotEmpty)
+                        .toList();
+                    if (memberOptions.isNotEmpty) {
+                      return DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue:
+                            memberOptions.contains(_interestedTrainingMemberId)
+                                ? _interestedTrainingMemberId
+                                : null,
+                        decoration: InputDecoration(
+                          labelText:
+                              'Interested Household Member (Linked to Section U)',
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        items: memberOptions
+                            .map((opt) => DropdownMenuItem(
+                                value: opt,
+                                child: Text(opt, overflow: TextOverflow.ellipsis)))
+                            .toList(),
+                        onChanged: widget.isReadOnly
+                            ? null
+                            : (v) {
+                                setState(() =>
+                                    _interestedTrainingMemberId = v ?? '');
+                                _notifyManagementChanged();
+                              },
+                      );
+                    }
+                    return TextFormField(
+                      initialValue: _interestedTrainingMemberId,
+                      readOnly: widget.isReadOnly,
+                      decoration: InputDecoration(
+                        labelText:
+                            'Interested Household Member ID / Name (Linked to Section U)',
+                        hintText: 'e.g. M-01 or Member Name',
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onChanged: (v) {
+                        _interestedTrainingMemberId = v.trim();
+                        _notifyManagementChanged();
+                      },
+                    );
                   },
                 ),
               ],

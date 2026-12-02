@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/data/location_master_data.dart';
 import '../../../theme/app_theme.dart';
 import '../../../core/utils/privacy_mask_utils.dart';
+import '../../../services/supabase_service.dart';
 
 class RespondentDetailsSectionWidget extends StatefulWidget {
   final String householdId;
@@ -43,6 +44,9 @@ class RespondentDetailsSectionWidgetState
     'Smt.',
   ];
 
+  // A1: Household Type
+  String _householdType = 'Existing household';
+
   // A3: Respondent Name
   late TextEditingController _nameController;
 
@@ -70,7 +74,10 @@ class RespondentDetailsSectionWidgetState
   String? _selectedVillage;
   bool _isOtherVillage = false;
   late TextEditingController _otherVillageController;
+  late TextEditingController _circleController;
   late TextEditingController _gramPanchayatController;
+  late TextEditingController _policeStationController;
+  late TextEditingController _postOfficeController;
   late TextEditingController _psPoController;
   late TextEditingController _lgdCodeController;
 
@@ -110,6 +117,8 @@ class RespondentDetailsSectionWidgetState
     super.initState();
     final ans = widget.initialAnswers;
 
+    _householdType =
+        ans['A1_household_type'] as String? ?? 'Existing household';
     _salutation = ans['A2_salutation'] as String? ?? 'Mr.';
     _nameController = TextEditingController(
       text: (ans['A3_respondent_name'] as String? ??
@@ -144,8 +153,17 @@ class RespondentDetailsSectionWidgetState
     _otherVillageController = TextEditingController(
       text: ans['A5_other_village_name'] as String? ?? '',
     );
+    _circleController = TextEditingController(
+      text: ans['A5_circle'] as String? ?? '',
+    );
     _gramPanchayatController = TextEditingController(
       text: ans['A5_gram_panchayat'] as String? ?? '',
+    );
+    _policeStationController = TextEditingController(
+      text: ans['A5_police_station'] as String? ?? '',
+    );
+    _postOfficeController = TextEditingController(
+      text: ans['A5_post_office'] as String? ?? '',
     );
     _psPoController = TextEditingController(
       text: ans['A5_police_station_post_office'] as String? ?? '',
@@ -241,7 +259,10 @@ class RespondentDetailsSectionWidgetState
       ) ?? const VillageRecord(villageName: '', lgdCode: '', gramPanchayat: '', policeStationPostOffice: ''),
     );
     if (record.lgdCode.isNotEmpty) {
+      _circleController.text = record.circle;
       _gramPanchayatController.text = record.gramPanchayat;
+      _policeStationController.text = record.policeStation;
+      _postOfficeController.text = record.postOffice;
       _psPoController.text = record.policeStationPostOffice;
       _lgdCodeController.text = record.lgdCode;
     }
@@ -255,7 +276,10 @@ class RespondentDetailsSectionWidgetState
     _headAgeController.dispose();
     _headPhoneController.dispose();
     _otherVillageController.dispose();
+    _circleController.dispose();
     _gramPanchayatController.dispose();
+    _policeStationController.dispose();
+    _postOfficeController.dispose();
     _psPoController.dispose();
     _lgdCodeController.dispose();
     _mobileController.dispose();
@@ -270,6 +294,7 @@ class RespondentDetailsSectionWidgetState
         "${_surveyDate.year.toString().padLeft(4, '0')}-${_surveyDate.month.toString().padLeft(2, '0')}-${_surveyDate.day.toString().padLeft(2, '0')}";
 
     final map = <String, dynamic>{
+      'A1_household_type': _householdType,
       'A1_household_id': widget.householdId,
       'A2_salutation': _salutation,
       'A3_respondent_name': _nameController.text.trim().toUpperCase(),
@@ -296,8 +321,15 @@ class RespondentDetailsSectionWidgetState
           : _selectedVillage,
       'A5_is_other_village': _isOtherVillage,
       'A5_other_village_name': _otherVillageController.text.trim(),
+      'A5_circle': _circleController.text.trim(),
       'A5_gram_panchayat': _gramPanchayatController.text.trim(),
-      'A5_police_station_post_office': _psPoController.text.trim(),
+      'A5_police_station': _policeStationController.text.trim(),
+      'A5_post_office': _postOfficeController.text.trim(),
+      'A5_police_station_post_office': _psPoController.text.trim().isNotEmpty
+          ? _psPoController.text.trim()
+          : [_policeStationController.text.trim(), _postOfficeController.text.trim()]
+              .where((s) => s.isNotEmpty)
+              .join(' / '),
       'A5_lgd_code': _lgdCodeController.text.trim(),
       'A6_mobile_number': _mobileController.text.trim(),
       'A7_aadhaar_number': _aadhaarController.text.trim(),
@@ -308,6 +340,10 @@ class RespondentDetailsSectionWidgetState
               ? _localLanguageController.text.trim()
               : null,
       'A10_enumerator_name': _enumeratorController.text.trim(),
+      'A10_enumerator_id':
+          widget.initialAnswers['A10_enumerator_id']?.toString() ??
+          SupabaseService.instance.currentUser?.id ??
+          '',
 
       // Backward compatibility keys for reporting and queries:
       'A-01': _nameController.text.trim().toUpperCase(),
@@ -459,7 +495,7 @@ class RespondentDetailsSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // A1: Household ID (Read-only)
+          // A1: Household ID (Existing vs New)
           Text(
             'A1. Household ID (Retained)',
             style: GoogleFonts.manrope(
@@ -469,6 +505,26 @@ class RespondentDetailsSectionWidgetState
             ),
           ),
           const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: ['Existing household', 'New household'].map((opt) {
+              final sel = _householdType == opt;
+              return ChoiceChip(
+                label: Text(opt, style: GoogleFonts.manrope(fontSize: 12)),
+                selected: sel,
+                selectedColor: AppTheme.primaryContainer,
+                onSelected: widget.isReadOnly
+                    ? null
+                    : (v) {
+                        if (v) {
+                          setState(() => _householdType = opt);
+                          _notifyParent();
+                        }
+                      },
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -996,12 +1052,46 @@ class RespondentDetailsSectionWidgetState
             ],
           ),
           const SizedBox(height: 12),
-          _label('Police Station / Post Office', theme),
+          _label('Circle', theme),
           TextFormField(
-            controller: _psPoController,
+            controller: _circleController,
             readOnly: widget.isReadOnly,
-            decoration: _inputDecoration(theme, 'PS / Post Office details'),
+            decoration: _inputDecoration(theme, 'Auto-populated Circle'),
             onChanged: (_) => _notifyParent(),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Police Station', theme),
+                    TextFormField(
+                      controller: _policeStationController,
+                      readOnly: widget.isReadOnly,
+                      decoration: _inputDecoration(theme, 'Police Station'),
+                      onChanged: (_) => _notifyParent(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Post Office', theme),
+                    TextFormField(
+                      controller: _postOfficeController,
+                      readOnly: widget.isReadOnly,
+                      decoration: _inputDecoration(theme, 'Post Office'),
+                      onChanged: (_) => _notifyParent(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1016,7 +1106,7 @@ class RespondentDetailsSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // A6: Mobile
-          _label('A6. Mobile Number (10 digits, begins with 6/7/8/9) *', theme),
+          _label('A6. Mobile Number (Optional, 10 digits starting 6/7/8/9)', theme),
           TextFormField(
             controller: _mobileController,
             readOnly: widget.isReadOnly,
@@ -1203,13 +1293,21 @@ class RespondentDetailsSectionWidgetState
           ],
           const SizedBox(height: 16),
 
-          // A10: Enumerator Name
+          // A10: Enumerator Name & ID
           _label('A10. Enumerator Name *', theme),
           TextFormField(
             controller: _enumeratorController,
             readOnly: widget.isReadOnly,
             decoration: _inputDecoration(theme, 'Enumerator full name'),
             onChanged: (_) => _notifyParent(),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Enumerator ID: ${widget.initialAnswers['A10_enumerator_id'] ?? SupabaseService.instance.currentUser?.id ?? 'Auto-linked to login'}',
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

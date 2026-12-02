@@ -21,6 +21,8 @@ class _EnterpriseItem {
   List<String> preferredTrainingAreas; // list of area codes
   String otherSpecify; // free text for "other" enterprise name
   String otherTrainingAreaText; // free text for "other" preferred training area
+  String otherTopic1;
+  String otherTopic2;
   String specificDetails; // specific crop/livestock name(s)
 
   _EnterpriseItem({
@@ -35,6 +37,8 @@ class _EnterpriseItem {
     List<String>? preferredTrainingAreas,
     this.otherSpecify = '',
     this.otherTrainingAreaText = '',
+    this.otherTopic1 = '',
+    this.otherTopic2 = '',
     this.specificDetails = '',
   }) : preferredTrainingAreas = preferredTrainingAreas ?? [];
 
@@ -50,6 +54,8 @@ class _EnterpriseItem {
     'preferred_training_areas': preferredTrainingAreas,
     'other_specify': otherSpecify,
     'other_training_area_text': otherTrainingAreaText,
+    'other_topic_1': otherTopic1,
+    'other_topic_2': otherTopic2,
     'specific_details': specificDetails,
   };
 
@@ -76,6 +82,8 @@ class _EnterpriseItem {
       otherSpecify: (json['other_specify'] as String?) ?? '',
       otherTrainingAreaText:
           (json['other_training_area_text'] as String?) ?? '',
+      otherTopic1: (json['other_topic_1'] as String?) ?? '',
+      otherTopic2: (json['other_topic_2'] as String?) ?? '',
       specificDetails: (json['specific_details'] as String?) ?? '',
     );
   }
@@ -845,6 +853,32 @@ class _P2TrainingNeedsSectionWidgetState
                               },
                       );
                     }),
+                    const SizedBox(height: 10),
+                    _buildLabel('Additional training topics (optional)'),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      initialValue: item.otherTopic1,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        hintText: 'Other training topic 1',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) =>
+                          _updateItem(index, (it) => it.otherTopic1 = v),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      initialValue: item.otherTopic2,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        hintText: 'Other training topic 2',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) =>
+                          _updateItem(index, (it) => it.otherTopic2 = v),
+                    ),
                   ],
                 ],
               ),

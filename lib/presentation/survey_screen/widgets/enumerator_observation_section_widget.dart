@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/utils/media_capture_helper.dart';
 import '../../../theme/app_theme.dart';
 
 // ─── Response key ─────────────────────────────────────────────────────────────
@@ -38,6 +39,13 @@ class _EnumeratorObservationSectionWidgetState
   bool _respondentDeclaration = false;
   bool _enumeratorDeclaration = false;
   String _completionStatus = 'Completed';
+  late TextEditingController _gpsLatController;
+  late TextEditingController _gpsLngController;
+  late TextEditingController _gpsAccuracyController;
+  String _gpsCapturedAt = '';
+  bool _photoConsent = false;
+  String _photoRef = '';
+  bool _isCapturingGps = false;
 
   @override
   void initState() {
@@ -58,6 +66,18 @@ class _EnumeratorObservationSectionWidgetState
     _respondentDeclaration = data['respondent_declaration'] as bool? ?? false;
     _enumeratorDeclaration = data['enumerator_declaration'] as bool? ?? false;
     _completionStatus = data['completion_status'] as String? ?? 'Completed';
+    _gpsLatController = TextEditingController(
+      text: data['gps_latitude']?.toString() ?? '',
+    );
+    _gpsLngController = TextEditingController(
+      text: data['gps_longitude']?.toString() ?? '',
+    );
+    _gpsAccuracyController = TextEditingController(
+      text: data['gps_accuracy']?.toString() ?? '',
+    );
+    _gpsCapturedAt = data['gps_captured_at']?.toString() ?? '';
+    _photoConsent = data['photo_consent'] as bool? ?? false;
+    _photoRef = data['photo_ref']?.toString() ?? '';
   }
 
   @override
@@ -80,6 +100,9 @@ class _EnumeratorObservationSectionWidgetState
     _rank2Controller.dispose();
     _rank3Controller.dispose();
     _remarksController.dispose();
+    _gpsLatController.dispose();
+    _gpsLngController.dispose();
+    _gpsAccuracyController.dispose();
     super.dispose();
   }
 
@@ -100,6 +123,12 @@ class _EnumeratorObservationSectionWidgetState
       'rank1': _rank1Controller.text,
       'rank2': _rank2Controller.text,
       'rank3': _rank3Controller.text,
+      'gps_latitude': _gpsLatController.text,
+      'gps_longitude': _gpsLngController.text,
+      'gps_accuracy': _gpsAccuracyController.text,
+      'gps_captured_at': _gpsCapturedAt,
+      'photo_consent': _photoConsent,
+      'photo_ref': _photoRef,
       'respondent_declaration': _respondentDeclaration,
       'enumerator_declaration': _enumeratorDeclaration,
       'completion_status': _completionStatus,
@@ -245,6 +274,205 @@ class _EnumeratorObservationSectionWidgetState
           rank: 3,
           controller: _rank3Controller,
           hint: 'Enter third observation',
+        ),
+        const SizedBox(height: 16),
+
+        // X2–X3: GPS Coordinates & Household Photograph (Optional)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'X2. GPS Coordinates (Optional)',
+                      style: GoogleFonts.manrope(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                  if (!widget.isReadOnly)
+                    OutlinedButton.icon(
+                      onPressed: _isCapturingGps
+                          ? null
+                          : () async {
+                              setState(() => _isCapturingGps = true);
+                              final pos = await MediaCaptureHelper.captureCurrentGps(
+                                context,
+                              );
+                              if (!mounted) return;
+                              setState(() {
+                                _isCapturingGps = false;
+                                if (pos != null) {
+                                  _gpsLatController.text =
+                                      pos.latitude.toStringAsFixed(6);
+                                  _gpsLngController.text =
+                                      pos.longitude.toStringAsFixed(6);
+                                  _gpsAccuracyController.text =
+                                      pos.accuracy.toStringAsFixed(1);
+                                  _gpsCapturedAt =
+                                      DateTime.now().toIso8601String();
+                                }
+                              });
+                              if (pos != null) _emitAnswer();
+                            },
+                      icon: _isCapturingGps
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location_outlined, size: 16),
+                      label: Text(
+                        _isCapturingGps ? 'Capturing...' : 'Capture GPS',
+                        style: GoogleFonts.manrope(fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _gpsLatController,
+                      readOnly: widget.isReadOnly,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Latitude',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) {
+                        _gpsCapturedAt = DateTime.now().toIso8601String();
+                        _emitAnswer();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _gpsLngController,
+                      readOnly: widget.isReadOnly,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Longitude',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) {
+                        _gpsCapturedAt = DateTime.now().toIso8601String();
+                        _emitAnswer();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _gpsAccuracyController,
+                      readOnly: widget.isReadOnly,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Accuracy (m)',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => _emitAnswer(),
+                    ),
+                  ),
+                ],
+              ),
+              if (_gpsCapturedAt.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Recorded at: $_gpsCapturedAt',
+                  style: GoogleFonts.manrope(
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+              const Divider(height: 22),
+              Text(
+                'X3. Household Photograph with Respondent (Optional)',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _photoConsent,
+                  onChanged: widget.isReadOnly
+                      ? null
+                      : (val) {
+                          setState(() => _photoConsent = val ?? false);
+                          _emitAnswer();
+                        },
+                  title: Text(
+                    'Respondent has been informed and consents to the household photograph.',
+                    style: GoogleFonts.manrope(fontSize: 12),
+                  ),
+                ),
+              ),
+              if (_photoConsent && !widget.isReadOnly)
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final path = await MediaCaptureHelper.pickImagePath(
+                          context,
+                          fallbackPrefix: 'hh_photo',
+                        );
+                        if (!mounted || path == null) return;
+                        setState(() => _photoRef = path);
+                        _emitAnswer();
+                      },
+                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                      label: Text(
+                        _photoRef.isEmpty
+                            ? 'Capture Household Photo'
+                            : 'Retake / Change Photo',
+                      ),
+                    ),
+                    if (_photoRef.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _photoRef.split(RegExp(r'[/\\]')).last,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                            fontSize: 11,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
 

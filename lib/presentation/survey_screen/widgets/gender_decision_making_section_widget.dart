@@ -8,13 +8,19 @@ import '../../../theme/app_theme.dart';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-/// The five fixed activity rows for R-02.
+/// The 11 canonical decision areas for Q2.1–Q2.11 (preserving legacy codes).
 const List<Map<String, String>> _kActivities = [
-  {'code': 'crop_selection', 'label': 'Crop selection'},
-  {'code': 'input_purchase', 'label': 'Input purchase'},
-  {'code': 'sale_of_produce', 'label': 'Sale of produce'},
-  {'code': 'livestock_management', 'label': 'Livestock management'},
-  {'code': 'use_of_income', 'label': 'Use of income'},
+  {'code': 'crop_selection', 'label': 'Q2.1 Crop selection & cropping pattern'},
+  {'code': 'input_purchase', 'label': 'Q2.2 Purchase of seeds & agri inputs'},
+  {'code': 'machinery_hiring', 'label': 'Q2.3 Purchase / hiring of farm machinery'},
+  {'code': 'sale_of_produce', 'label': 'Q2.4 Sale & marketing of farm produce'},
+  {'code': 'livestock_management', 'label': 'Q2.5 Livestock purchase & management'},
+  {'code': 'enterprise_expansion', 'label': 'Q2.6 Selection / expansion of farm enterprises'},
+  {'code': 'use_of_income', 'label': 'Q2.7 Use of farm income'},
+  {'code': 'major_expenditure', 'label': 'Q2.8 Major household expenditure'},
+  {'code': 'loan_credit', 'label': 'Q2.9 Loan / credit decisions'},
+  {'code': 'shg_fpo_participation', 'label': 'Q2.10 Participation in SHG / FPO / cooperative'},
+  {'code': 'training_participation', 'label': 'Q2.11 Participation in agricultural training'},
 ];
 
 // ─── Data model for R-02 activity row ────────────────────────────────────────
