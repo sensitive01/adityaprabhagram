@@ -42,6 +42,8 @@ import './widgets/financial_inclusion_section_widget.dart';
 import './widgets/operational_gap_section_widget.dart';
 import './widgets/climate_change_section_widget.dart';
 import './widgets/organic_farming_section_widget.dart';
+import './widgets/itk_section_widget.dart';
+import './widgets/processing_value_addition_section_widget.dart';
 
 // --- DATA MODELS ---
 
@@ -469,6 +471,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// GlobalKey for Section G (Organic & Natural Farming) widget.
   final GlobalKey<OrganicFarmingSectionWidgetState> _organicFarmingKey =
       GlobalKey<OrganicFarmingSectionWidgetState>();
+
+  /// GlobalKey for Section H (Indigenous Technical Knowledge) widget.
+  final GlobalKey<ItkSectionWidgetState> _itkSectionKey =
+      GlobalKey<ItkSectionWidgetState>();
+
+  /// GlobalKey for Section I (Processing & Value Addition) widget.
+  final GlobalKey<ProcessingValueAdditionSectionWidgetState>
+      _processingSectionKey =
+      GlobalKey<ProcessingValueAdditionSectionWidgetState>();
 
   /// Live sync state shown in the survey AppBar: Pending | Synchronised | Failed.
   String _syncStatus = 'Synchronised';
@@ -1097,6 +1108,64 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final gId = _gSectionId;
     if (gId == null) return false;
     return _currentSectionId == gId;
+  }
+
+  String? get _hSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'H' || c == 'SEC-H') return s['id'] as String?;
+    }
+    return null;
+  }
+
+  int get _hSectionDisplayOrder {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'H' || c == 'SEC-H') {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    return -1;
+  }
+
+  /// True when the questionnaire is showing Section H (ITK).
+  bool get _isItkSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+      return false;
+    }
+    if (_questions.isEmpty) return false;
+    final hId = _hSectionId;
+    if (hId == null) return false;
+    return _currentSectionId == hId;
+  }
+
+  String? get _iSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'I' || c == 'SEC-I') return s['id'] as String?;
+    }
+    return null;
+  }
+
+  int get _iSectionDisplayOrder {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'I' || c == 'SEC-I') {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    return -1;
+  }
+
+  /// True when the questionnaire is showing Section I (Processing & Value Addition).
+  bool get _isProcessingSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+      return false;
+    }
+    if (_questions.isEmpty) return false;
+    final iId = _iSectionId;
+    if (iId == null) return false;
+    return _currentSectionId == iId;
   }
 
   // ── Section L (Marketing of Farm Produce) helpers ─────────────────────────
@@ -2036,6 +2105,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isLivestockSectionMode || _isFSectionMode) return 5;
     if (_isClimateSectionMode) return 6;
     if (_isOrganicSectionMode) return 7;
+    if (_isItkSectionMode) return 8;
+    if (_isProcessingSectionMode) return 9;
     if (_isKSectionMode) return 10;
     if (_isLSectionMode) return 11;
     if (_isMarketingSectionMode) return 12;
@@ -2284,6 +2355,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (_isOrganicSectionMode) {
       return true; // Section G: all fields optional to proceed
+    }
+    if (_isItkSectionMode) {
+      return true; // Section H: all fields optional to proceed
+    }
+    if (_isProcessingSectionMode) {
+      return true; // Section I: all fields optional to proceed
     }
     if (_isCroppingPatternMode) {
       return true; // Q9 Cropping Pattern: all fields optional to proceed
@@ -3755,6 +3832,57 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    // ── Section H (ITK) mode: validate, save data and advance to section after H ──
+    if (_isItkSectionMode) {
+      if (!(_itkSectionKey.currentState?.validate() ?? true)) return;
+      _itkSectionKey.currentState?.saveData();
+      final hId = _hSectionId;
+      final hOrder = _hSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != hId && _sectionDisplayOrder(q.sectionId) > hOrder) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
+        _isReviewMode = true;
+      });
+      return;
+    }
+
+    // ── Section I (Processing & Value Addition) mode: save data and advance to section after I ──
+    if (_isProcessingSectionMode) {
+      _processingSectionKey.currentState?.saveData();
+      final iId = _iSectionId;
+      final iOrder = _iSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != iId && _sectionDisplayOrder(q.sectionId) > iOrder) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
+        _isReviewMode = true;
+      });
+      return;
+    }
+
     // ── Q9 Cropping Pattern mode: save data and advance to section after D ─
     if (_isCroppingPatternMode) {
       _croppingPatternKey.currentState?.saveData();
@@ -4967,6 +5095,44 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
       setState(() {
         _currentQuestionIndex = 0;
+      });
+      return;
+    }
+
+    // ── In Section I (Processing & Value Addition) mode: go back to previous section ──
+    if (_isProcessingSectionMode) {
+      _processingSectionKey.currentState?.saveData();
+      final iId = _iSectionId;
+      final iOrder = _iSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != iId && _sectionDisplayOrder(q.sectionId) < iOrder) {
+          prevIdx = i;
+          break;
+        }
+      }
+      setState(() {
+        _currentQuestionIndex = prevIdx >= 0 ? prevIdx : 0;
+      });
+      return;
+    }
+
+    // ── In Section H (ITK) mode: go back to previous section ──
+    if (_isItkSectionMode) {
+      _itkSectionKey.currentState?.saveData();
+      final hId = _hSectionId;
+      final hOrder = _hSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != hId && _sectionDisplayOrder(q.sectionId) < hOrder) {
+          prevIdx = i;
+          break;
+        }
+      }
+      setState(() {
+        _currentQuestionIndex = prevIdx >= 0 ? prevIdx : 0;
       });
       return;
     }
@@ -6557,6 +6723,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isFSectionMode ||
                         _isClimateSectionMode ||
                         _isOrganicSectionMode ||
+                        _isItkSectionMode ||
+                        _isProcessingSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||
@@ -6634,6 +6802,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                           : null,
                       organicFarmingWidget: _gSectionId != null
                           ? OrganicFarmingSectionWidget(
+                              initialAnswers: _answers,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      itkSectionWidget: _hSectionId != null
+                          ? ItkSectionWidget(
+                              initialAnswers: _answers,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      processingSectionWidget: _iSectionId != null
+                          ? ProcessingValueAdditionSectionWidget(
                               initialAnswers: _answers,
                               isReadOnly: true,
                             )
@@ -7372,6 +7552,42 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         },
                       ),
                     )
+                  : _isItkSectionMode
+                  ? SingleChildScrollView(
+                      key: const PageStorageKey('section_h_scroll'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: ItkSectionWidget(
+                        key: _itkSectionKey,
+                        initialAnswers: _answers,
+                        isReadOnly: _isReadOnly,
+                        onDataChanged: (updated) {
+                          setState(() {
+                            _answers.addAll(updated);
+                          });
+                        },
+                      ),
+                    )
+                  : _isProcessingSectionMode
+                  ? SingleChildScrollView(
+                      key: const PageStorageKey('section_i_scroll'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: ProcessingValueAdditionSectionWidget(
+                        key: _processingSectionKey,
+                        initialAnswers: _answers,
+                        isReadOnly: _isReadOnly,
+                        onDataChanged: (updated) {
+                          setState(() {
+                            _answers.addAll(updated);
+                          });
+                        },
+                      ),
+                    )
                   : SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7421,6 +7637,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isFSectionMode ||
                     _isClimateSectionMode ||
                     _isOrganicSectionMode ||
+                    _isItkSectionMode ||
+                    _isProcessingSectionMode ||
                     _isKSectionMode ||
                     _isLSectionMode ||
                     _isOSectionMode ||
@@ -7446,6 +7664,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isFSectionMode ||
                         _isClimateSectionMode ||
                         _isOrganicSectionMode ||
+                        _isItkSectionMode ||
+                        _isProcessingSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||

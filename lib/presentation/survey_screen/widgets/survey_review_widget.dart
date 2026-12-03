@@ -69,6 +69,8 @@ class SurveyReviewWidget extends StatelessWidget {
   final Widget? agriculturalInfoWidget;
   final Widget? climateChangeWidget;
   final Widget? organicFarmingWidget;
+  final Widget? itkSectionWidget;
+  final Widget? processingSectionWidget;
   final Widget? seasonalityWidget;
   final Widget? householdIncomeWidget;
   final Widget? produceMarketingWidget;
@@ -101,6 +103,8 @@ class SurveyReviewWidget extends StatelessWidget {
     this.agriculturalInfoWidget,
     this.climateChangeWidget,
     this.organicFarmingWidget,
+    this.itkSectionWidget,
+    this.processingSectionWidget,
     this.seasonalityWidget,
     this.householdIncomeWidget,
     this.produceMarketingWidget,
@@ -293,6 +297,32 @@ class SurveyReviewWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: organicFarmingWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section H: render the Indigenous Technical Knowledge (ITK) widget
+        if ((code == 'H' || code == 'SEC-H' || title.contains('Indigenous Technical Knowledge') || title.contains('ITK')) &&
+            itkSectionWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: itkSectionWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section I: render the Processing & Value Addition widget
+        if ((code == 'I' || code == 'SEC-I' || title.contains('Processing') || title.contains('Value Addition')) &&
+            processingSectionWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: processingSectionWidget!,
             ),
           );
           continue;
