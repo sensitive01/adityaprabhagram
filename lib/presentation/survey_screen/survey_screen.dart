@@ -344,6 +344,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool _isReviewMode = false;
   bool _isSubmitting = false;
   bool _isLoadingAnswers = false;
+  bool _exitedViaAppBar = false;
   bool _isSavingDraft = false;
   // Dynamic question loading state
   bool _isLoadingQuestions = true;
@@ -2768,12 +2769,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
           widget.surveyMode == 'resurvey' &&
           widget.parentSurveyId != null &&
           widget.parentSurveyId!.isNotEmpty;
+      final shouldCheckExistingDraft =
+          widget.surveyMode != 'resurvey' && !_isReadOnly;
       if ((_currentSurveyId != null &&
               (widget.surveyMode == 'view' ||
                   widget.surveyMode == 'submitted' ||
                   widget.surveyMode == 'correction' ||
                   widget.surveyMode == 'edit')) ||
-          shouldLoadParentBaseline) {
+          shouldLoadParentBaseline ||
+          shouldCheckExistingDraft) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -2935,12 +2939,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
           widget.surveyMode == 'resurvey' &&
           widget.parentSurveyId != null &&
           widget.parentSurveyId!.isNotEmpty;
+      final shouldCheckExistingDraftOffline =
+          widget.surveyMode != 'resurvey' && !_isReadOnly;
       if ((_currentSurveyId != null &&
               (widget.surveyMode == 'view' ||
                   widget.surveyMode == 'submitted' ||
                   widget.surveyMode == 'correction' ||
                   widget.surveyMode == 'edit')) ||
-          shouldLoadParentBaselineOffline) {
+          shouldLoadParentBaselineOffline ||
+          shouldCheckExistingDraftOffline) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -2957,6 +2964,82 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
   }
 
+  static const String _kLastNavStateKey = '_last_nav_state';
+
+  Map<String, dynamic> _captureNavState() {
+    final currentQ =
+        (_currentQuestionIndex >= 0 &&
+                _currentQuestionIndex < _questions.length)
+            ? _questions[_currentQuestionIndex]
+            : null;
+    return {
+      'question_index': _currentQuestionIndex,
+      'question_id': currentQ?.id,
+      'section_id': currentQ?.sectionId,
+      'c_page': _cSectionPageIndex,
+      'is_review': _isReviewMode,
+      'is_pest': _isPestSectionMode,
+      'is_f': _isFSectionMode,
+      'is_livestock': _isLivestockSectionMode,
+      'is_k': _isKSectionMode,
+      'is_l': _isLSectionMode,
+      'is_o': _isOSectionMode,
+      'is_p': _isPSectionMode,
+      'is_r': _isRSectionMode,
+      'is_s': _isSSectionMode,
+      'is_t': _isTSectionMode,
+      'is_x': _isXSectionMode,
+      'is_y': _isYSectionMode,
+      'is_z': _isZSectionMode,
+    };
+  }
+
+  void _restoreNavStateIfAvailable() {
+    if (_isReadOnly || widget.surveyMode == 'resurvey') return;
+    final raw = _answers[_kLastNavStateKey];
+    if (raw is! Map) return;
+
+    final savedQId = raw['question_id'] as String?;
+    final savedSecId = raw['section_id'] as String?;
+    final savedIdx = raw['question_index'] as int?;
+
+    if (_questions.isNotEmpty) {
+      int targetIdx = -1;
+      if (savedQId != null && savedQId.isNotEmpty) {
+        targetIdx = _questions.indexWhere((q) => q.id == savedQId);
+      }
+      if (targetIdx < 0 && savedSecId != null && savedSecId.isNotEmpty) {
+        targetIdx = _questions.indexWhere((q) => q.sectionId == savedSecId);
+      }
+      if (targetIdx < 0 && savedIdx != null) {
+        targetIdx = savedIdx.clamp(0, _questions.length - 1);
+      }
+      if (targetIdx >= 0) {
+        _currentQuestionIndex = targetIdx;
+      }
+    }
+
+    final savedCPage = raw['c_page'] as int?;
+    if (savedCPage != null) {
+      _cSectionPageIndex = savedCPage.clamp(0, 3);
+    }
+
+    _isReviewMode = raw['is_review'] == true;
+    _isPestSectionMode = raw['is_pest'] == true;
+    _isFSectionMode = raw['is_f'] == true;
+    _isLivestockSectionMode = raw['is_livestock'] == true;
+    _isKSectionMode = raw['is_k'] == true;
+    _isLSectionMode = raw['is_l'] == true;
+    _isOSectionMode = raw['is_o'] == true;
+    _isPSectionMode = raw['is_p'] == true;
+    _isRSectionMode = raw['is_r'] == true;
+    _isSSectionMode = raw['is_s'] == true;
+    _isTSectionMode = raw['is_t'] == true;
+    _isXSectionMode = raw['is_x'] == true;
+    _isYSectionMode = raw['is_y'] == true;
+    _isZSectionMode = raw['is_z'] == true;
+  }
+
   /// Loads saved survey answers from the surveys.responses JSONB column.
   /// When offline, falls back to the local_surveys table.
   Future<void> _loadExistingAnswers() async {
@@ -2966,8 +3049,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
             : (widget.surveyMode == 'resurvey'
                 ? (widget.parentSurveyId ?? '')
                 : '');
-    // Guard: only proceed with a valid non-empty UUID
-    if (sourceSurveyId.isEmpty) return;
     // _isLoadingAnswers is already true (set synchronously in initState)
     try {
       // ── Offline path: load from local DB ─────────────────────────────────
@@ -2978,11 +3059,37 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
 
       final client = SupabaseService.instance.client;
-      final row = await client
-          .from('surveys')
-          .select('responses')
-          .eq('id', sourceSurveyId)
-          .maybeSingle();
+      Map<String, dynamic>? row;
+      if (sourceSurveyId.isNotEmpty) {
+        row = await client
+            .from('surveys')
+            .select('id, responses')
+            .eq('id', sourceSurveyId)
+            .maybeSingle();
+      } else if (widget.surveyMode != 'resurvey' &&
+          widget.householdId.isNotEmpty) {
+        row = await client
+            .from('surveys')
+            .select('id, responses')
+            .eq('household_id', widget.householdId)
+            .eq('status', 'draft')
+            .order('updated_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        if (row != null) {
+          final foundId = row['id'] as String?;
+          if (foundId != null && foundId.isNotEmpty) {
+            _currentSurveyId = foundId;
+          }
+        } else {
+          // Also check local DB in case an offline draft exists not yet synced
+          await _loadExistingAnswersFromLocal();
+          return;
+        }
+      } else {
+        if (mounted) setState(() => _isLoadingAnswers = false);
+        return;
+      }
       if (row != null) {
         final responses = row['responses'];
         if (responses is Map) {
@@ -3050,6 +3157,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             setState(() {
               _answers.addAll(loaded);
               _rebuildQuestionsWithB1(preserveIndex: false);
+              _restoreNavStateIfAvailable();
             });
           }
         }
@@ -3079,14 +3187,27 @@ class _SurveyScreenState extends State<SurveyScreen> {
             : (widget.surveyMode == 'resurvey'
                 ? (widget.parentSurveyId ?? '')
                 : '');
-    if (sourceSurveyId.isEmpty) {
-      if (mounted) setState(() => _isLoadingAnswers = false);
-      return;
-    }
     try {
-      final localRow = await LocalDatabaseService.instance.getSurvey(
-        sourceSurveyId,
-      );
+      Map<String, dynamic>? localRow;
+      if (sourceSurveyId.isNotEmpty) {
+        localRow = await LocalDatabaseService.instance.getSurvey(
+          sourceSurveyId,
+        );
+      } else if (widget.surveyMode != 'resurvey' &&
+          widget.householdId.isNotEmpty) {
+        final hhSurveys = await LocalDatabaseService.instance
+            .getSurveysForHousehold(widget.householdId);
+        for (final s in hhSurveys) {
+          if ((s['status'] as String?) == 'draft') {
+            localRow = s;
+            final foundId = s['id'] as String?;
+            if (foundId != null && foundId.isNotEmpty) {
+              _currentSurveyId = foundId;
+            }
+            break;
+          }
+        }
+      }
       if (localRow != null) {
         final responsesJson = localRow['responses_json'] as String? ?? '{}';
         final responses = jsonDecode(responsesJson);
@@ -3103,6 +3224,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             setState(() {
               _answers.addAll(loaded);
               _rebuildQuestionsWithB1(preserveIndex: false);
+              _restoreNavStateIfAvailable();
             });
           }
           debugPrint('[LocalDB] Answers loaded from local DB (offline).');
@@ -3143,6 +3265,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   void _goNext() {
+    if (_isReviewMode) return;
+    _goNextInternal();
+    if (!_isReadOnly) {
+      _performSaveDraft(silent: true);
+    }
+  }
+
+  void _goNextInternal() {
     if (_isReviewMode) return;
 
     // ── Section A (Respondent Details) mode: save data and advance to section after A ──
@@ -5433,18 +5563,20 @@ class _SurveyScreenState extends State<SurveyScreen> {
     _performSaveDraft();
   }
 
-  Future<void> _performSaveDraft() async {
+  Future<void> _performSaveDraft({bool silent = false}) async {
     if (_isSavingDraft) return;
     setState(() => _isSavingDraft = true);
 
     final uid = SupabaseService.instance.currentUser?.id;
     if (uid == null) {
       if (mounted) setState(() => _isSavingDraft = false);
-      Fluttertoast.showToast(
-        msg: 'Not authenticated. Please sign in again.',
-        backgroundColor: AppTheme.error,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Not authenticated. Please sign in again.',
+          backgroundColor: AppTheme.error,
+          textColor: Colors.white,
+        );
+      }
       return;
     }
 
@@ -5452,7 +5584,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     if (!isOnline) {
       // ── Offline path: save to local DB only ──────────────────────────────
-      await _performLocalDraftSave(uid: uid, status: 'draft');
+      await _performLocalDraftSave(uid: uid, status: 'draft', silent: silent);
       return;
     }
 
@@ -5469,6 +5601,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
       _livestockSectionKey.currentState?.saveData();
       _croppingPatternKey.currentState?.saveData();
       _agriculturalInfoKey.currentState?.saveData();
+      _answers[_kLastNavStateKey] = _captureNavState();
+
+      // Persist locally first when surveyId is already known so closing the
+      // app immediately after tapping Next never loses entered data.
+      if (_currentSurveyId != null && _currentSurveyId!.isNotEmpty) {
+        await _mirrorDraftToLocalDb(uid: uid, status: 'draft');
+      }
 
       // ── DIAGNOSTIC LOGGING (temporary) ──────────────────────────────────
       final authUser = SupabaseService.instance.currentUser;
@@ -5599,11 +5738,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _agriculturalInfoKey.currentState?.saveData();
       }
 
-      Fluttertoast.showToast(
-        msg: 'Draft saved — you can resume later',
-        backgroundColor: AppTheme.primary,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Draft saved — you can resume later',
+          backgroundColor: AppTheme.primary,
+          textColor: Colors.white,
+        );
+      }
       _refreshSyncStatus();
     } catch (e) {
       debugPrint('SAVE DRAFT FINAL CATCH: $e — attempting local fallback');
@@ -5625,22 +5766,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
           await _mirrorDraftToLocalDb(uid: uid, status: 'draft');
           if (mounted) setState(() => _isSavingDraft = false);
-          Fluttertoast.showToast(
-            msg: 'Server unavailable — draft saved locally and queued for sync',
-            backgroundColor: AppTheme.warning,
-            textColor: Colors.white,
-          );
+          if (!silent) {
+            Fluttertoast.showToast(
+              msg:
+                  'Server unavailable — draft saved locally and queued for sync',
+              backgroundColor: AppTheme.warning,
+              textColor: Colors.white,
+            );
+          }
+          _refreshSyncStatus();
           return;
         } catch (localErr) {
           debugPrint('SAVE DRAFT LOCAL FALLBACK FAILED: $localErr');
         }
       }
       if (mounted) setState(() => _isSavingDraft = false);
-      Fluttertoast.showToast(
-        msg: 'Failed to save draft. Please try again.',
-        backgroundColor: AppTheme.error,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Failed to save draft. Please try again.',
+          backgroundColor: AppTheme.error,
+          textColor: Colors.white,
+        );
+      }
     }
   }
 
@@ -5648,14 +5795,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
   Future<void> _performLocalDraftSave({
     required String uid,
     required String status,
+    bool silent = false,
   }) async {
     if (!LocalDatabaseService.instance.isAvailable) {
       if (mounted) setState(() => _isSavingDraft = false);
-      Fluttertoast.showToast(
-        msg: 'Offline: local storage unavailable. Cannot save draft.',
-        backgroundColor: AppTheme.error,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Offline: local storage unavailable. Cannot save draft.',
+          backgroundColor: AppTheme.error,
+          textColor: Colors.white,
+        );
+      }
       return;
     }
 
@@ -5677,22 +5827,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
       _livestockSectionKey.currentState?.saveData();
       _croppingPatternKey.currentState?.saveData();
       _agriculturalInfoKey.currentState?.saveData();
+      _answers[_kLastNavStateKey] = _captureNavState();
 
       await _mirrorDraftToLocalDb(uid: uid, status: status);
       if (mounted) setState(() => _isSavingDraft = false);
-      Fluttertoast.showToast(
-        msg: 'Draft saved locally — will sync when online',
-        backgroundColor: AppTheme.primary,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Draft saved locally — will sync when online',
+          backgroundColor: AppTheme.primary,
+          textColor: Colors.white,
+        );
+      }
+      _refreshSyncStatus();
     } catch (e) {
       debugPrint('_performLocalDraftSave error: $e');
       if (mounted) setState(() => _isSavingDraft = false);
-      Fluttertoast.showToast(
-        msg: 'Failed to save draft locally.',
-        backgroundColor: AppTheme.error,
-        textColor: Colors.white,
-      );
+      if (!silent) {
+        Fluttertoast.showToast(
+          msg: 'Failed to save draft locally.',
+          backgroundColor: AppTheme.error,
+          textColor: Colors.white,
+        );
+      }
     }
   }
 
@@ -6157,7 +6313,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !_isReadOnly && !_exitedViaAppBar) {
+          _performSaveDraft(silent: true);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppTheme.backgroundLight,
       body: SafeArea(
         child: Column(
@@ -6437,6 +6600,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
+                              initialAnswers: _answers,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
                             )
                           : const Center(
                               child: Padding(
@@ -7241,6 +7410,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -7374,9 +7544,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
         children: [
           IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () {
-              if (!_isReadOnly) _saveDraft();
-              context.pop();
+            onPressed: () async {
+              if (!_isReadOnly) {
+                await _performSaveDraft(silent: true);
+              }
+              _exitedViaAppBar = true;
+              if (mounted) context.pop();
             },
             color: theme.colorScheme.onSurface,
           ),

@@ -22,19 +22,12 @@ const Color _neutralDark = Color(0xFF1E293B);
 // ─────────────────────────────────────────────────────────────────────────────
 const List<String> _kD2FarmingPractices = [
   'Mono-cropping',
-  'Mixed farming-subsistence  ',
+  'Mixed cropping',
   'Intercropping',
   'Terrace cultivation',
   'Shifting cultivation',
-  'Crop-based',
-  'Livestock-based',
-  'Crop-livestock',
-  'Crop-fish',
-  'Crop-livestock-fish',
-  'Horticulture-livestock',
-  'Agroforestry-based',
-  'NTFP-MAP-based',
-  'Mixed livelihood system',
+  'Integrated farming',
+  'Kitchen gardening',
   'Other (specify)',
 ];
 
@@ -108,6 +101,38 @@ const List<String> _kD10Categories = [
   'Medicinal and aromatic plants',
   'NTFP',
   'Others (spices, flowers, etc.)',
+];
+
+const List<String> _kD5SeasonalCategories = [
+  'Cereals',
+  'Millets',
+  'Pulses',
+  'Oilseeds',
+  'Vegetables',
+  'Fruits',
+  'Spices',
+  'Flowers',
+  'Medicinal plants',
+  'Fibre/commercial',
+  'Others',
+];
+
+const List<String> _kD5PerennialCategories = [
+  'Citrus orchards',
+  'Temperate fruit orchards',
+  'Tropical fruit orchards',
+  'Plantation crops',
+  'Perennial spices',
+  'Other perennial crops',
+];
+
+const List<String> _kD5ForestCategories = [
+  'Bamboo',
+  'Cane and rattan',
+  'Timber and multipurpose trees',
+  'Medicinal and aromatic forest plants',
+  'Wild edible plants and fruits',
+  'Other forest products / NTFP',
 ];
 
 const List<String> _kCropCategories = [
@@ -199,6 +224,67 @@ const List<String> _kYieldUnits = [
   'tonne',
 ];
 
+const List<String> _kAreaUnits = [
+  'Acres',
+  'Hectares',
+  'Bigha',
+  'Sq. m',
+];
+
+const List<String> _kD6CropMasterOptions = [
+  'Rice',
+  'Maize',
+  'Wheat',
+  'Barley',
+  'Finger millet',
+  'Foxtail millet',
+  'Pearl millet',
+  'Sorghum',
+  'Green gram',
+  'Black gram',
+  'Cowpea',
+  'Chickpea',
+  'Pigeon pea',
+  'Rajma',
+  'Field pea',
+  'Soybean',
+  'Mustard',
+  'Rapeseed',
+  'Sesame',
+  'Groundnut',
+  'Potato',
+  'Tomato',
+  'Brinjal',
+  'Cabbage',
+  'Cauliflower',
+  'Beans',
+  'Chilli',
+  'Cucurbits',
+  'Leafy vegetables',
+  'Banana',
+  'Papaya',
+  'Pineapple',
+  'Orange / Mandarin',
+  'Apple',
+  'Kiwi',
+  'Mango',
+  'Jackfruit',
+  'Guava',
+  'Tea',
+  'Arecanut',
+  'Ginger',
+  'Turmeric',
+  'Large cardamom',
+  'Garlic',
+  'Onion',
+  'Marigold',
+  'Lemongrass',
+  'Citronella',
+  'Bamboo',
+  'Cane',
+  'Other (specify)',
+];
+
 const List<String> _kCultivationPurposes = [
   'Household consumption',
   'Sale / income generation',
@@ -215,11 +301,13 @@ const List<String> _kCultivationPurposes = [
 class CropRecord {
   String id;
   String cropName;
+  String? localName;
   String category;
   List<String> seasons;
   String variety;
   String? varietyOther;
   double? areaAcres;
+  String areaUnit;
   double? productionYield;
   String yieldUnit;
   double? quantityConsumed;
@@ -231,6 +319,7 @@ class CropRecord {
   // D6 Spec extensions
   String croppingPattern;
   String? companionCrops;
+  List<String> companionCropsList;
   String? rowRatio;
   String? plotId;
   String? canopyLayer; // Upper / Middle / Lower / Ground cover
@@ -254,11 +343,13 @@ class CropRecord {
   CropRecord({
     String? id,
     this.cropName = '',
+    this.localName,
     this.category = 'Agriculture crop',
     List<String>? seasons,
     this.variety = 'Local',
     this.varietyOther,
     this.areaAcres,
+    this.areaUnit = 'Acres',
     this.productionYield,
     this.yieldUnit = 'quintal',
     this.quantityConsumed,
@@ -268,6 +359,7 @@ class CropRecord {
     this.purposeOther,
     this.croppingPattern = 'Sole cropping',
     this.companionCrops,
+    List<String>? companionCropsList,
     this.rowRatio,
     this.plotId,
     this.canopyLayer,
@@ -285,17 +377,32 @@ class CropRecord {
     this.collectionFrequency,
   })  : id = id ?? const Uuid().v4(),
         seasons = seasons ?? ['Kharif'],
-        purposes = purposes ?? ['Both consumption and sale'];
+        purposes = purposes ?? ['Both consumption and sale'],
+        companionCropsList = companionCropsList ?? [];
 
   factory CropRecord.fromJson(Map<String, dynamic> json) {
+    final legacyCompanion = json['companion_crops'] as String?;
+    final parsedCompanions = (json['companion_crops_list'] as List?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        (legacyCompanion != null && legacyCompanion.trim().isNotEmpty
+            ? legacyCompanion
+                .split(RegExp(r'[,;/]+'))
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList()
+            : <String>[]);
     return CropRecord(
       id: json['id'] as String?,
       cropName: json['crop_name'] as String? ?? '',
+      localName: json['local_name'] as String?,
       category: json['category'] as String? ?? 'Agriculture crop',
       seasons: (json['seasons'] as List?)?.map((e) => e.toString()).toList() ?? ['Kharif'],
       variety: json['variety'] as String? ?? 'Local',
       varietyOther: json['variety_other'] as String?,
       areaAcres: (json['area_acres'] as num?)?.toDouble(),
+      areaUnit: json['area_unit'] as String? ?? 'Acres',
       productionYield: (json['production_yield'] as num?)?.toDouble(),
       yieldUnit: json['yield_unit'] as String? ?? 'quintal',
       quantityConsumed: (json['quantity_consumed'] as num?)?.toDouble(),
@@ -304,7 +411,8 @@ class CropRecord {
       purposes: (json['purposes'] as List?)?.map((e) => e.toString()).toList() ?? ['Both consumption and sale'],
       purposeOther: json['purpose_other'] as String?,
       croppingPattern: json['cropping_pattern'] as String? ?? 'Sole cropping',
-      companionCrops: json['companion_crops'] as String?,
+      companionCrops: legacyCompanion,
+      companionCropsList: parsedCompanions,
       rowRatio: json['row_ratio'] as String?,
       plotId: json['plot_id'] as String?,
       canopyLayer: json['canopy_layer'] as String?,
@@ -327,11 +435,13 @@ class CropRecord {
     return {
       'id': id,
       'crop_name': cropName,
+      if (localName != null && localName!.isNotEmpty) 'local_name': localName,
       'category': category,
       'seasons': seasons,
       'variety': variety,
       if (varietyOther != null && varietyOther!.isNotEmpty) 'variety_other': varietyOther,
       'area_acres': areaAcres,
+      'area_unit': areaUnit,
       'production_yield': productionYield,
       'yield_unit': yieldUnit,
       'quantity_consumed': quantityConsumed,
@@ -340,7 +450,11 @@ class CropRecord {
       'purposes': purposes,
       if (purposeOther != null && purposeOther!.isNotEmpty) 'purpose_other': purposeOther,
       'cropping_pattern': croppingPattern,
-      if (companionCrops != null && companionCrops!.isNotEmpty) 'companion_crops': companionCrops,
+      if (companionCropsList.isNotEmpty) 'companion_crops_list': companionCropsList,
+      if (companionCropsList.isNotEmpty)
+        'companion_crops': companionCropsList.join(', ')
+      else if (companionCrops != null && companionCrops!.isNotEmpty)
+        'companion_crops': companionCrops,
       if (rowRatio != null && rowRatio!.isNotEmpty) 'row_ratio': rowRatio,
       if (plotId != null && plotId!.isNotEmpty) 'plot_id': plotId,
       if (canopyLayer != null && canopyLayer!.isNotEmpty) 'canopy_layer': canopyLayer,
@@ -412,6 +526,13 @@ class AgriculturalInformationSectionWidgetState
   final List<String> _reasonsForChange = [];
   final TextEditingController _reasonsForChangeOtherCtrl = TextEditingController();
 
+  // ── D5 Category Identification State ─────────────────────────────────────
+  final Map<String, Set<String>> _d5SeasonalSelection = {};
+  bool? _d5HasPerennial;
+  final Set<String> _d5PerennialCategories = {};
+  bool? _d5HasForestNtfp;
+  final Set<String> _d5ForestCategories = {};
+
   // ── D10 Cropping Matrix Controllers ──────────────────────────────────────
   // Map of category -> season -> controller
   final Map<String, Map<String, TextEditingController>> _d10MatrixControllers = {};
@@ -427,37 +548,55 @@ class AgriculturalInformationSectionWidgetState
 
   // ── D11–D32 Agronomy, Water, Weed, Soil & Harvest State ──────────────────
   final Set<String> _landPrepMethods = {};
+  final TextEditingController _landPrepOtherCtrl = TextEditingController();
   final Set<String> _landPrepDifficulties = {};
+  final TextEditingController _landPrepDiffOtherCtrl = TextEditingController();
   final Set<String> _sowingMethods = {};
-  bool? _awareRecommendedSpacing;
-  bool? _practicesSeedTreatment;
+  final TextEditingController _sowingOtherCtrl = TextEditingController();
+  String? _followsRecommendedRateSpacing;
+  String? _practicesSeedTreatmentChoice;
   String? _seedTreatmentType;
   final TextEditingController _seedTreatmentCropCtrl = TextEditingController();
   final TextEditingController _seedTreatmentProductCtrl = TextEditingController();
   final Set<String> _waterMgmtPractices = {};
+  final TextEditingController _waterMgmtOtherCtrl = TextEditingController();
+  bool? _recognizesWeeds;
   final Set<String> _majorWeedTypes = {};
   final TextEditingController _weedNamesCtrl = TextEditingController();
   String? _weedSeverity;
+  final TextEditingController _weedAffectedCropsCtrl = TextEditingController();
   final Set<String> _weedMgmtMethods = {};
+  final TextEditingController _weedMgmtOtherCtrl = TextEditingController();
   String? _weedManualCount;
   final TextEditingController _weedChemicalCtrl = TextEditingController();
+  bool? _usesIndigenousWeeding;
   final TextEditingController _weedIndigenousCtrl = TextEditingController();
   final Set<String> _weedLabour = {};
   final Set<String> _weedConstraints = {};
   final Set<String> _soilProblems = {};
+  final TextEditingController _soilProblemsOtherCtrl = TextEditingController();
   final Set<String> _nutrientInputs = {};
+  final TextEditingController _nutrientInputsOtherCtrl = TextEditingController();
   final Set<String> _nutrientBasis = {};
+  final TextEditingController _nutrientBasisOtherCtrl = TextEditingController();
   bool? _soilTestedEver;
   String? _soilTestedWhen;
   bool? _shcAware;
   bool? _hasSoilHealthCard;
   bool? _shcUsed;
   final Set<String> _nutrientPractices = {};
+  final TextEditingController _nutrientPracticesOtherCtrl = TextEditingController();
   final Set<String> _nutrientConstraints = {};
+  final TextEditingController _nutrientConstraintsOtherCtrl = TextEditingController();
+  final Set<String> _generalCroppingSystems = {};
+  final TextEditingController _generalCroppingSystemsOtherCtrl = TextEditingController();
   bool? _followsCropRotation;
   final Set<String> _harvestMethods = {};
+  final TextEditingController _harvestMethodsOtherCtrl = TextEditingController();
   final Set<String> _harvestDifficulties = {};
+  final TextEditingController _harvestDiffOtherCtrl = TextEditingController();
   final List<String> _productionGapsSupport = [];
+  final TextEditingController _productionGapsOtherCtrl = TextEditingController();
   final List<String> _rotationSequences = [];
   final TextEditingController _rotationInputCtrl = TextEditingController();
 
@@ -572,6 +711,35 @@ class AgriculturalInformationSectionWidgetState
     }
     _reasonsForChangeOtherCtrl.text = data['D9_reasons_for_change_other']?.toString() ?? '';
 
+    // D5 Category Identification
+    final d5Sel = data['D5_category_selection'];
+    if (d5Sel is Map) {
+      final seasonalRaw = d5Sel['seasonal'];
+      if (seasonalRaw is Map) {
+        _d5SeasonalSelection.clear();
+        seasonalRaw.forEach((cat, seasons) {
+          if (seasons is List) {
+            _d5SeasonalSelection[cat.toString()] =
+                seasons.map((e) => e.toString()).toSet();
+          }
+        });
+      }
+      _d5HasPerennial = d5Sel['has_perennial'] as bool?;
+      if (d5Sel['perennial_categories'] is List) {
+        _d5PerennialCategories.clear();
+        _d5PerennialCategories.addAll(
+          (d5Sel['perennial_categories'] as List).map((e) => e.toString()),
+        );
+      }
+      _d5HasForestNtfp = d5Sel['has_forest_ntfp'] as bool?;
+      if (d5Sel['forest_categories'] is List) {
+        _d5ForestCategories.clear();
+        _d5ForestCategories.addAll(
+          (d5Sel['forest_categories'] as List).map((e) => e.toString()),
+        );
+      }
+    }
+
     // D10 Cropping Matrix
     final d10Map = data['D10_season_wise_pattern'] ?? widget.initialAnswers[kSectionDCroppingPatternKey];
     if (d10Map is Map) {
@@ -619,33 +787,64 @@ class AgriculturalInformationSectionWidgetState
         }
       }
       loadSet('land_prep_methods', _landPrepMethods);
+      _landPrepOtherCtrl.text = agroRaw['land_prep_other']?.toString() ?? '';
       loadSet('land_prep_difficulties', _landPrepDifficulties);
+      _landPrepDiffOtherCtrl.text = agroRaw['land_prep_difficulties_other']?.toString() ?? '';
       loadSet('sowing_methods', _sowingMethods);
-      _awareRecommendedSpacing = agroRaw['aware_recommended_spacing'] as bool?;
-      _practicesSeedTreatment = agroRaw['practices_seed_treatment'] as bool?;
+      _sowingOtherCtrl.text = agroRaw['sowing_other']?.toString() ?? '';
+      final rawSpacing = agroRaw['follows_recommended_rate_spacing'] ?? agroRaw['aware_recommended_spacing'];
+      if (rawSpacing is bool) {
+        _followsRecommendedRateSpacing = rawSpacing ? 'Yes' : 'No';
+      } else if (rawSpacing != null) {
+        _followsRecommendedRateSpacing = rawSpacing.toString();
+      }
+      final rawSeedTreat = agroRaw['practices_seed_treatment_choice'] ?? agroRaw['practices_seed_treatment'];
+      if (rawSeedTreat is bool) {
+        _practicesSeedTreatmentChoice = rawSeedTreat ? 'Yes' : 'No';
+      } else if (rawSeedTreat != null) {
+        _practicesSeedTreatmentChoice = rawSeedTreat.toString();
+      }
       _seedTreatmentType = agroRaw['seed_treatment_type'] as String?;
       _seedTreatmentCropCtrl.text = agroRaw['seed_treatment_crop']?.toString() ?? '';
       _seedTreatmentProductCtrl.text = agroRaw['seed_treatment_product']?.toString() ?? '';
       loadSet('water_mgmt_practices', _waterMgmtPractices);
+      _waterMgmtOtherCtrl.text = agroRaw['water_mgmt_other']?.toString() ?? '';
+      _recognizesWeeds = agroRaw['recognizes_weeds'] as bool?;
       loadSet('major_weed_types', _majorWeedTypes);
       _weedNamesCtrl.text = agroRaw['weed_names']?.toString() ?? '';
+      if (_recognizesWeeds == null && (_majorWeedTypes.isNotEmpty || _weedNamesCtrl.text.isNotEmpty)) {
+        _recognizesWeeds = true;
+      }
       _weedSeverity = agroRaw['weed_severity'] as String?;
+      _weedAffectedCropsCtrl.text = agroRaw['weed_affected_crops']?.toString() ?? '';
       loadSet('weed_mgmt_methods', _weedMgmtMethods);
+      _weedMgmtOtherCtrl.text = agroRaw['weed_mgmt_other']?.toString() ?? '';
       _weedManualCount = agroRaw['weed_manual_count'] as String?;
       _weedChemicalCtrl.text = agroRaw['weed_chemical_names']?.toString() ?? '';
+      _usesIndigenousWeeding = agroRaw['uses_indigenous_weeding'] as bool?;
       _weedIndigenousCtrl.text = agroRaw['weed_indigenous_method']?.toString() ?? '';
+      if (_usesIndigenousWeeding == null && _weedIndigenousCtrl.text.isNotEmpty) {
+        _usesIndigenousWeeding = true;
+      }
       loadSet('weed_labour', _weedLabour);
       loadSet('weed_constraints', _weedConstraints);
       loadSet('soil_problems', _soilProblems);
+      _soilProblemsOtherCtrl.text = agroRaw['soil_problems_other']?.toString() ?? '';
       loadSet('nutrient_inputs', _nutrientInputs);
+      _nutrientInputsOtherCtrl.text = agroRaw['nutrient_inputs_other']?.toString() ?? '';
       loadSet('nutrient_basis', _nutrientBasis);
+      _nutrientBasisOtherCtrl.text = agroRaw['nutrient_basis_other']?.toString() ?? '';
       _soilTestedEver = agroRaw['soil_tested_ever'] as bool?;
       _soilTestedWhen = agroRaw['soil_tested_when'] as String?;
       _shcAware = agroRaw['shc_aware'] as bool?;
       _hasSoilHealthCard = agroRaw['has_soil_health_card'] as bool?;
       _shcUsed = agroRaw['shc_used'] as bool?;
       loadSet('nutrient_practices', _nutrientPractices);
+      _nutrientPracticesOtherCtrl.text = agroRaw['nutrient_practices_other']?.toString() ?? '';
       loadSet('nutrient_constraints', _nutrientConstraints);
+      _nutrientConstraintsOtherCtrl.text = agroRaw['nutrient_constraints_other']?.toString() ?? '';
+      loadSet('general_cropping_systems', _generalCroppingSystems);
+      _generalCroppingSystemsOtherCtrl.text = agroRaw['general_cropping_systems_other']?.toString() ?? '';
       _followsCropRotation = agroRaw['follows_crop_rotation'] as bool?;
       _rotationSequences.clear();
       if (agroRaw['rotation_sequences'] is List) {
@@ -654,13 +853,16 @@ class AgriculturalInformationSectionWidgetState
         );
       }
       loadSet('harvest_methods', _harvestMethods);
+      _harvestMethodsOtherCtrl.text = agroRaw['harvest_methods_other']?.toString() ?? '';
       loadSet('harvest_difficulties', _harvestDifficulties);
+      _harvestDiffOtherCtrl.text = agroRaw['harvest_difficulties_other']?.toString() ?? '';
       _productionGapsSupport.clear();
       if (agroRaw['production_gaps_support'] is List) {
         _productionGapsSupport.addAll(
           (agroRaw['production_gaps_support'] as List).map((e) => e.toString()),
         );
       }
+      _productionGapsOtherCtrl.text = agroRaw['production_gaps_other']?.toString() ?? '';
     }
 
     // Provide default initial crop record if empty
@@ -687,6 +889,26 @@ class AgriculturalInformationSectionWidgetState
     _varietyCharacteristicsOtherCtrl.dispose();
     _reasonsForChangeOtherCtrl.dispose();
     _rotationInputCtrl.dispose();
+    _landPrepOtherCtrl.dispose();
+    _landPrepDiffOtherCtrl.dispose();
+    _sowingOtherCtrl.dispose();
+    _seedTreatmentCropCtrl.dispose();
+    _seedTreatmentProductCtrl.dispose();
+    _waterMgmtOtherCtrl.dispose();
+    _weedNamesCtrl.dispose();
+    _weedAffectedCropsCtrl.dispose();
+    _weedMgmtOtherCtrl.dispose();
+    _weedChemicalCtrl.dispose();
+    _weedIndigenousCtrl.dispose();
+    _soilProblemsOtherCtrl.dispose();
+    _nutrientInputsOtherCtrl.dispose();
+    _nutrientBasisOtherCtrl.dispose();
+    _nutrientPracticesOtherCtrl.dispose();
+    _nutrientConstraintsOtherCtrl.dispose();
+    _generalCroppingSystemsOtherCtrl.dispose();
+    _harvestMethodsOtherCtrl.dispose();
+    _harvestDiffOtherCtrl.dispose();
+    _productionGapsOtherCtrl.dispose();
 
     for (final seasonsMap in _d10MatrixControllers.values) {
       for (final ctrl in seasonsMap.values) {
@@ -749,6 +971,13 @@ class AgriculturalInformationSectionWidgetState
       'D3a_reasons': _d3aReasons.toList(),
       'D3b_enterprises': _d3bEnterprises,
       'D4_agricultural_seasons': _d4AgriculturalSeasons,
+      'D5_category_selection': {
+        'seasonal': _d5SeasonalSelection.map((k, v) => MapEntry(k, v.toList())),
+        'has_perennial': _d5HasPerennial,
+        'perennial_categories': _d5PerennialCategories.toList(),
+        'has_forest_ntfp': _d5HasForestNtfp,
+        'forest_categories': _d5ForestCategories.toList(),
+      },
       'D4_seed_sources': _selectedSeedSources.toList(),
       'D4_seed_sources_other': _seedSourceOtherCtrl.text.trim(),
       'D5_seed_replacement_frequency': _seedReplacementFrequency,
@@ -763,38 +992,56 @@ class AgriculturalInformationSectionWidgetState
       'D11_crops_repeatable': cropsList,
       'D11_to_D32_agronomy': {
         'land_prep_methods': _landPrepMethods.toList(),
+        'land_prep_other': _landPrepOtherCtrl.text.trim(),
         'land_prep_difficulties': _landPrepDifficulties.toList(),
+        'land_prep_difficulties_other': _landPrepDiffOtherCtrl.text.trim(),
         'sowing_methods': _sowingMethods.toList(),
-        'aware_recommended_spacing': _awareRecommendedSpacing,
-        'practices_seed_treatment': _practicesSeedTreatment,
+        'sowing_other': _sowingOtherCtrl.text.trim(),
+        'follows_recommended_rate_spacing': _followsRecommendedRateSpacing,
+        'practices_seed_treatment_choice': _practicesSeedTreatmentChoice,
         'seed_treatment_type': _seedTreatmentType,
         'seed_treatment_crop': _seedTreatmentCropCtrl.text.trim(),
         'seed_treatment_product': _seedTreatmentProductCtrl.text.trim(),
         'water_mgmt_practices': _waterMgmtPractices.toList(),
+        'water_mgmt_other': _waterMgmtOtherCtrl.text.trim(),
+        'recognizes_weeds': _recognizesWeeds,
         'major_weed_types': _majorWeedTypes.toList(),
         'weed_names': _weedNamesCtrl.text.trim(),
         'weed_severity': _weedSeverity,
+        'weed_affected_crops': _weedAffectedCropsCtrl.text.trim(),
         'weed_mgmt_methods': _weedMgmtMethods.toList(),
+        'weed_mgmt_other': _weedMgmtOtherCtrl.text.trim(),
         'weed_manual_count': _weedManualCount,
         'weed_chemical_names': _weedChemicalCtrl.text.trim(),
+        'uses_indigenous_weeding': _usesIndigenousWeeding,
         'weed_indigenous_method': _weedIndigenousCtrl.text.trim(),
         'weed_labour': _weedLabour.toList(),
         'weed_constraints': _weedConstraints.toList(),
         'soil_problems': _soilProblems.toList(),
+        'soil_problems_other': _soilProblemsOtherCtrl.text.trim(),
         'nutrient_inputs': _nutrientInputs.toList(),
+        'nutrient_inputs_other': _nutrientInputsOtherCtrl.text.trim(),
         'nutrient_basis': _nutrientBasis.toList(),
+        'nutrient_basis_other': _nutrientBasisOtherCtrl.text.trim(),
         'soil_tested_ever': _soilTestedEver,
         'soil_tested_when': _soilTestedWhen,
         'shc_aware': _shcAware,
         'has_soil_health_card': _hasSoilHealthCard,
         'shc_used': _shcUsed,
         'nutrient_practices': _nutrientPractices.toList(),
+        'nutrient_practices_other': _nutrientPracticesOtherCtrl.text.trim(),
         'nutrient_constraints': _nutrientConstraints.toList(),
+        'nutrient_constraints_other': _nutrientConstraintsOtherCtrl.text.trim(),
+        'general_cropping_systems': _generalCroppingSystems.toList(),
+        'general_cropping_systems_other': _generalCroppingSystemsOtherCtrl.text.trim(),
         'follows_crop_rotation': _followsCropRotation,
         'rotation_sequences': _rotationSequences,
         'harvest_methods': _harvestMethods.toList(),
+        'harvest_methods_other': _harvestMethodsOtherCtrl.text.trim(),
         'harvest_difficulties': _harvestDifficulties.toList(),
+        'harvest_difficulties_other': _harvestDiffOtherCtrl.text.trim(),
         'production_gaps_support': _productionGapsSupport.toList(),
+        'production_gaps_other': _productionGapsOtherCtrl.text.trim(),
       },
     };
 
@@ -962,8 +1209,8 @@ class AgriculturalInformationSectionWidgetState
   // ── Step Navigation ────────────────────────────────────────────────────────
   Widget _buildStepNavigation(ThemeData theme) {
     final steps = [
-      {'title': '1. Practices (D1–D9)', 'icon': Icons.agriculture_outlined},
-      {'title': '2. Crops (D10–D12)', 'icon': Icons.grid_on_outlined},
+      {'title': '1. System & Seasons (D1–D4)', 'icon': Icons.agriculture_outlined},
+      {'title': '2. Crops & Seeds (D5–D10)', 'icon': Icons.grid_on_outlined},
       {'title': '3. Agronomy (D11–D32)', 'icon': Icons.eco_outlined},
     ];
 
@@ -1337,48 +1584,101 @@ class AgriculturalInformationSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _agroMultiChips(
-                'D11. Land preparation methods used:',
-                ['Manual hoe / spade', 'Bullock / animal plough', 'Power tiller / tractor', 'Zero / minimum tillage', 'Terrace / bunding'],
-                _landPrepMethods,
-              ),
-              const SizedBox(height: 12),
-              _agroMultiChips(
-                'D12. Sowing / planting methods:',
-                ['Broadcasting', 'Line sowing / dibbling', 'Transplanting', 'Raised bed / ridge'],
-                _sowingMethods,
-              ),
-              const SizedBox(height: 12),
-              _agroYesNo(
-                'D12a. Aware of recommended crop spacing?',
-                _awareRecommendedSpacing,
-                (v) => _awareRecommendedSpacing = v,
-              ),
-              const SizedBox(height: 12),
-              _agroMultiChips(
-                'D11a. Major difficulties in land preparation:',
+                'D11. How is the field prepared before sowing/planting?',
                 [
-                  'Steep terrain',
-                  'Small plots',
-                  'Stones / stumps',
+                  'Manual digging',
+                  'Traditional tools',
+                  'Animal-drawn plough',
+                  'Power tiller',
+                  'Tractor',
+                  'Zero or minimum tillage',
+                  'No land preparation',
+                  'Other',
+                ],
+                _landPrepMethods,
+                exclusiveOption: 'No land preparation',
+              ),
+              if (_landPrepMethods.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _landPrepOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other land preparation method'),
+                ),
+              ],
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D11a. What are the major difficulties in land preparation?',
+                [
+                  'Steep/sloping terrain',
+                  'Small or fragmented plots',
+                  'Stones or stumps',
                   'Soil erosion',
                   'Labour shortage',
-                  'Machinery unavailable',
+                  'Machinery not accessible',
                   'High hiring cost',
-                  'Waterlogged soil',
+                  'Wet or waterlogged soil',
+                  'Other',
                 ],
                 _landPrepDifficulties,
               ),
+              if (_landPrepDifficulties.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _landPrepDiffOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other difficulty'),
+                ),
+              ],
               const SizedBox(height: 12),
-              _agroYesNo(
-                'D12b. Do you practice seed treatment before sowing?',
-                _practicesSeedTreatment,
-                (v) => _practicesSeedTreatment = v,
+              _agroMultiChips(
+                'D12. How do you sow or plant the crop?',
+                [
+                  'Broadcasting',
+                  'Line sowing',
+                  'Dibbling',
+                  'Transplanting',
+                  'Seed drill or planter',
+                  'Planting material or seedlings',
+                  'Other',
+                ],
+                _sowingMethods,
               ),
-              if (_practicesSeedTreatment == true) ...[
+              if (_sowingMethods.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _sowingOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other sowing/planting method'),
+                ),
+              ],
+              const SizedBox(height: 12),
+              _agroChoiceChips(
+                'D12a. Do you follow the recommended seed rate, spacing or plant population?',
+                ['Yes', 'Partially', 'No', 'Not aware'],
+                _followsRecommendedRateSpacing,
+                (v) => _followsRecommendedRateSpacing = v,
+              ),
+              const SizedBox(height: 12),
+              _agroChoiceChips(
+                'D12b. Do you treat seeds or planting material before sowing/planting?',
+                ['Yes', 'No', 'Not aware'],
+                _practicesSeedTreatmentChoice,
+                (v) => _practicesSeedTreatmentChoice = v,
+              ),
+              if (_practicesSeedTreatmentChoice == 'Yes') ...[
                 const SizedBox(height: 8),
                 _agroChoiceChips(
                   'Treatment type:',
-                  ['Fungicide', 'Insecticide', 'Bio-inoculant', 'Biofertilizer', 'Botanical', 'Hot-water / physical', 'Other'],
+                  [
+                    'Fungicide',
+                    'Insecticide',
+                    'Bio-inoculant',
+                    'Biofertilizer',
+                    'Botanical or traditional treatment',
+                    'Hot-water or other physical treatment',
+                    'Other',
+                  ],
                   _seedTreatmentType,
                   (v) => _seedTreatmentType = v,
                 ),
@@ -1415,70 +1715,161 @@ class AgriculturalInformationSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _agroMultiChips(
-                'D13. Seasonal water management practices:',
-                ['Rainfed only', 'Gravity bamboo / pipe channel', 'Sprinkler / drip', 'Mulching for moisture', 'Jalkund / pond harvesting'],
+                'D13. How do you manage water for the crop during different seasons?',
+                [
+                  'Rainfed only',
+                  'Gravity-fed channel or bamboo pipe',
+                  'Spring or stream',
+                  'Farm pond or jalkund',
+                  'Pump lifting',
+                  'Drip',
+                  'Sprinkler',
+                  'Other',
+                ],
                 _waterMgmtPractices,
+                exclusiveOption: 'Rainfed only',
               ),
+              if (_waterMgmtPractices.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _waterMgmtOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other water management method'),
+                ),
+              ],
               const SizedBox(height: 12),
-              _agroMultiChips(
-                'D14–D15. Major weed types observed:',
-                ['Grasses', 'Sedges', 'Broad-leaved weeds', 'Climbers / vines'],
-                _majorWeedTypes,
+              _agroYesNo(
+                'D14. Do you recognize the weeds by group/name?',
+                _recognizesWeeds,
+                (v) => _recognizesWeeds = v,
               ),
+              if (_recognizesWeeds == true) ...[
+                const SizedBox(height: 8),
+                _agroMultiChips(
+                  'Weed groups observed:',
+                  ['Grasses', 'Sedges', 'Broad leaves'],
+                  _majorWeedTypes,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _weedNamesCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Name few weeds frequently observed at your farm'),
+                ),
+              ],
               const SizedBox(height: 12),
               _agroChoiceChips(
-                'D16. Weed infestation severity:',
+                'D15. How severe is the weed infestation?',
                 ['Low', 'Moderate', 'Severe'],
                 _weedSeverity,
                 (v) => _weedSeverity = v,
               ),
               const SizedBox(height: 12),
-              _agroMultiChips(
-                'D17–D20. Weed management methods (including ITK):',
-                ['Manual hand weeding', 'Power weeder / hoe', 'Mulching', 'Traditional / ITK weeding', 'Herbicides / chemical'],
-                _weedMgmtMethods,
-              ),
-              const SizedBox(height: 8),
+              _label('D16. Which crops face major weed infestation at your farm?', theme),
+              if (_cropRecords.any((c) => c.cropName.trim().isNotEmpty)) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _cropRecords
+                      .map((c) => c.cropName.trim())
+                      .where((n) => n.isNotEmpty)
+                      .toSet()
+                      .map((cropName) {
+                    final current = _weedAffectedCropsCtrl.text
+                        .split(',')
+                        .map((e) => e.trim())
+                        .where((e) => e.isNotEmpty)
+                        .toList();
+                    final sel = current.contains(cropName);
+                    return FilterChip(
+                      label: Text(cropName, style: GoogleFonts.manrope(fontSize: 12)),
+                      selected: sel,
+                      selectedColor: const Color(0xFFD8F3DC),
+                      onSelected: widget.isReadOnly
+                          ? null
+                          : (v) {
+                              setState(() {
+                                if (v) {
+                                  if (!current.contains(cropName)) current.add(cropName);
+                                } else {
+                                  current.remove(cropName);
+                                }
+                                _weedAffectedCropsCtrl.text = current.join(', ');
+                              });
+                            },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 6),
+              ],
               TextFormField(
-                controller: _weedNamesCtrl,
+                controller: _weedAffectedCropsCtrl,
                 readOnly: widget.isReadOnly,
-                decoration: _inputDecoration(theme, 'D14. Common weed names observed (optional)'),
+                decoration: _inputDecoration(theme, 'Enter or tap crops facing major weed infestation'),
               ),
-              if (_weedMgmtMethods.contains('Manual hand weeding')) ...[
+              const SizedBox(height: 12),
+              _agroMultiChips(
+                'D17. How do you manage weeds in your crop?',
+                [
+                  'Only Manual',
+                  'Tools',
+                  'Mulching',
+                  'Chemical weedicides',
+                  'No control',
+                  'Other',
+                ],
+                _weedMgmtMethods,
+                exclusiveOption: 'No control',
+              ),
+              if (_weedMgmtMethods.contains('Only Manual')) ...[
                 const SizedBox(height: 8),
                 _agroChoiceChips(
                   'D17a. Manual weeding frequency:',
-                  ['Once', 'Twice', '3 or more'],
+                  ['Once', 'Twice', 'Thrice'],
                   _weedManualCount,
                   (v) => _weedManualCount = v,
                 ),
               ],
-              if (_weedMgmtMethods.contains('Herbicides / chemical')) ...[
+              if (_weedMgmtMethods.contains('Chemical weedicides')) ...[
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _weedChemicalCtrl,
                   readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'Chemical / herbicide name(s)'),
+                  decoration: _inputDecoration(theme, 'Specify chemical weedicide name(s)'),
                 ),
               ],
-              if (_weedMgmtMethods.contains('Traditional / ITK weeding')) ...[
+              if (_weedMgmtMethods.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _weedMgmtOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other weed management method'),
+                ),
+              ],
+              const SizedBox(height: 10),
+              _agroYesNo(
+                'D18. Any indigenous method used for weeding?',
+                _usesIndigenousWeeding,
+                (v) => _usesIndigenousWeeding = v,
+              ),
+              if (_usesIndigenousWeeding == true) ...[
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _weedIndigenousCtrl,
                   readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'D18. Describe indigenous weeding method'),
+                  decoration: _inputDecoration(theme, 'Specify indigenous weeding method'),
                 ),
               ],
               const SizedBox(height: 10),
               _agroMultiChips(
                 'D19. Who does manual weeding?',
-                ['Men', 'Women', 'Both', 'Community labour', 'Hired labour', 'Other'],
+                ['Men from family', 'Women from family', 'Both', 'Community', 'Hired labour', 'Other'],
                 _weedLabour,
               ),
               const SizedBox(height: 10),
               _agroMultiChips(
-                'D20. Major constraints in weed management:',
-                ['Labour shortage', 'High labour cost', 'Lack of tools', 'Difficult terrain', 'Lack of knowledge', 'Other'],
+                'D20. What are the major constraints in weed management?',
+                ['Labour shortage', 'High labour cost', 'Lack of tools', 'Difficult terrain', 'Lack of knowledge', 'Others'],
                 _weedConstraints,
               ),
             ],
@@ -1493,22 +1884,68 @@ class AgriculturalInformationSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _agroMultiChips(
-                'D21. Soil problems observed:',
-                ['Soil erosion / runoff', 'Soil acidity', 'Low fertility / organic matter', 'Waterlogging', 'Stoniness / shallow depth', 'None'],
+                'D21. Major soil problem felt by you at your farm:',
+                [
+                  'Acidity',
+                  'Erosion',
+                  'Low fertility',
+                  'Poor Drainage',
+                  'Moisture shortage',
+                  'Landslide',
+                  'Compaction',
+                  'None',
+                  'Other',
+                ],
                 _soilProblems,
+                exclusiveOption: 'None',
               ),
+              if (_soilProblems.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _soilProblemsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other soil problem'),
+                ),
+              ],
               const SizedBox(height: 12),
               _agroMultiChips(
-                'D22. Manures & fertilizers used:',
-                ['FYM / cow dung', 'Vermicompost', 'Compost / leaf litter', 'Green manure', 'Biofertilizers / Jeevamrit', 'Chemical fertilizers'],
+                'D22. What types of manures and fertilizers do you use for crop cultivation?',
+                [
+                  'FYM',
+                  'Compost',
+                  'Vermicompost',
+                  'Green manure',
+                  'Biofertilizers',
+                  'Chemical fertilizers',
+                  'Combination',
+                  'None',
+                  'Other',
+                ],
                 _nutrientInputs,
+                exclusiveOption: 'None',
               ),
+              if (_nutrientInputs.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nutrientInputsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other manure / fertilizer'),
+                ),
+              ],
               const SizedBox(height: 12),
               _agroMultiChips(
                 'D23. Basis for fertilizer / manure decision:',
-                ['Soil testing', 'Soil Health Card', 'Agriculture / KVK recommendation', 'Input dealer advice', 'Previous experience', 'Other'],
+                ['Soil testing', 'Soil Health Card', 'Agriculture or KVK recommendation', 'Input dealer advice', 'Previous experience', 'Other'],
                 _nutrientBasis,
               ),
+              if (_nutrientBasis.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nutrientBasisOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other basis'),
+                ),
+              ],
               const SizedBox(height: 10),
               _agroYesNo(
                 'Have you ever tested the soil of your farm?',
@@ -1532,7 +1969,7 @@ class AgriculturalInformationSectionWidgetState
               ),
               const SizedBox(height: 10),
               _agroYesNo(
-                'D23–D24. Do you possess a Soil Health Card (SHC)?',
+                'Do you possess a Soil Health Card (SHC)?',
                 _hasSoilHealthCard,
                 (v) => _hasSoilHealthCard = v,
               ),
@@ -1546,29 +1983,126 @@ class AgriculturalInformationSectionWidgetState
               ],
               const SizedBox(height: 10),
               _agroMultiChips(
-                'D24. Nutrient management practices followed:',
+                'D24. Major nutrient management practices followed in your fields:',
                 ['Crop residue incorporation', 'Crop rotation with legumes', 'Organic manure application', 'Balanced fertilizer application', 'Split application', 'Green manuring', 'Other'],
                 _nutrientPractices,
               ),
+              if (_nutrientPractices.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nutrientPracticesOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other nutrient practice'),
+                ),
+              ],
               const SizedBox(height: 10),
               _agroMultiChips(
-                'D25. Constraints in nutrient management:',
-                ['High cost', 'Non-availability of fertilizers/manures', 'Lack of soil testing facilities', 'Lack of technical knowledge', 'Difficult transportation', 'Poor soil fertility', 'Other'],
+                'D25. Major constraints in nutrient management:',
+                ['High cost', 'Non-availability of fertilizers or manures', 'Lack of soil testing facilities', 'Lack of technical knowledge', 'Difficult transportation', 'Poor soil fertility', 'Other'],
                 _nutrientConstraints,
               ),
+              if (_nutrientConstraints.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nutrientConstraintsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other nutrient constraint'),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 14),
         _card(
-          title: 'D26–D32. Crop Rotation, Harvesting & Production Gaps',
+          title: 'D26–D32. Cropping System, Rotation & Harvesting',
           icon: Icons.agriculture_outlined,
           theme: theme,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _agroMultiChips(
+                'D26. What cropping system do you generally follow in your fields?',
+                [
+                  'Sole cropping',
+                  'Mixed cropping',
+                  'Intercropping',
+                  'Sequential cropping',
+                  'Relay cropping',
+                  'Multiple cropping',
+                  'Other (specify)',
+                ],
+                _generalCroppingSystems,
+              ),
+              if (_generalCroppingSystems.contains('Other (specify)')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _generalCroppingSystemsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other cropping system'),
+                ),
+              ],
+              const SizedBox(height: 12),
               _agroYesNo(
-                'D26–D29. Do you follow systematic crop rotation?',
+                'D27. Have you changed your cropping pattern during the last five years?',
+                _changedCroppingPattern,
+                (v) => _changedCroppingPattern = v,
+              ),
+              if (_changedCroppingPattern == true) ...[
+                const SizedBox(height: 10),
+                _label('D28. Reasons for change in cropping pattern (Tap in priority order, max 5):', theme),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _kD9ChangeReasons.map((reason) {
+                    final rankIdx = _reasonsForChange.indexOf(reason);
+                    final sel = rankIdx >= 0;
+                    return FilterChip(
+                      label: Text(
+                        sel ? '#${rankIdx + 1} $reason' : reason,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                          color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                        ),
+                      ),
+                      selected: sel,
+                      selectedColor: const Color(0xFFD8F3DC),
+                      backgroundColor: Colors.white,
+                      checkmarkColor: const Color(0xFF1B4332),
+                      side: BorderSide(
+                        color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                        width: sel ? 1.5 : 1.0,
+                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      onSelected: widget.isReadOnly
+                          ? null
+                          : (val) {
+                              setState(() {
+                                if (val) {
+                                  if (!_reasonsForChange.contains(reason) &&
+                                      _reasonsForChange.length < 5) {
+                                    _reasonsForChange.add(reason);
+                                  }
+                                } else {
+                                  _reasonsForChange.remove(reason);
+                                }
+                              });
+                            },
+                    );
+                  }).toList(),
+                ),
+                if (_reasonsForChange.contains('Other (specify)')) ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _reasonsForChangeOtherCtrl,
+                    readOnly: widget.isReadOnly,
+                    decoration: _inputDecoration(theme, 'Specify other reason for change'),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 12),
+              _agroYesNo(
+                'D29. Do you practise crop rotation in your fields?',
                 _followsCropRotation,
                 (v) => _followsCropRotation = v,
               ),
@@ -1627,23 +2161,74 @@ class AgriculturalInformationSectionWidgetState
               ],
               const SizedBox(height: 12),
               _agroMultiChips(
-                'D30. Harvesting methods:',
-                ['Manual (sickle / knife)', 'Mechanical reaper / thresher', 'Combined'],
+                'D30. How do you harvest the crop?',
+                [
+                  'Manual harvesting',
+                  'Traditional tools',
+                  'Mechanical harvesting',
+                  'Staggered or repeated picking',
+                  'Other',
+                ],
                 _harvestMethods,
               ),
+              if (_harvestMethods.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _harvestMethodsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other harvesting method'),
+                ),
+              ],
               const SizedBox(height: 12),
               _agroMultiChips(
-                'D31. Harvesting & post-harvest difficulties:',
-                ['Labour shortage', 'Rains during harvest', 'Lack of drying / threshing floor', 'Wildlife / rodent damage', 'Transport from field'],
+                'D31. Major harvesting and immediate post-harvest difficulties:',
+                [
+                  'Labour shortage',
+                  'Lack of tools or machinery',
+                  'Difficult terrain or access',
+                  'Weather during harvest',
+                  'Lack of drying floor or facility',
+                  'Storage shortage',
+                  'Transport difficulty',
+                  'High post-harvest losses',
+                  'Other',
+                ],
                 _harvestDifficulties,
               ),
+              if (_harvestDifficulties.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _harvestDiffOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other post-harvest difficulty'),
+                ),
+              ],
               const SizedBox(height: 12),
               _agroRankedChips(
-                'D32. Key production gaps requiring project support (Tap in priority order, max 3):',
-                ['Quality seeds', 'Irrigation infrastructure', 'Soil testing & nutrients', 'Pest & disease control', 'Farm mechanization', 'Storage / drying'],
+                'D32. Major gaps in crop production & management requiring support (Tap in priority order, max 3):',
+                [
+                  'Land preparation/tools',
+                  'Quality seed or planting material',
+                  'Sowing and planting methods',
+                  'Irrigation and water management',
+                  'Nutrient management',
+                  'Weed management',
+                  'Pest and disease management',
+                  'Harvesting',
+                  'Drying and storage',
+                  'Other',
+                ],
                 _productionGapsSupport,
                 maxSelections: 3,
               ),
+              if (_productionGapsSupport.contains('Other')) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _productionGapsOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Specify other production gap'),
+                ),
+              ],
             ],
           ),
         ),
@@ -1704,7 +2289,12 @@ class AgriculturalInformationSectionWidgetState
     );
   }
 
-  Widget _agroMultiChips(String label, List<String> options, Set<String> target) {
+  Widget _agroMultiChips(
+    String label,
+    List<String> options,
+    Set<String> target, {
+    String? exclusiveOption,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1737,6 +2327,13 @@ class AgriculturalInformationSectionWidgetState
                   ? null
                   : (v) => setState(() {
                         if (v) {
+                          if (exclusiveOption != null) {
+                            if (opt == exclusiveOption) {
+                              target.clear();
+                            } else {
+                              target.remove(exclusiveOption);
+                            }
+                          }
                           target.add(opt);
                         } else {
                           target.remove(opt);
@@ -2013,8 +2610,26 @@ class AgriculturalInformationSectionWidgetState
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 14),
-              _label('D4. Which agricultural seasons are followed by your household?', theme),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // D3b. Household Enterprise Profile
+        _buildD3bEnterprisesCard(theme),
+
+        const SizedBox(height: 14),
+
+        // D4. Agricultural Seasons (Single-select)
+        _card(
+          title: 'D4. Agricultural Seasons',
+          icon: Icons.calendar_month_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _label('Which agricultural seasons are followed by your household? (Single-select)', theme),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -2043,17 +2658,274 @@ class AgriculturalInformationSectionWidgetState
             ],
           ),
         ),
+      ],
+    );
+  }
 
-        const SizedBox(height: 14),
-
-        // D3b. Household Enterprise Profile
-        _buildD3bEnterprisesCard(theme),
-
-        const SizedBox(height: 14),
-
-        // D4. Major Source of seeds used
+  // ─────────────────────────────────────────────────────────────────────────
+  // PAGE 2: Cropping Matrix (D5), Crop Inventory (D6) & Seed Management (D7–D10)
+  // ─────────────────────────────────────────────────────────────────────────
+  Widget _buildCroppingMatrixPage(ThemeData theme) {
+    return Column(
+      key: const ValueKey(1),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // D5. Crop Category Identification (A. Seasonal, B. Perennial, C. Forest/NTFP)
         _card(
-          title: 'D4. Seed Sources',
+          title: 'D5. Crop Category Identification',
+          icon: Icons.table_chart_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Select all crop categories applicable to the household. Only selected categories will open in D6.',
+                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'A. Seasonal crops (Select separately for each season)',
+                style: GoogleFonts.manrope(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Text('Category',
+                                style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ),
+                          for (final s in const ['Kharif', 'Rabi', 'Zaid'])
+                            Expanded(
+                              flex: 2,
+                              child: Center(
+                                child: Text(s,
+                                    style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ..._kD5SeasonalCategories.map((cat) {
+                      final selectedSeasons = _d5SeasonalSelection[cat] ?? <String>{};
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                          border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Text(cat, style: GoogleFonts.manrope(fontSize: 12.5)),
+                            ),
+                            for (final s in const ['Kharif', 'Rabi', 'Zaid'])
+                              Expanded(
+                                flex: 2,
+                                child: Center(
+                                  child: Checkbox(
+                                    value: selectedSeasons.contains(s),
+                                    activeColor: AppTheme.primary,
+                                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    onChanged: widget.isReadOnly
+                                        ? null
+                                        : (val) {
+                                            setState(() {
+                                              final set = _d5SeasonalSelection.putIfAbsent(cat, () => <String>{});
+                                              if (val == true) {
+                                                set.add(s);
+                                              } else {
+                                                set.remove(s);
+                                                if (set.isEmpty) _d5SeasonalSelection.remove(cat);
+                                              }
+                                            });
+                                          },
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _agroYesNo(
+                'B. Perennial crops / orchards — Does the household maintain any?',
+                _d5HasPerennial,
+                (v) => _d5HasPerennial = v,
+              ),
+              if (_d5HasPerennial == true) ...[
+                const SizedBox(height: 8),
+                _agroMultiChips(
+                  'Select perennial / orchard categories:',
+                  _kD5PerennialCategories,
+                  _d5PerennialCategories,
+                ),
+              ],
+              const SizedBox(height: 14),
+              _agroYesNo(
+                'C. Forest-based trees / NTFP — Does the household grow, manage or collect these resources?',
+                _d5HasForestNtfp,
+                (v) => _d5HasForestNtfp = v,
+              ),
+              if (_d5HasForestNtfp == true) ...[
+                const SizedBox(height: 8),
+                _agroMultiChips(
+                  'Select forest-based / NTFP categories:',
+                  _kD5ForestCategories,
+                  _d5ForestCategories,
+                ),
+              ],
+              if (_d10MatrixControllers.values.any((m) => m.values.any((c) => c.text.trim().isNotEmpty))) ...[
+                const SizedBox(height: 12),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    'Legacy Season-Wise Crop Matrix (Draft Notes)',
+                    style: GoogleFonts.manrope(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                  children: _kD10Categories.map((cat) {
+                    final seasons = _d10MatrixControllers[cat]!;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(cat, style: GoogleFonts.manrope(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: seasons['kharif'],
+                                  readOnly: widget.isReadOnly,
+                                  decoration: _inputDecoration(theme, 'Kharif'),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: seasons['rabi'],
+                                  readOnly: widget.isReadOnly,
+                                  decoration: _inputDecoration(theme, 'Rabi'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // D6. Detailed Crop Inventory (Driven by D5 Selections)
+        _card(
+          title: 'D6. Detailed Crop Inventory',
+          icon: Icons.format_list_bulleted_add,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Detailed inventory based on D5 selections:',
+                      style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.info_outline, size: 20, color: AppTheme.primary),
+                    tooltip: 'Crop Category Guide',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('D6. Crop & Category Guide'),
+                          content: SizedBox(
+                            width: double.maxFinite,
+                            child: SingleChildScrollView(
+                              child: Text(
+                                'A. Seasonal crops – season-wise category selection\n'
+                                '1. Cereals – Rice, Maize, Wheat, Barley, Oats.\n'
+                                '2. Millets – Finger millet, Foxtail millet, Barnyard millet, Little millet, Kodo millet, Proso millet, Pearl millet, Sorghum.\n'
+                                '3. Pulses – Green gram, Black gram, Cowpea, Chickpea, Pigeon pea, Rajma, Field pea, Soybean.\n'
+                                '4. Oilseeds – Mustard, Rapeseed, Sesame, Groundnut, Sunflower, Linseed.\n'
+                                '5. Vegetables – Potato, Tomato, Brinjal, Cabbage, Cauliflower, Beans, Chilli, Cucurbits, Leafy vegetables.\n'
+                                '6. Fruits (seasonal) – Banana, Papaya, Pineapple, Watermelon, Muskmelon.\n'
+                                '7. Spices and condiments – Ginger, Turmeric, Chilli, Garlic, Onion.\n'
+                                '8. Flowers and ornamentals – Marigold, Rose, Chrysanthemum, Orchid.\n'
+                                '9. Medicinal and aromatic plants – Lemongrass, Citronella and other cultivated medicinal herbs.\n'
+                                '10. Fibre and commercial crops – Jute, Cotton, Sugarcane and other commercial crops.\n'
+                                '11. Other seasonal crops – Other crops not covered above (specify).\n\n'
+                                'B. Perennial crops / orchards / plantation crops\n'
+                                '1. Citrus fruit orchards – Orange, Mandarin, Lemon, Lime.\n'
+                                '2. Temperate fruit orchards – Apple, Pear, Peach, Plum, Kiwi.\n'
+                                '3. Tropical and subtropical fruit orchards – Mango, Jackfruit, Guava, Avocado, Litchi, Banana, Papaya.\n'
+                                '4. Plantation crops – Tea, Coffee, Rubber, Arecanut, Coconut.\n'
+                                '5. Perennial spices – Large cardamom, Small cardamom, Black pepper, Vanilla.\n'
+                                '6. Other perennial crops – Specify.\n\n'
+                                'C. Forest-based trees and NTFP resources\n'
+                                '1. Bamboo – locally available bamboo species.\n'
+                                '2. Cane and rattan.\n'
+                                '3. Timber and multipurpose trees.\n'
+                                '4. Medicinal and aromatic forest plants.\n'
+                                '5. Wild edible plants and fruits.\n'
+                                '6. Forest products – resin, gums, fibres, leaves and other NTFPs.\n'
+                                '7. Other forest-based resources – Specify.',
+                                style: GoogleFonts.manrope(fontSize: 12.5, height: 1.45),
+                              ),
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Got it'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ..._buildD6Modules(theme),
+              const SizedBox(height: 12),
+              _buildD6SummaryCards(theme),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // D7. Major Source of seeds used
+        _card(
+          title: 'D7. Seed Sources',
           icon: Icons.grain,
           theme: theme,
           child: Column(
@@ -2111,9 +2983,9 @@ class AgriculturalInformationSectionWidgetState
 
         const SizedBox(height: 14),
 
-        // D5. Frequency of seed replacement
+        // D8. Frequency of seed replacement
         _card(
-          title: 'D5. Seed Replacement Frequency',
+          title: 'D8. Seed Replacement Frequency',
           icon: Icons.published_with_changes,
           theme: theme,
           child: Column(
@@ -2156,9 +3028,9 @@ class AgriculturalInformationSectionWidgetState
 
         const SizedBox(height: 14),
 
-        // D6. Improved Varieties Used Earlier
+        // D9. Improved Varieties Used Earlier
         _card(
-          title: 'D6. Improved Varieties',
+          title: 'D9. Improved Varieties',
           icon: Icons.verified_outlined,
           theme: theme,
           child: Column(
@@ -2208,9 +3080,9 @@ class AgriculturalInformationSectionWidgetState
 
         const SizedBox(height: 14),
 
-        // D7. Preferred Characteristics
+        // D10. Preferred Characteristics
         _card(
-          title: 'D7. Variety Preferences',
+          title: 'D10. Variety Preferences',
           icon: Icons.tune,
           theme: theme,
           child: Column(
@@ -2265,308 +3137,205 @@ class AgriculturalInformationSectionWidgetState
             ],
           ),
         ),
-
-        const SizedBox(height: 14),
-
-        // D8 & D9. Cropping Pattern Changes
-        _card(
-          title: 'D8 & D9. Cropping Pattern Changes (Last 5 Years)',
-          icon: Icons.change_circle_outlined,
-          theme: theme,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _label('D8. Have you changed your cropping pattern during the last five years? *', theme),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildYesNoButton(
-                      label: 'Yes',
-                      icon: Icons.check_circle_rounded,
-                      isSelected: _changedCroppingPattern == true,
-                      selectedColor: AppTheme.primary,
-                      selectedBg: AppTheme.primary,
-                      onTap: () => setState(() => _changedCroppingPattern = true),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildYesNoButton(
-                      label: 'No',
-                      icon: Icons.cancel_rounded,
-                      isSelected: _changedCroppingPattern == false,
-                      selectedColor: const Color(0xFF475569),
-                      selectedBg: const Color(0xFF475569),
-                      onTap: () => setState(() => _changedCroppingPattern = false),
-                    ),
-                  ),
-                ],
-              ),
-
-              if (_changedCroppingPattern == true) ...[
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 10),
-                _label('D9 / D28. Reasons for change in cropping pattern (Tap in priority order, max 5):', theme),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _kD9ChangeReasons.map((reason) {
-                    final rankIdx = _reasonsForChange.indexOf(reason);
-                    final sel = rankIdx >= 0;
-                    return FilterChip(
-                      label: Text(
-                        sel ? '#${rankIdx + 1} $reason' : reason,
-                        style: GoogleFonts.manrope(
-                          fontSize: 13,
-                          fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
-                          color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
-                        ),
-                      ),
-                      selected: sel,
-                      selectedColor: const Color(0xFFD8F3DC),
-                      backgroundColor: Colors.white,
-                      checkmarkColor: const Color(0xFF1B4332),
-                      side: BorderSide(
-                        color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
-                        width: sel ? 1.5 : 1.0,
-                      ),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      onSelected: widget.isReadOnly
-                          ? null
-                          : (val) {
-                              setState(() {
-                                if (val) {
-                                  if (!_reasonsForChange.contains(reason) &&
-                                      _reasonsForChange.length < 5) {
-                                    _reasonsForChange.add(reason);
-                                  }
-                                } else {
-                                  _reasonsForChange.remove(reason);
-                                }
-                              });
-                            },
-                    );
-                  }).toList(),
-                ),
-                if (_reasonsForChange.contains('Other (specify)')) ...[
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _reasonsForChangeOtherCtrl,
-                    readOnly: widget.isReadOnly,
-                    decoration: _inputDecoration(theme, 'Specify other reason for change'),
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // PAGE 2: Cropping Matrix (D10) & Repeatable Crop Details (D11–D12)
-  // ─────────────────────────────────────────────────────────────────────────
-  Widget _buildCroppingMatrixPage(ThemeData theme) {
-    return Column(
-      key: const ValueKey(1),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // D10. Season-wise Cropping Pattern Table
-        _card(
-          title: 'D10. Season-Wise Cropping Pattern',
-          icon: Icons.table_chart_outlined,
-          theme: theme,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Enter name of crops grown across seasons (Kharif, Rabi, Zaid, and Perennial/Year-round). For multiple crops within a cell, separate them with "+".',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
-              ),
-              const SizedBox(height: 14),
-              ..._kD10Categories.map((cat) {
-                final seasons = _d10MatrixControllers[cat]!;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        cat,
-                        style: GoogleFonts.manrope(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _subLabel('Kharif (Jun-Oct)'),
-                                TextFormField(
-                                  controller: seasons['kharif'],
-                                  readOnly: widget.isReadOnly,
-                                  decoration: _inputDecoration(theme, 'e.g. Paddy + Maize'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _subLabel('Rabi (Oct-Mar)'),
-                                TextFormField(
-                                  controller: seasons['rabi'],
-                                  readOnly: widget.isReadOnly,
-                                  decoration: _inputDecoration(theme, 'e.g. Mustard'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _subLabel('Zaid (Mar-Jun)'),
-                                TextFormField(
-                                  controller: seasons['zaid'],
-                                  readOnly: widget.isReadOnly,
-                                  decoration: _inputDecoration(theme, 'e.g. Moong'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _subLabel('Perennial / Year-round'),
-                                TextFormField(
-                                  controller: seasons['perennial'],
-                                  readOnly: widget.isReadOnly,
-                                  decoration: _inputDecoration(theme, 'e.g. Arecanut'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+  bool _isPerennialRecord(CropRecord c) =>
+      c.category == 'Perennial fruit orchard' ||
+      c.category == 'Fruit' ||
+      c.category == 'Plantation crop';
+
+  bool _isForestRecord(CropRecord c) =>
+      c.category.toLowerCase().contains('forest') ||
+      c.category.toLowerCase().contains('ntfp');
+
+  List<Widget> _buildD6Modules(ThemeData theme) {
+    final seasonalIndices = <int>[];
+    final perennialIndices = <int>[];
+    final forestIndices = <int>[];
+
+    for (int i = 0; i < _cropRecords.length; i++) {
+      final c = _cropRecords[i];
+      if (_isForestRecord(c)) {
+        forestIndices.add(i);
+      } else if (_isPerennialRecord(c)) {
+        perennialIndices.add(i);
+      } else {
+        seasonalIndices.add(i);
+      }
+    }
+
+    final showSeasonal = _d5SeasonalSelection.isNotEmpty ||
+        seasonalIndices.any((i) => _cropRecords[i].cropName.isNotEmpty) ||
+        (_d5HasPerennial != true && _d5HasForestNtfp != true);
+    final showPerennial = _d5HasPerennial == true || perennialIndices.isNotEmpty;
+    final showForest = _d5HasForestNtfp == true || forestIndices.isNotEmpty;
+
+    Widget addButton(String label, CropRecord Function() createRecord) {
+      if (widget.isReadOnly) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => setState(() => _cropRecords.add(createRecord())),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.primary,
+              side: const BorderSide(color: AppTheme.primary),
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: const Icon(Icons.add_circle_outline, size: 18),
+            label: Text(label, style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      );
+    }
+
+    final widgets = <Widget>[];
+
+    if (showSeasonal) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'A. Seasonal crop details',
+            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.primary),
+          ),
+        ),
+      );
+      if (_d5SeasonalSelection.isNotEmpty) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _d5SeasonalSelection.entries.map((e) {
+                return Chip(
+                  backgroundColor: const Color(0xFFD8F3DC),
+                  label: Text(
+                    '${e.key} (${e.value.join(', ')})',
+                    style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600, color: const Color(0xFF1B4332)),
                   ),
                 );
-              }),
-            ],
+              }).toList(),
+            ),
+          ),
+        );
+      }
+      for (final idx in seasonalIndices) {
+        widgets.add(_buildCropCard(idx, _cropRecords[idx], theme));
+      }
+      widgets.add(addButton('+ Add another crop', () {
+        final seasons = _d5SeasonalSelection.values.expand((s) => s).toSet().toList();
+        return CropRecord(
+          cropName: '',
+          category: 'Agriculture crop',
+          seasons: seasons.isNotEmpty ? seasons : ['Kharif'],
+          variety: 'Local',
+          purposes: ['Both consumption and sale'],
+        );
+      }));
+    }
+
+    if (showPerennial) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(
+            'B. Perennial crops / orchards / plantation inventory',
+            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.orange.shade800),
           ),
         ),
+      );
+      if (_d5PerennialCategories.isNotEmpty) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _d5PerennialCategories.map((c) {
+                return Chip(
+                  backgroundColor: Colors.orange.shade50,
+                  label: Text(c, style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                );
+              }).toList(),
+            ),
+          ),
+        );
+      }
+      for (final idx in perennialIndices) {
+        widgets.add(_buildCropCard(idx, _cropRecords[idx], theme));
+      }
+      widgets.add(addButton('+ Add another perennial crop', () {
+        return CropRecord(
+          cropName: '',
+          category: 'Perennial fruit orchard',
+          seasons: ['Perennial / Year-round'],
+          variety: 'Local',
+          purposes: ['Both consumption and sale'],
+        );
+      }));
+    }
 
-        const SizedBox(height: 14),
-
-        // D11 & D12. Crop-Wise Details (Repeatable Records)
-        _card(
-          title: 'D11 & D12. Repeatable Crop Details',
-          icon: Icons.format_list_bulleted_add,
-          theme: theme,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Record yield, variety, sales, and purpose for each cultivated crop:',
-                      style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.info_outline, size: 20, color: AppTheme.primary),
-                    tooltip: 'Crop Category Guide',
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('D6. Crop Category Guide'),
-                          content: const Text(
-                            '• Seasonal / Agriculture: Cereals, millets, pulses, oilseeds, vegetables.\n'
-                            '• Perennial Fruit Orchard: Citrus, apple, kiwi, banana, cardamom, etc. (capture tree age brackets).\n'
-                            '• Forest / NTFP: Bamboo, medicinal plants, wild forest produce.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text('Got it'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  if (!widget.isReadOnly)
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _cropRecords.add(CropRecord(
-                            cropName: '',
-                            category: 'Agriculture crop',
-                            seasons: ['Kharif'],
-                            variety: 'Local',
-                            purposes: ['Both consumption and sale'],
-                          ));
-                        });
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: Text('Add Crop', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ...List.generate(_cropRecords.length, (idx) {
-                return _buildCropCard(idx, _cropRecords[idx], theme);
-              }),
-              const SizedBox(height: 12),
-              _buildD6SummaryCards(theme),
-            ],
+    if (showForest) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(
+            'C. Forest-based trees and NTFP inventory',
+            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.brown.shade700),
           ),
         ),
-      ],
-    );
+      );
+      if (_d5ForestCategories.isNotEmpty) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _d5ForestCategories.map((c) {
+                return Chip(
+                  backgroundColor: Colors.brown.shade50,
+                  label: Text(c, style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                );
+              }).toList(),
+            ),
+          ),
+        );
+      }
+      for (final idx in forestIndices) {
+        widgets.add(_buildCropCard(idx, _cropRecords[idx], theme));
+      }
+      widgets.add(addButton('+ Add another forest resource', () {
+        return CropRecord(
+          cropName: '',
+          category: 'NTFP',
+          seasons: ['Perennial / Year-round'],
+          variety: 'Local',
+          purposes: ['Household consumption'],
+        );
+      }));
+    }
+
+    return widgets;
   }
 
   Widget _buildD6SummaryCards(ThemeData theme) {
     final seasonal = _cropRecords.where((c) =>
         c.category != 'Perennial fruit orchard' &&
         c.category != 'Fruit' &&
+        c.category != 'Plantation crop' &&
         !c.category.toLowerCase().contains('forest') &&
         !c.category.toLowerCase().contains('ntfp')).toList();
     final perennial = _cropRecords.where((c) =>
-        c.category == 'Perennial fruit orchard' || c.category == 'Fruit').toList();
+        c.category == 'Perennial fruit orchard' ||
+        c.category == 'Fruit' ||
+        c.category == 'Plantation crop').toList();
     final forest = _cropRecords.where((c) =>
         c.category.toLowerCase().contains('forest') ||
         c.category.toLowerCase().contains('ntfp')).toList();
@@ -2596,13 +3365,99 @@ class AgriculturalInformationSectionWidgetState
     double sumArea(List<CropRecord> list) =>
         list.fold(0.0, (s, c) => s + (c.areaAcres ?? 0.0));
 
-    return Row(
+    String formatSeasonalLine(CropRecord c) {
+      final name = c.cropName.isNotEmpty ? c.cropName : 'Unnamed';
+      if (c.croppingPattern != 'Sole cropping' && c.companionCropsList.isNotEmpty) {
+        final ratio = (c.rowRatio != null && c.rowRatio!.isNotEmpty) ? ' (${c.rowRatio})' : '';
+        return '$name + ${c.companionCropsList.join(' + ')}$ratio';
+      }
+      return name;
+    }
+
+    List<CropRecord> bySeason(String season) =>
+        seasonal.where((c) => c.cropName.isNotEmpty && c.seasons.contains(season)).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        miniCard('Seasonal', seasonal.length, sumArea(seasonal), const Color(0xFF2D6A4F)),
-        const SizedBox(width: 8),
-        miniCard('Perennial', perennial.length, sumArea(perennial), Colors.orange.shade800),
-        const SizedBox(width: 8),
-        miniCard('Forest / NTFP', forest.length, sumArea(forest), Colors.brown.shade700),
+        Row(
+          children: [
+            miniCard('Seasonal', seasonal.length, sumArea(seasonal), const Color(0xFF2D6A4F)),
+            const SizedBox(width: 8),
+            miniCard('Perennial', perennial.length, sumArea(perennial), Colors.orange.shade800),
+            const SizedBox(width: 8),
+            miniCard('Forest / NTFP', forest.length, sumArea(forest), Colors.brown.shade700),
+          ],
+        ),
+        if (_cropRecords.any((c) => c.cropName.isNotEmpty)) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAF9),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Household Crop Inventory Summary (Auto-generated)',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1B4332),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (seasonal.any((c) => c.cropName.isNotEmpty)) ...[
+                  Text('1. Seasonal crops', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+                  for (final s in const ['Kharif', 'Rabi', 'Zaid'])
+                    if (bySeason(s).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, top: 2),
+                        child: Text(
+                          '$s: ${bySeason(s).map(formatSeasonalLine).join(', ')}',
+                          style: GoogleFonts.manrope(fontSize: 11.5, color: Colors.grey.shade800),
+                        ),
+                      ),
+                  const SizedBox(height: 6),
+                ],
+                if (perennial.any((c) => c.cropName.isNotEmpty)) ...[
+                  Text('2. Perennial crops', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ...perennial.where((c) => c.cropName.isNotEmpty).map((c) {
+                    final trees = c.totalTrees != null
+                        ? ' – ${c.totalTrees} trees${c.bearingTrees != null ? ' (${c.bearingTrees} bearing)' : ''}'
+                        : (c.areaAcres != null ? ' – ${c.areaAcres} ${c.areaUnit}' : '');
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 2),
+                      child: Text(
+                        '• ${c.cropName}$trees',
+                        style: GoogleFonts.manrope(fontSize: 11.5, color: Colors.grey.shade800),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 6),
+                ],
+                if (forest.any((c) => c.cropName.isNotEmpty)) ...[
+                  Text('3. Forest-based trees / NTFP', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ...forest.where((c) => c.cropName.isNotEmpty).map((c) {
+                    final status = (c.forestStatus != null && c.forestStatus!.isNotEmpty)
+                        ? ' – ${c.forestStatus}'
+                        : '';
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 2),
+                      child: Text(
+                        '• ${c.cropName}$status',
+                        style: GoogleFonts.manrope(fontSize: 11.5, color: Colors.grey.shade800),
+                      ),
+                    );
+                  }),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -2673,24 +3528,9 @@ class AgriculturalInformationSectionWidgetState
 
           const SizedBox(height: 12),
 
-          // Crop Name & Category
+          // Category & Season(s) metadata
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('Crop Name *', theme),
-                    TextFormField(
-                      initialValue: crop.cropName,
-                      readOnly: widget.isReadOnly,
-                      decoration: _inputDecoration(theme, 'e.g. Rice / Paddy'),
-                      onChanged: (val) => setState(() => crop.cropName = val.trim()),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2715,12 +3555,26 @@ class AgriculturalInformationSectionWidgetState
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Plot / Field ID (Optional)', theme),
+                    TextFormField(
+                      initialValue: crop.plotId ?? '',
+                      readOnly: widget.isReadOnly,
+                      decoration: _inputDecoration(theme, 'e.g. Plot-A1'),
+                      onChanged: (val) => crop.plotId = val.trim(),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Season (Multi-select) & Variety
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2764,14 +3618,79 @@ class AgriculturalInformationSectionWidgetState
 
           const SizedBox(height: 12),
 
-          // Variety & Area
+          // 1. Crop Name (Crop master dropdown + text entry)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _label('1. Crop Name *', theme),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _kD6CropMasterOptions.contains(crop.cropName)
+                    ? crop.cropName
+                    : (crop.cropName.isNotEmpty ? 'Other (specify)' : null),
+                decoration: _inputDecoration(theme, 'Select crop from master'),
+                items: _kD6CropMasterOptions
+                    .map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(
+                            c,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.manrope(fontSize: 13),
+                          ),
+                        ))
+                    .toList(),
+                onChanged: widget.isReadOnly
+                    ? null
+                    : (val) {
+                        setState(() {
+                          if (val == 'Other (specify)') {
+                            if (_kD6CropMasterOptions.contains(crop.cropName)) {
+                              crop.cropName = '';
+                            }
+                          } else {
+                            crop.cropName = val ?? '';
+                          }
+                        });
+                      },
+              ),
+              if (!_kD6CropMasterOptions.contains(crop.cropName) ||
+                  crop.cropName == 'Other (specify)') ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  initialValue: crop.cropName == 'Other (specify)' ? '' : crop.cropName,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Enter crop name (e.g. Rice / Paddy)'),
+                  onChanged: (val) => setState(() => crop.cropName = val.trim()),
+                ),
+              ],
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          // 2. Local Name & 3. Variety / cultivar used
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('Variety', theme),
+                    _label('2. Local Name', theme),
+                    TextFormField(
+                      initialValue: crop.localName ?? '',
+                      readOnly: widget.isReadOnly,
+                      decoration: _inputDecoration(theme, 'Local / dialect name'),
+                      onChanged: (val) => crop.localName = val.trim(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('3. Variety / Cultivar Used', theme),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _kVarieties.contains(crop.variety) ? crop.variety : _kVarieties.first,
@@ -2791,12 +3710,175 @@ class AgriculturalInformationSectionWidgetState
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+            ],
+          ),
+          if (crop.variety == 'Other') ...[
+            const SizedBox(height: 8),
+            TextFormField(
+              initialValue: crop.varietyOther ?? '',
+              readOnly: widget.isReadOnly,
+              decoration: _inputDecoration(theme, 'Specify variety / cultivar name'),
+              onChanged: (val) => crop.varietyOther = val.trim(),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // 4. Cropping Pattern & 5. Companion Crops (Conditional)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _label('4. Cropping Pattern', theme),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: const [
+                  'Sole cropping',
+                  'Mixed cropping',
+                  'Intercropping',
+                  'Multi-tier cropping',
+                ].contains(crop.croppingPattern)
+                    ? crop.croppingPattern
+                    : 'Sole cropping',
+                decoration: _inputDecoration(theme, 'Cropping Pattern'),
+                items: const [
+                  DropdownMenuItem(value: 'Sole cropping', child: Text('Sole cropping')),
+                  DropdownMenuItem(value: 'Mixed cropping', child: Text('Mixed cropping')),
+                  DropdownMenuItem(value: 'Intercropping', child: Text('Intercropping')),
+                  DropdownMenuItem(value: 'Multi-tier cropping', child: Text('Multi-tier cropping')),
+                ],
+                onChanged: widget.isReadOnly
+                    ? null
+                    : (val) => setState(() => crop.croppingPattern = val ?? 'Sole cropping'),
+              ),
+            ],
+          ),
+          if (crop.croppingPattern != 'Sole cropping') ...[
+            const SizedBox(height: 10),
+            _label('5. With which other crops is it grown? (All 5 D5 categories allowed)', theme),
+            if (crop.companionCropsList.isNotEmpty) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: List.generate(crop.companionCropsList.length, (cIdx) {
+                  return Chip(
+                    label: Text(crop.companionCropsList[cIdx],
+                        style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+                    onDeleted: widget.isReadOnly
+                        ? null
+                        : () => setState(() {
+                              crop.companionCropsList.removeAt(cIdx);
+                              crop.companionCrops = crop.companionCropsList.join(', ');
+                            }),
+                  );
+                }),
+              ),
+              const SizedBox(height: 6),
+            ],
+            if (!widget.isReadOnly)
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: null,
+                      decoration: _inputDecoration(theme, 'Pick companion crop to add'),
+                      items: _kD6CropMasterOptions
+                          .where((c) => c != 'Other (specify)')
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(fontSize: 12.5)),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null && !crop.companionCropsList.contains(val)) {
+                          setState(() {
+                            crop.companionCropsList.add(val);
+                            crop.companionCrops = crop.companionCropsList.join(', ');
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final ctrl = TextEditingController();
+                      final custom = await showDialog<String>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Add Companion Crop'),
+                          content: TextField(
+                            controller: ctrl,
+                            decoration: const InputDecoration(hintText: 'Enter crop name (any D5 category)'),
+                            autofocus: true,
+                          ),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+                              child: const Text('Add'),
+                            ),
+                          ],
+                        ),
+                      );
+                      ctrl.dispose();
+                      if (custom != null && custom.isNotEmpty && !crop.companionCropsList.contains(custom)) {
+                        setState(() {
+                          crop.companionCropsList.add(custom);
+                          crop.companionCrops = crop.companionCropsList.join(', ');
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Custom'),
+                  ),
+                ],
+              ),
+          ],
+          if (crop.croppingPattern == 'Intercropping') ...[
+            const SizedBox(height: 8),
+            TextFormField(
+              initialValue: crop.rowRatio,
+              readOnly: widget.isReadOnly,
+              decoration: _inputDecoration(theme, 'Row arrangement / crop ratio (optional, e.g. 2:1 or 4:2)'),
+              onChanged: (val) => crop.rowRatio = val.trim(),
+            ),
+          ],
+          if (crop.croppingPattern == 'Multi-tier cropping') ...[
+            const SizedBox(height: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _label('Canopy Layer (Multi-tier)', theme),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: crop.canopyLayer,
+                  decoration: _inputDecoration(theme, 'Select Layer'),
+                  items: const [
+                    DropdownMenuItem(value: 'Upper canopy', child: Text('Upper canopy')),
+                    DropdownMenuItem(value: 'Middle tier', child: Text('Middle tier')),
+                    DropdownMenuItem(value: 'Lower / Ground cover', child: Text('Lower / Ground cover')),
+                    DropdownMenuItem(value: 'Single tier', child: Text('Single tier')),
+                  ],
+                  onChanged: widget.isReadOnly
+                      ? null
+                      : (val) => setState(() => crop.canopyLayer = val),
+                ),
+              ],
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // 6. Area cultivated (Numeric + unit)
+          Row(
+            children: [
               Expanded(
+                flex: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('Area Cultivated (Acres)', theme),
+                    _label('6. Area Cultivated', theme),
                     TextFormField(
                       initialValue: crop.areaAcres?.toString(),
                       readOnly: widget.isReadOnly,
@@ -2807,12 +3889,34 @@ class AgriculturalInformationSectionWidgetState
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Unit', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _kAreaUnits.contains(crop.areaUnit) ? crop.areaUnit : _kAreaUnits.first,
+                      decoration: _inputDecoration(theme, 'Unit'),
+                      items: _kAreaUnits
+                          .map((u) => DropdownMenuItem(
+                                value: u,
+                                child: Text(u, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(fontSize: 13)),
+                              ))
+                          .toList(),
+                      onChanged: widget.isReadOnly ? null : (val) => setState(() => crop.areaUnit = val ?? crop.areaUnit),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
 
           const SizedBox(height: 12),
 
-          // Production & Unit
+          // 7. Production / Yield (Numeric + unit)
           Row(
             children: [
               Expanded(
@@ -2820,7 +3924,7 @@ class AgriculturalInformationSectionWidgetState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('Production / Yield', theme),
+                    _label('7. Production / Yield', theme),
                     TextFormField(
                       initialValue: crop.productionYield?.toString(),
                       readOnly: widget.isReadOnly,
@@ -2919,11 +4023,11 @@ class AgriculturalInformationSectionWidgetState
 
           const SizedBox(height: 12),
 
-          // D12. Purpose of Cultivation
+          // 8. Purpose of Cultivation
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _label('D12. Purpose of Cultivation (Select all that apply):', theme),
+              _label('8. Purpose of Cultivation (Select all that apply):', theme),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -2970,102 +4074,10 @@ class AgriculturalInformationSectionWidgetState
             ],
           ),
 
-          // ── D6: Cropping Pattern & Arrangement ─────────────────────────
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('Cropping Pattern', theme),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: crop.croppingPattern,
-                      decoration: _inputDecoration(theme, 'Cropping Pattern'),
-                      items: const [
-                        DropdownMenuItem(value: 'Sole cropping', child: Text('Sole cropping')),
-                        DropdownMenuItem(value: 'Mixed cropping', child: Text('Mixed cropping')),
-                        DropdownMenuItem(value: 'Intercropping', child: Text('Intercropping')),
-                      ],
-                      onChanged: widget.isReadOnly ? null : (val) => setState(() => crop.croppingPattern = val ?? 'Sole cropping'),
-                    ),
-                  ],
-                ),
-              ),
-              if (crop.croppingPattern != 'Sole cropping') ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _label('Companion Crop(s)', theme),
-                      TextFormField(
-                        initialValue: crop.companionCrops,
-                        readOnly: widget.isReadOnly,
-                        decoration: _inputDecoration(theme, 'e.g. Beans / Mustard'),
-                        onChanged: (val) => crop.companionCrops = val.trim(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (crop.croppingPattern == 'Intercropping') ...[
-            const SizedBox(height: 8),
-            TextFormField(
-              initialValue: crop.rowRatio,
-              readOnly: widget.isReadOnly,
-              decoration: _inputDecoration(theme, 'Row ratio / proportion (e.g. 2:1 or 4:2)'),
-              onChanged: (val) => crop.rowRatio = val.trim(),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('Plot / Field ID (Optional)', theme),
-                    TextFormField(
-                      initialValue: crop.plotId ?? '',
-                      readOnly: widget.isReadOnly,
-                      decoration: _inputDecoration(theme, 'e.g. Plot-A1'),
-                      onChanged: (val) => crop.plotId = val.trim(),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('Canopy Layer (Multi-tier)', theme),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: crop.canopyLayer,
-                      decoration: _inputDecoration(theme, 'Select Layer'),
-                      items: const [
-                        DropdownMenuItem(value: 'Upper canopy', child: Text('Upper canopy')),
-                        DropdownMenuItem(value: 'Middle tier', child: Text('Middle tier')),
-                        DropdownMenuItem(value: 'Lower / Ground cover', child: Text('Lower / Ground cover')),
-                        DropdownMenuItem(value: 'Single tier', child: Text('Single tier')),
-                      ],
-                      onChanged: widget.isReadOnly
-                          ? null
-                          : (val) => setState(() => crop.canopyLayer = val),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
           // ── D6: Perennial Fruit Orchard Details ────────────────────────
-          if (crop.category == 'Perennial fruit orchard' || crop.category == 'Fruit') ...[
+          if (crop.category == 'Perennial fruit orchard' ||
+              crop.category == 'Fruit' ||
+              crop.category == 'Plantation crop') ...[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
@@ -3205,12 +4217,16 @@ class AgriculturalInformationSectionWidgetState
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: crop.orchardCondition,
+                          initialValue: const ['Good', 'Moderate', 'Poor'].contains(crop.orchardCondition)
+                              ? crop.orchardCondition
+                              : (crop.orchardCondition == 'Average'
+                                  ? 'Moderate'
+                                  : (crop.orchardCondition == 'Poor / Senile' ? 'Poor' : null)),
                           decoration: _inputDecoration(theme, 'Orchard Condition'),
                           items: const [
-                            DropdownMenuItem(value: 'Good', child: Text('Good condition')),
-                            DropdownMenuItem(value: 'Average', child: Text('Average condition')),
-                            DropdownMenuItem(value: 'Poor / Senile', child: Text('Poor / Senile condition')),
+                            DropdownMenuItem(value: 'Good', child: Text('Good')),
+                            DropdownMenuItem(value: 'Moderate', child: Text('Moderate')),
+                            DropdownMenuItem(value: 'Poor', child: Text('Poor')),
                           ],
                           onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.orchardCondition = v),
                         ),
@@ -3262,13 +4278,37 @@ class AgriculturalInformationSectionWidgetState
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: crop.forestStatus,
-                          decoration: _inputDecoration(theme, 'Land Source'),
+                          initialValue: const [
+                            'Naturally occurring and collected',
+                            'Naturally occurring and managed',
+                            'Planted / cultivated by household',
+                            'Collected from community forest',
+                            'Other source',
+                          ].contains(crop.forestStatus)
+                              ? crop.forestStatus
+                              : null,
+                          decoration: _inputDecoration(theme, 'Source / status'),
                           items: const [
-                            DropdownMenuItem(value: 'Forest land', child: Text('Forest land')),
-                            DropdownMenuItem(value: 'Community forest', child: Text('Community forest')),
-                            DropdownMenuItem(value: 'Private farm land', child: Text('Private farm land')),
-                            DropdownMenuItem(value: 'Other', child: Text('Other source')),
+                            DropdownMenuItem(
+                              value: 'Naturally occurring and collected',
+                              child: Text('Naturally occurring and collected', overflow: TextOverflow.ellipsis),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Naturally occurring and managed',
+                              child: Text('Naturally occurring and managed', overflow: TextOverflow.ellipsis),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Planted / cultivated by household',
+                              child: Text('Planted / cultivated by household', overflow: TextOverflow.ellipsis),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Collected from community forest',
+                              child: Text('Collected from community forest', overflow: TextOverflow.ellipsis),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Other source',
+                              child: Text('Other source'),
+                            ),
                           ],
                           onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.forestStatus = v),
                         ),
@@ -3277,13 +4317,16 @@ class AgriculturalInformationSectionWidgetState
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: crop.collectionFrequency,
-                          decoration: _inputDecoration(theme, 'Collection Frequency'),
+                          initialValue: const ['Seasonal', 'Monthly', 'Occasional', 'Annual']
+                                  .contains(crop.collectionFrequency)
+                              ? crop.collectionFrequency
+                              : null,
+                          decoration: _inputDecoration(theme, 'Frequency of collection'),
                           items: const [
-                            DropdownMenuItem(value: 'Daily in season', child: Text('Daily in season')),
-                            DropdownMenuItem(value: 'Weekly in season', child: Text('Weekly in season')),
+                            DropdownMenuItem(value: 'Seasonal', child: Text('Seasonal')),
                             DropdownMenuItem(value: 'Monthly', child: Text('Monthly')),
-                            DropdownMenuItem(value: 'Occasional / As needed', child: Text('Occasional')),
+                            DropdownMenuItem(value: 'Occasional', child: Text('Occasional')),
+                            DropdownMenuItem(value: 'Annual', child: Text('Annual')),
                           ],
                           onChanged: widget.isReadOnly ? null : (v) => setState(() => crop.collectionFrequency = v),
                         ),
@@ -3355,20 +4398,6 @@ class AgriculturalInformationSectionWidgetState
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: _neutralDark,
-        ),
-      ),
-    );
-  }
-
-  Widget _subLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        text,
-        style: GoogleFonts.manrope(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.grey.shade700,
         ),
       ),
     );

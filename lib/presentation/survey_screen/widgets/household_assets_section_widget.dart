@@ -107,6 +107,15 @@ class LivestockItem {
   double? quantitySold;
   double? averageSellingPrice;
 
+  // Species-specific E1 fields
+  String? breedCategory; // Indigenous / Crossbred / Both (Cattle / Buffalo)
+  int? pigletsProduced; // Pig
+  int? pigletsSold; // Pig
+  double? meatProductionKg; // Poultry / Duck
+  String? fishSystemType; // Pond / Tank / Other (Fish farming)
+  String? fishAreaCapacity; // Fish farming
+  String? otherProducts; // Mithun / Yak / Beekeeping
+
   LivestockItem({
     required this.id,
     required this.name,
@@ -127,6 +136,13 @@ class LivestockItem {
     this.quantityConsumedHome,
     this.quantitySold,
     this.averageSellingPrice,
+    this.breedCategory,
+    this.pigletsProduced,
+    this.pigletsSold,
+    this.meatProductionKg,
+    this.fishSystemType,
+    this.fishAreaCapacity,
+    this.otherProducts,
   });
 
   Map<String, dynamic> toJson() => {
@@ -149,6 +165,13 @@ class LivestockItem {
     'quantityConsumedHome': quantityConsumedHome,
     'quantitySold': quantitySold,
     'averageSellingPrice': averageSellingPrice,
+    if (breedCategory != null) 'breedCategory': breedCategory,
+    if (pigletsProduced != null) 'pigletsProduced': pigletsProduced,
+    if (pigletsSold != null) 'pigletsSold': pigletsSold,
+    if (meatProductionKg != null) 'meatProductionKg': meatProductionKg,
+    if (fishSystemType != null) 'fishSystemType': fishSystemType,
+    if (fishAreaCapacity != null && fishAreaCapacity!.isNotEmpty) 'fishAreaCapacity': fishAreaCapacity,
+    if (otherProducts != null && otherProducts!.isNotEmpty) 'otherProducts': otherProducts,
   };
 
   factory LivestockItem.fromJson(Map<String, dynamic> json) => LivestockItem(
@@ -181,6 +204,13 @@ class LivestockItem {
     averageSellingPrice: (json['averageSellingPrice'] != null)
         ? double.tryParse(json['averageSellingPrice'].toString())
         : null,
+    breedCategory: json['breedCategory'] as String?,
+    pigletsProduced: int.tryParse(json['pigletsProduced']?.toString() ?? ''),
+    pigletsSold: int.tryParse(json['pigletsSold']?.toString() ?? ''),
+    meatProductionKg: double.tryParse(json['meatProductionKg']?.toString() ?? ''),
+    fishSystemType: json['fishSystemType'] as String?,
+    fishAreaCapacity: json['fishAreaCapacity'] as String?,
+    otherProducts: json['otherProducts'] as String?,
   );
 }
 
@@ -356,8 +386,14 @@ class HouseholdAssetsSectionWidgetState
   // ── Page 3: Assets State ──────────────────────────────────────────────────
   final List<AssetItem> _assets = [];
 
-  // ── Page 4: Livestock State ───────────────────────────────────────────────
+  // ── Page 4: Livestock & E2 Hiring State ────────────────────────────────────
   final List<LivestockItem> _livestock = [];
+  bool? _e2HiresLivestockFacility;
+  final TextEditingController _e2FacilityNameCtrl = TextEditingController();
+  final TextEditingController _e2QtyHiredCtrl = TextEditingController();
+  final TextEditingController _e2HiringChargeCtrl = TextEditingController();
+  String? _e2RateUnit;
+  String? _e2HiringSource;
 
   @override
   void initState() {
@@ -508,15 +544,49 @@ class HouseholdAssetsSectionWidgetState
         }
       }
     } else {
+      // Link with D3(b) enterprises if already selected
+      final d3b = widget.initialAnswers['D3b_enterprises'];
+      final d3bSubs = <String>{};
+      if (d3b is Map) {
+        for (final cat in ['Livestock', 'Poultry', 'Fishery', 'Apiculture']) {
+          final entry = d3b[cat];
+          if (entry is Map && entry['status'] != 'Not practised') {
+            if (entry['selected'] is List) {
+              d3bSubs.addAll((entry['selected'] as List).map((e) => e.toString().toLowerCase()));
+            }
+            if (cat == 'Apiculture') d3bSubs.add('beekeeping');
+            if (cat == 'Fishery') d3bSubs.add('fish');
+          }
+        }
+      }
       // Default initial livestock
       for (final def in _kDefaultLivestock) {
+        final nameLower = def['name']!.toLowerCase();
+        final linkedFromD3b = d3bSubs.any((s) =>
+            nameLower.contains(s) ||
+            (s.contains('poultry') && nameLower.startsWith('poultry')) ||
+            (s.contains('duck') && nameLower == 'duck') ||
+            (s.contains('fish') && nameLower.startsWith('fish')) ||
+            (s.contains('beekeeping') && nameLower == 'beekeeping'));
         _livestock.add(LivestockItem(
           id: const Uuid().v4(),
           name: def['name']!,
           productType: def['product']!,
+          isPractised: linkedFromD3b,
         ));
       }
     }
+
+    // Load E2 Hiring
+    final e2HireRaw = widget.initialAnswers['E2_hires_livestock_facility'];
+    if (e2HireRaw != null) {
+      _e2HiresLivestockFacility = e2HireRaw == true || e2HireRaw == 'Yes' || e2HireRaw == 'true';
+    }
+    _e2FacilityNameCtrl.text = widget.initialAnswers['E2_facility_name']?.toString() ?? '';
+    _e2QtyHiredCtrl.text = widget.initialAnswers['E2_quantity_hired']?.toString() ?? '';
+    _e2HiringChargeCtrl.text = widget.initialAnswers['E2_hiring_charge']?.toString() ?? '';
+    _e2RateUnit = widget.initialAnswers['E2_rate_unit']?.toString();
+    _e2HiringSource = widget.initialAnswers['E2_hiring_source']?.toString();
   }
 
   @override
@@ -539,6 +609,9 @@ class HouseholdAssetsSectionWidgetState
     _terrainOtherAreaCtrl.dispose();
     _irrigationOtherCtrl.dispose();
     _waterConstraintOtherCtrl.dispose();
+    _e2FacilityNameCtrl.dispose();
+    _e2QtyHiredCtrl.dispose();
+    _e2HiringChargeCtrl.dispose();
     super.dispose();
   }
 
@@ -619,6 +692,12 @@ class HouseholdAssetsSectionWidgetState
     widget.initialAnswers[kSectionCLandWaterKey] = landWaterMap;
     widget.initialAnswers[kSectionCAssetsKey] = assetsJsonList;
     widget.initialAnswers[kSectionCLivestockKey] = livestockJsonList;
+    widget.initialAnswers['E2_hires_livestock_facility'] = _e2HiresLivestockFacility == true ? 'Yes' : (_e2HiresLivestockFacility == false ? 'No' : null);
+    widget.initialAnswers['E2_facility_name'] = _e2FacilityNameCtrl.text.trim();
+    widget.initialAnswers['E2_quantity_hired'] = double.tryParse(_e2QtyHiredCtrl.text.trim());
+    widget.initialAnswers['E2_hiring_charge'] = double.tryParse(_e2HiringChargeCtrl.text.trim());
+    widget.initialAnswers['E2_rate_unit'] = _e2RateUnit;
+    widget.initialAnswers['E2_hiring_source'] = _e2HiringSource;
 
     // Also populate top-level convenience keys
     landWaterMap.forEach((k, v) {
@@ -1750,7 +1829,7 @@ class HouseholdAssetsSectionWidgetState
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // PAGE 4: Owned Livestock & Allied Enterprises (C15)
+  // PAGE 4: Owned Livestock & Allied Enterprises (E1 & E2)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildLivestockPage(ThemeData theme) {
     return Column(
@@ -1758,7 +1837,7 @@ class HouseholdAssetsSectionWidgetState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _card(
-          title: 'C15. Owned Livestock & Allied Enterprises',
+          title: 'E1. Owned Livestock & Allied Enterprises',
           icon: Icons.pets_outlined,
           theme: theme,
           child: Column(
@@ -1780,8 +1859,223 @@ class HouseholdAssetsSectionWidgetState
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        _card(
+          title: 'E2. Livestock Facility / Equipment Hiring',
+          icon: Icons.handyman_outlined,
+          theme: theme,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Does the household hire any livestock-related facility or equipment?',
+                style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600, color: _neutralDark),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _choiceChip('Yes', _e2HiresLivestockFacility == true, () {
+                    setState(() => _e2HiresLivestockFacility = true);
+                  }),
+                  const SizedBox(width: 8),
+                  _choiceChip('No', _e2HiresLivestockFacility == false, () {
+                    setState(() => _e2HiresLivestockFacility = false);
+                  }),
+                ],
+              ),
+              if (_e2HiresLivestockFacility == true) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _e2FacilityNameCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(theme, 'Facility / equipment hired (Enter name)'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _e2QtyHiredCtrl,
+                        readOnly: widget.isReadOnly,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: _inputDecoration(theme, 'Quantity hired'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _e2HiringChargeCtrl,
+                        readOnly: widget.isReadOnly,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: _inputDecoration(theme, 'Hiring charge (₹)'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: const ['Per day', 'Per month', 'Per production cycle'].contains(_e2RateUnit)
+                      ? _e2RateUnit
+                      : null,
+                  decoration: _inputDecoration(theme, 'Rate unit'),
+                  items: const [
+                    DropdownMenuItem(value: 'Per day', child: Text('Per day')),
+                    DropdownMenuItem(value: 'Per month', child: Text('Per month')),
+                    DropdownMenuItem(value: 'Per production cycle', child: Text('Per production cycle')),
+                  ],
+                  onChanged: widget.isReadOnly ? null : (v) => setState(() => _e2RateUnit = v),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _kHiringSourcesLivestock.contains(_e2HiringSource) ? _e2HiringSource : null,
+                  decoration: _inputDecoration(theme, 'Source of hiring'),
+                  items: _kHiringSourcesLivestock
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: widget.isReadOnly ? null : (v) => setState(() => _e2HiringSource = v),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
+  }
+
+  List<Widget> _buildSpeciesSpecificFields(LivestockItem item, ThemeData theme) {
+    final lower = item.name.toLowerCase();
+    final fields = <Widget>[];
+
+    if (lower.contains('cattle') || lower.contains('buffalo')) {
+      fields.addAll([
+        const SizedBox(height: 10),
+        _label('Breed Category (Indigenous / Crossbred / Both)', theme),
+        Wrap(
+          spacing: 8,
+          children: ['Indigenous', 'Crossbred', 'Both'].map((opt) {
+            return _choiceChip(opt, item.breedCategory == opt, () {
+              setState(() => item.breedCategory = opt);
+            });
+          }).toList(),
+        ),
+      ]);
+    } else if (lower.contains('pig')) {
+      fields.addAll([
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Piglets Produced', theme),
+                  TextFormField(
+                    initialValue: item.pigletsProduced?.toString(),
+                    readOnly: widget.isReadOnly,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: _inputDecoration(theme, 'e.g. 8'),
+                    onChanged: (val) => item.pigletsProduced = int.tryParse(val),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Piglets Sold', theme),
+                  TextFormField(
+                    initialValue: item.pigletsSold?.toString(),
+                    readOnly: widget.isReadOnly,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: _inputDecoration(theme, 'e.g. 5'),
+                    onChanged: (val) => item.pigletsSold = int.tryParse(val),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ]);
+    } else if (lower.contains('poultry') || lower.contains('duck')) {
+      fields.addAll([
+        const SizedBox(height: 10),
+        _label('Meat Production (kg/year)', theme),
+        TextFormField(
+          initialValue: item.meatProductionKg?.toString(),
+          readOnly: widget.isReadOnly,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: _inputDecoration(theme, 'e.g. 25'),
+          onChanged: (val) => item.meatProductionKg = double.tryParse(val),
+        ),
+      ]);
+    } else if (lower.contains('fish')) {
+      fields.addAll([
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Culture System', theme),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: const ['Pond', 'Tank', 'Other'].contains(item.fishSystemType)
+                        ? item.fishSystemType
+                        : null,
+                    decoration: _inputDecoration(theme, 'System'),
+                    items: const [
+                      DropdownMenuItem(value: 'Pond', child: Text('Pond')),
+                      DropdownMenuItem(value: 'Tank', child: Text('Tank')),
+                      DropdownMenuItem(value: 'Other', child: Text('Other')),
+                    ],
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (v) => setState(() => item.fishSystemType = v),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Area / Capacity', theme),
+                  TextFormField(
+                    initialValue: item.fishAreaCapacity,
+                    readOnly: widget.isReadOnly,
+                    decoration: _inputDecoration(theme, 'e.g. 0.5 ac / 5000 L'),
+                    onChanged: (val) => item.fishAreaCapacity = val,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ]);
+    } else if (lower.contains('mithun') ||
+        lower.contains('yak') ||
+        lower.contains('beekeeping')) {
+      fields.addAll([
+        const SizedBox(height: 10),
+        _label('Other Products (if applicable)', theme),
+        TextFormField(
+          initialValue: item.otherProducts,
+          readOnly: widget.isReadOnly,
+          decoration: _inputDecoration(theme, 'e.g. Wax, cheese, hides'),
+          onChanged: (val) => item.otherProducts = val,
+        ),
+      ]);
+    }
+
+    return fields;
   }
 
   Widget _buildLivestockTile(LivestockItem item, ThemeData theme) {
@@ -1986,6 +2280,7 @@ class HouseholdAssetsSectionWidgetState
                         ),
                       ],
                     ),
+                    ..._buildSpeciesSpecificFields(item, theme),
                   ],
                 ),
               ),
