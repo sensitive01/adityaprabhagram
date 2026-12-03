@@ -626,15 +626,18 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                   const SizedBox(height: 12),
                   ...List.generate(_h7Holders.length, (idx) {
                     final h = _h7Holders[idx];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
                         color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: Column(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
@@ -749,6 +752,8 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                             ),
                           ),
                         ],
+                      ),
+                        ),
                       ),
                     );
                   }),

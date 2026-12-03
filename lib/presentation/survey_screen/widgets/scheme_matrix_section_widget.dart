@@ -934,12 +934,13 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
 
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
+        child: Material(
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.outline.withAlpha(60)),
+            side: BorderSide(color: theme.colorScheme.outline.withAlpha(60)),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(

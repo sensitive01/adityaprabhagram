@@ -72,13 +72,13 @@ const List<_IncomeCategoryDef> _kIncomeCategories = [
   ),
   _IncomeCategoryDef(
     key: 'wage_labour',
-    title: 'Wage labour / MGNREGA',
+    title: 'Wage labour',
     icon: Icons.handyman,
     subcategories: ['Agricultural wage labour', 'Non-farm daily wage labour', 'VB–G RAM G (MGNREGA) employment'],
   ),
   _IncomeCategoryDef(
     key: 'salary',
-    title: 'Salary / Formal employment',
+    title: 'Salary',
     icon: Icons.work,
     subcategories: ['Government service', 'Private company salary', 'Contractual staff / honorarium'],
   ),
@@ -186,6 +186,10 @@ class _HouseholdIncomeSectionWidgetState
   String? _incomeTrend;
   String? _incomeChangeReason;
 
+  final TextEditingController _j6OtherCtrl = TextEditingController();
+  final TextEditingController _j7OtherCtrl = TextEditingController();
+  final TextEditingController _reasonOtherCtrl = TextEditingController();
+
   final Map<String, TextEditingController> _amountControllers = {};
 
   @override
@@ -207,6 +211,9 @@ class _HouseholdIncomeSectionWidgetState
     for (final c in _amountControllers.values) {
       c.dispose();
     }
+    _j6OtherCtrl.dispose();
+    _j7OtherCtrl.dispose();
+    _reasonOtherCtrl.dispose();
     super.dispose();
   }
 
@@ -249,6 +256,10 @@ class _HouseholdIncomeSectionWidgetState
     _incomeController = raw['income_controller'] as String?;
     _incomeTrend = raw['income_trend'] as String?;
     _incomeChangeReason = raw['income_change_reason'] as String?;
+    _j6OtherCtrl.text = raw['coping_other']?.toString() ?? '';
+    _j7OtherCtrl.text = raw['income_controller_other']?.toString() ?? '';
+    _reasonOtherCtrl.text =
+        raw['income_change_reason_other']?.toString() ?? '';
 
     // Pre-populate controllers
     for (final def in _kIncomeCategories) {
@@ -339,9 +350,16 @@ class _HouseholdIncomeSectionWidgetState
       'peak_months': _peakMonths.toList(),
       'shortage_months': _shortageMonths.toList(),
       'coping_activities': _copingActivities.toList(),
+      'coping_other': _copingActivities.contains('Other')
+          ? _j6OtherCtrl.text.trim()
+          : '',
       'income_controller': _incomeController,
+      'income_controller_other':
+          _incomeController == 'Other' ? _j7OtherCtrl.text.trim() : '',
       'income_trend': _incomeTrend,
       'income_change_reason': _incomeChangeReason,
+      'income_change_reason_other':
+          _incomeChangeReason == 'Other' ? _reasonOtherCtrl.text.trim() : '',
     };
     widget.onAnswer(payload);
   }
@@ -721,10 +739,10 @@ class _HouseholdIncomeSectionWidgetState
                     const SizedBox(height: 16),
                     // Contributing Members
                     Text(
-                      'Which household member(s) contribute to this income source?',
+                      'J2. Which household member(s) contribute to this income source?',
                       style: GoogleFonts.manrope(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -775,10 +793,10 @@ class _HouseholdIncomeSectionWidgetState
                     const SizedBox(height: 16),
                     // Income Frequency
                     Text(
-                      'How frequently is income received from this source?',
+                      'J3.How frequently is income received from this source?',
                       style: GoogleFonts.manrope(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -787,10 +805,16 @@ class _HouseholdIncomeSectionWidgetState
                       spacing: 8,
                       runSpacing: 6,
                       children: _kIncomeFrequencies.map((freq) {
-                        final curFreq = data['frequency'] as String? ?? '';
-                        final isSelected = curFreq == freq;
+                        final rawFreqs = data['frequencies'];
+                        final List<String> curFreqs = rawFreqs is List
+                            ? rawFreqs.map((e) => e.toString()).toList()
+                            : ((data['frequency'] is String &&
+                                    (data['frequency'] as String).isNotEmpty)
+                                ? [data['frequency'] as String]
+                                : <String>[]);
+                        final isSelected = curFreqs.contains(freq);
 
-                        return ChoiceChip(
+                        return FilterChip(
                           label: Text(freq),
                           selected: isSelected,
                           labelStyle: GoogleFonts.manrope(
@@ -801,13 +825,25 @@ class _HouseholdIncomeSectionWidgetState
                                 : theme.colorScheme.onSurface,
                           ),
                           selectedColor: AppTheme.primaryContainer,
+                          checkmarkColor: AppTheme.primary,
                           onSelected: widget.isReadOnly
                               ? null
                               : (val) {
                                   setState(() {
+                                    final updated = List<String>.from(curFreqs);
+                                    if (val) {
+                                      if (!updated.contains(freq)) {
+                                        updated.add(freq);
+                                      }
+                                    } else {
+                                      updated.remove(freq);
+                                    }
                                     final curMap = Map<String, dynamic>.from(
                                         _categoryData[def.key] ?? {});
-                                    curMap['frequency'] = val ? freq : '';
+                                    curMap['frequencies'] = updated;
+                                    curMap['frequency'] = updated.isNotEmpty
+                                        ? updated.join(', ')
+                                        : '';
                                     _categoryData[def.key] = curMap;
                                     _notifyChange();
                                   });
@@ -989,6 +1025,21 @@ class _HouseholdIncomeSectionWidgetState
               );
             }).toList(),
           ),
+          if (_copingActivities.contains('Other')) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _j6OtherCtrl,
+              readOnly: widget.isReadOnly,
+              decoration: InputDecoration(
+                hintText: 'Specify other coping activity',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _notifyChange(),
+            ),
+          ],
 
           const SizedBox(height: 20),
           const Divider(),
@@ -1049,6 +1100,21 @@ class _HouseholdIncomeSectionWidgetState
               ),
             );
           }),
+          if (_incomeController == 'Other') ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _j7OtherCtrl,
+              readOnly: widget.isReadOnly,
+              decoration: InputDecoration(
+                hintText: 'Specify other income controller',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _notifyChange(),
+            ),
+          ],
 
           const SizedBox(height: 20),
           const Divider(),
@@ -1116,6 +1182,21 @@ class _HouseholdIncomeSectionWidgetState
               );
             }).toList(),
           ),
+          if (_incomeChangeReason == 'Other') ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _reasonOtherCtrl,
+              readOnly: widget.isReadOnly,
+              decoration: InputDecoration(
+                hintText: 'Specify other reason',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _notifyChange(),
+            ),
+          ],
         ],
       ),
     );

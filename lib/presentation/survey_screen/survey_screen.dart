@@ -816,9 +816,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   // ── Section K (Employment Seasonality) helpers ────────────────────────────
 
-  /// Returns true when Section K / Seasonality exists and a valid survey ID is available.
+  /// Returns true when Section K / Seasonality exists in the active sections.
   bool get _hasLSection =>
-      _currentSurveyId != null &&
       _orderedSections.any((s) {
         final c = (s['code'] as String? ?? '').toUpperCase();
         final t = (s['title'] as String? ?? '').toLowerCase();
@@ -3871,6 +3870,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
           break;
         }
       }
+      final nextOrder = nextIdx >= 0
+          ? _sectionDisplayOrder(_questions[nextIdx].sectionId)
+          : 999999;
+      if (_hasKSection &&
+          _kSectionDisplayOrder > iOrder &&
+          _kSectionDisplayOrder <= nextOrder) {
+        setState(() {
+          _isKSectionMode = true;
+        });
+        return;
+      }
       if (nextIdx >= 0) {
         setState(() {
           _currentQuestionIndex = nextIdx;
@@ -4227,8 +4237,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
 
-    // ── Section K mode: advance to section after K ──────────────────────────
+    // ── Section J / K mode: advance to section after J ──────────────────────
     if (_isKSectionMode) {
+      final kOrder = _kSectionDisplayOrder;
       final afterKId = _sectionAfterK;
       if (afterKId != null) {
         if (afterKId == _lSectionId && _hasLSection) {
@@ -4238,7 +4249,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
           });
           return;
         }
-        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterKId);
+        final firstIdx = _questions.indexWhere(
+          (q) => q.sectionId == afterKId && _isQuestionVisible(q),
+        );
         if (firstIdx >= 0) {
           setState(() {
             _isKSectionMode = false;
@@ -4247,25 +4260,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
           return;
         }
       }
-      if (_hasLSection) {
-        final kOrder = _kSectionDisplayOrder;
-        final lOrder = _lSectionDisplayOrder;
-        if (lOrder > kOrder) {
-          setState(() {
-            _isKSectionMode = false;
-            _isLSectionMode = true;
-          });
-          return;
-        }
+      if (_hasLSection && _lSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isLSectionMode = true;
+        });
+        return;
       }
-      final kOrder = _kSectionDisplayOrder;
       int nextVisibleAfterK = -1;
       for (int i = 0; i < _questions.length; i++) {
         final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
+        final secOrder = _sectionDisplayOrder(q.sectionId);
         if (secOrder > kOrder && _isQuestionVisible(q)) {
           nextVisibleAfterK = i;
           break;
@@ -4275,6 +4280,48 @@ class _SurveyScreenState extends State<SurveyScreen> {
         setState(() {
           _isKSectionMode = false;
           _currentQuestionIndex = nextVisibleAfterK;
+        });
+        return;
+      }
+      if (_hasRSection && _rSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isRSectionMode = true;
+        });
+        return;
+      }
+      if (_hasSSSection && _sSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isSSectionMode = true;
+        });
+        return;
+      }
+      if (_hasTSection && _tSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isTSectionMode = true;
+        });
+        return;
+      }
+      if (_hasXSection && _xSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isXSectionMode = true;
+        });
+        return;
+      }
+      if (_hasYSection && _ySectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isYSectionMode = true;
+        });
+        return;
+      }
+      if (_hasZSection && _zSectionDisplayOrder > kOrder) {
+        setState(() {
+          _isKSectionMode = false;
+          _isZSectionMode = true;
         });
         return;
       }
@@ -6100,7 +6147,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
       // ── Mirror to local DB (dual-write) ───────────────────────────────────
       if (_currentSurveyId != null && _currentSurveyId!.isNotEmpty) {
-        _mirrorDraftToLocalDb(uid: uid, status: 'draft');
         _respondentDetailsKey.currentState?.saveData();
         _householdProfileKey.currentState?.saveData();
         _householdAssetsKey.currentState?.saveData();
@@ -6108,6 +6154,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _assetMatrixKey.currentState?.saveData();
         _livestockSectionKey.currentState?.saveData();
         _croppingPatternKey.currentState?.saveData();
+        _climateChangeKey.currentState?.saveData();
+        _organicFarmingKey.currentState?.saveData();
+        _itkSectionKey.currentState?.saveData();
+        _processingSectionKey.currentState?.saveData();
+        try {
+          await _mirrorDraftToLocalDb(uid: uid, status: 'draft');
+        } catch (mirrorErr) {
+          debugPrint('[LocalDB] Dual-write mirror warning: $mirrorErr');
+        }
         _agriculturalInfoKey.currentState?.saveData();
       }
 
