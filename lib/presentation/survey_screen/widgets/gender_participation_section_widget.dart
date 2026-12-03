@@ -58,22 +58,32 @@ class GenderParticipationSectionWidget extends StatefulWidget {
   final Map<String, dynamic> allAnswers;
   final void Function(String key, dynamic value) onSaveKey;
   final bool isReadOnly;
+  final int initialPage;
+  final ValueChanged<int>? onPageChanged;
 
   const GenderParticipationSectionWidget({
     super.key,
     required this.allAnswers,
     required this.onSaveKey,
     this.isReadOnly = false,
+    this.initialPage = 0,
+    this.onPageChanged,
   });
 
   @override
   State<GenderParticipationSectionWidget> createState() =>
-      _GenderParticipationSectionWidgetState();
+      GenderParticipationSectionWidgetState();
 }
 
-class _GenderParticipationSectionWidgetState
+class GenderParticipationSectionWidgetState
     extends State<GenderParticipationSectionWidget> {
   int _activeTab = 0; // 0: Q1 Work, 1: Q2 Decision & Mobility, 2: Q3 Women & Youth
+
+  int get currentPage => _activeTab;
+
+  void goToPage(int page) {
+    setState(() => _activeTab = page.clamp(0, 2));
+  }
 
   // Q2 extensions: mobility & resource control
   String? _marketMobility;
@@ -96,6 +106,7 @@ class _GenderParticipationSectionWidgetState
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialPage.clamp(0, 2);
     _loadQ3Data();
   }
 
@@ -280,7 +291,10 @@ class _GenderParticipationSectionWidgetState
     final isSel = _activeTab == index;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _activeTab = index),
+        onTap: () {
+          setState(() => _activeTab = index);
+          widget.onPageChanged?.call(index);
+        },
         borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),

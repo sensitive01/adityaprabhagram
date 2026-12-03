@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/indian_currency_formatter.dart';
 import '../../../services/local_database_service.dart';
 import '../../../theme/app_theme.dart';
 
@@ -14,7 +15,6 @@ const Color _neutralDark = Color(0xFF1E293B);
 // ─────────────────────────────────────────────────────────────────────────────
 const String kSectionCLandWaterKey = 'C-LAND-WATER';
 const String kSectionCAssetsKey = 'C-ASSETS';
-const String kSectionCLivestockKey = 'C10-LIVESTOCK';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Asset Item Model
@@ -82,139 +82,6 @@ class AssetItem {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Livestock Item Model
-// ─────────────────────────────────────────────────────────────────────────────
-class LivestockItem {
-  String id;
-  String name;
-  bool isCustom;
-  bool isPractised; // true = 'Owned / Rearing', false = 'Not practised'
-  int? count;
-  String breed;
-  String purpose; // 'Household consumption', 'Sale', 'Both', 'Breeding', 'Other'
-  String purposeOther;
-  bool hasHiredFacilities;
-  int? quantityHiredFacilities;
-  double? hiringChargeFacilities;
-  String hiringRateUnitFacilities; // '₹ per day', '₹ per month', '₹ per production cycle'
-  String hiringSourceFacilities;
-  String hiringSourceFacilitiesOther;
-
-  // Production details
-  String productType; // e.g. Milk, Eggs, Meat, Honey, Fish
-  double? quantityProduced;
-  double? quantityConsumedHome;
-  double? quantitySold;
-  double? averageSellingPrice;
-
-  // Species-specific E1 fields
-  String? breedCategory; // Indigenous / Crossbred / Both (Cattle / Buffalo)
-  int? pigletsProduced; // Pig
-  int? pigletsSold; // Pig
-  double? meatProductionKg; // Poultry / Duck
-  String? fishSystemType; // Pond / Tank / Other (Fish farming)
-  String? fishAreaCapacity; // Fish farming
-  String? otherProducts; // Mithun / Yak / Beekeeping
-
-  LivestockItem({
-    required this.id,
-    required this.name,
-    this.isCustom = false,
-    this.isPractised = false,
-    this.count,
-    this.breed = '',
-    this.purpose = 'Both',
-    this.purposeOther = '',
-    this.hasHiredFacilities = false,
-    this.quantityHiredFacilities,
-    this.hiringChargeFacilities,
-    this.hiringRateUnitFacilities = '₹ per day',
-    this.hiringSourceFacilities = 'Individual farmer',
-    this.hiringSourceFacilitiesOther = '',
-    required this.productType,
-    this.quantityProduced,
-    this.quantityConsumedHome,
-    this.quantitySold,
-    this.averageSellingPrice,
-    this.breedCategory,
-    this.pigletsProduced,
-    this.pigletsSold,
-    this.meatProductionKg,
-    this.fishSystemType,
-    this.fishAreaCapacity,
-    this.otherProducts,
-  });
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'isCustom': isCustom,
-    'isPractised': isPractised,
-    'count': count,
-    'breed': breed,
-    'purpose': purpose,
-    'purposeOther': purposeOther,
-    'hasHiredFacilities': hasHiredFacilities,
-    'quantityHiredFacilities': quantityHiredFacilities,
-    'hiringChargeFacilities': hiringChargeFacilities,
-    'hiringRateUnitFacilities': hiringRateUnitFacilities,
-    'hiringSourceFacilities': hiringSourceFacilities,
-    'hiringSourceFacilitiesOther': hiringSourceFacilitiesOther,
-    'productType': productType,
-    'quantityProduced': quantityProduced,
-    'quantityConsumedHome': quantityConsumedHome,
-    'quantitySold': quantitySold,
-    'averageSellingPrice': averageSellingPrice,
-    if (breedCategory != null) 'breedCategory': breedCategory,
-    if (pigletsProduced != null) 'pigletsProduced': pigletsProduced,
-    if (pigletsSold != null) 'pigletsSold': pigletsSold,
-    if (meatProductionKg != null) 'meatProductionKg': meatProductionKg,
-    if (fishSystemType != null) 'fishSystemType': fishSystemType,
-    if (fishAreaCapacity != null && fishAreaCapacity!.isNotEmpty) 'fishAreaCapacity': fishAreaCapacity,
-    if (otherProducts != null && otherProducts!.isNotEmpty) 'otherProducts': otherProducts,
-  };
-
-  factory LivestockItem.fromJson(Map<String, dynamic> json) => LivestockItem(
-    id: json['id'] as String? ?? const Uuid().v4(),
-    name: json['name'] as String? ?? '',
-    isCustom: json['isCustom'] as bool? ?? false,
-    isPractised: json['isPractised'] as bool? ?? false,
-    count: json['count'] as int?,
-    breed: json['breed'] as String? ?? '',
-    purpose: json['purpose'] as String? ?? 'Both',
-    purposeOther: json['purposeOther'] as String? ?? '',
-    hasHiredFacilities: json['hasHiredFacilities'] as bool? ?? false,
-    quantityHiredFacilities: json['quantityHiredFacilities'] as int?,
-    hiringChargeFacilities: (json['hiringChargeFacilities'] != null)
-        ? double.tryParse(json['hiringChargeFacilities'].toString())
-        : null,
-    hiringRateUnitFacilities: json['hiringRateUnitFacilities'] as String? ?? '₹ per day',
-    hiringSourceFacilities: json['hiringSourceFacilities'] as String? ?? 'Individual farmer',
-    hiringSourceFacilitiesOther: json['hiringSourceFacilitiesOther'] as String? ?? '',
-    productType: json['productType'] as String? ?? 'Product',
-    quantityProduced: (json['quantityProduced'] != null)
-        ? double.tryParse(json['quantityProduced'].toString())
-        : null,
-    quantityConsumedHome: (json['quantityConsumedHome'] != null)
-        ? double.tryParse(json['quantityConsumedHome'].toString())
-        : null,
-    quantitySold: (json['quantitySold'] != null)
-        ? double.tryParse(json['quantitySold'].toString())
-        : null,
-    averageSellingPrice: (json['averageSellingPrice'] != null)
-        ? double.tryParse(json['averageSellingPrice'].toString())
-        : null,
-    breedCategory: json['breedCategory'] as String?,
-    pigletsProduced: int.tryParse(json['pigletsProduced']?.toString() ?? ''),
-    pigletsSold: int.tryParse(json['pigletsSold']?.toString() ?? ''),
-    meatProductionKg: double.tryParse(json['meatProductionKg']?.toString() ?? ''),
-    fishSystemType: json['fishSystemType'] as String?,
-    fishAreaCapacity: json['fishAreaCapacity'] as String?,
-    otherProducts: json['otherProducts'] as String?,
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Default List Constants
 // ─────────────────────────────────────────────────────────────────────────────
 final List<Map<String, String>> _kDefaultAssets = [
@@ -236,20 +103,6 @@ final List<Map<String, String>> _kDefaultAssets = [
   {'name': 'Other household assets', 'category': 'Household'},
 ];
 
-final List<Map<String, String>> _kDefaultLivestock = [
-  {'name': 'Cattle (indigenous/crossbred)', 'product': 'Milk (litres/day)'},
-  {'name': 'Mithun', 'product': 'Milk & Meat'},
-  {'name': 'Yak', 'product': 'Milk (litres/day)'},
-  {'name': 'Buffalo', 'product': 'Milk (litres/day)'},
-  {'name': 'Goat', 'product': 'Meat (kg/year)'},
-  {'name': 'Sheep', 'product': 'Wool & Meat'},
-  {'name': 'Pig', 'product': 'Meat (kg/year)'},
-  {'name': 'Poultry', 'product': 'Eggs (nos./year)'},
-  {'name': 'Duck', 'product': 'Eggs (nos./year)'},
-  {'name': 'Fish farming (Trout/Carp/Tilapia/Other)', 'product': 'Fish (kg/year)'},
-  {'name': 'Beekeeping', 'product': 'Honey (kg/year)'},
-];
-
 const List<String> _kFallowReasons = [
   'Water shortage',
   'Labour shortage',
@@ -268,13 +121,10 @@ const List<String> _kFallowReasons = [
 
 const List<String> _kTerrainTypes = [
   'Plain / valley',
-  'Foothill / sloping',
-  'Undulating',
+  'Foothill / sloping / Undulating',
   'Terrace',
-  'Wetland / lowland',
-  'Upland',
-  'Jhum / shifting',
-  'Orchard',
+  'Wetland',
+  'Upland / Jhum Area',
   'Homestead',
   'Other',
 ];
@@ -291,15 +141,13 @@ const List<String> _kIrrigationSources = [
 const List<String> _kWaterAvailabilityOptions = [
   'Year-round',
   'Seasonal',
-  'Frequently interrupted',
-  'Available only in rainy months',
+  
 ];
 
 const List<String> _kWaterConstraints = [
-  'Low discharge',
+  'Low discharge or Runoff Loss',
   'Seasonal drying',
   'Source is distant',
-  'Water conflict',
   'Other (specify)',
 ];
 
@@ -312,14 +160,6 @@ const List<String> _kHiringSourcesAsset = [
   'Other (specify)',
 ];
 
-const List<String> _kHiringSourcesLivestock = [
-  'Government institution / Department',
-  'FPO or Cooperative',
-  'Private agency',
-  'Individual farmer',
-  'Other (specify)',
-];
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Main Section C Widget
 // ─────────────────────────────────────────────────────────────────────────────
@@ -329,6 +169,7 @@ class HouseholdAssetsSectionWidget extends StatefulWidget {
   final Map<String, dynamic> initialAnswers;
   final bool isReadOnly;
   final ValueChanged<Map<String, dynamic>>? onDataChanged;
+  final ValueChanged<int>? onPageChanged;
   final int initialPage;
 
   const HouseholdAssetsSectionWidget({
@@ -338,6 +179,7 @@ class HouseholdAssetsSectionWidget extends StatefulWidget {
     required this.initialAnswers,
     this.isReadOnly = false,
     this.onDataChanged,
+    this.onPageChanged,
     this.initialPage = 0,
   });
 
@@ -349,6 +191,8 @@ class HouseholdAssetsSectionWidget extends StatefulWidget {
 class HouseholdAssetsSectionWidgetState
     extends State<HouseholdAssetsSectionWidget> {
   int _currentPage = 0;
+
+  int get currentPage => _currentPage;
 
   // ── Page 1: Land Controllers & State ──────────────────────────────────────
   bool? _hasLand; // C1: Yes / No
@@ -386,19 +230,10 @@ class HouseholdAssetsSectionWidgetState
   // ── Page 3: Assets State ──────────────────────────────────────────────────
   final List<AssetItem> _assets = [];
 
-  // ── Page 4: Livestock & E2 Hiring State ────────────────────────────────────
-  final List<LivestockItem> _livestock = [];
-  bool? _e2HiresLivestockFacility;
-  final TextEditingController _e2FacilityNameCtrl = TextEditingController();
-  final TextEditingController _e2QtyHiredCtrl = TextEditingController();
-  final TextEditingController _e2HiringChargeCtrl = TextEditingController();
-  String? _e2RateUnit;
-  String? _e2HiringSource;
-
   @override
   void initState() {
     super.initState();
-    _currentPage = widget.initialPage;
+    _currentPage = widget.initialPage.clamp(0, 2);
     _initTerrainControllers();
     _loadInitialData();
   }
@@ -450,10 +285,10 @@ class HouseholdAssetsSectionWidgetState
             widget.initialAnswers['C6_leased_out_area'] ??
             '')
         .toString();
-    _leasedOutReceiptCtrl.text = (landWaterData['C6_leased_out_receipt'] ??
+    _leasedOutReceiptCtrl.text = formatIndianCommas((landWaterData['C6_leased_out_receipt'] ??
             widget.initialAnswers['C6_leased_out_receipt'] ??
             '')
-        .toString();
+        .toString());
 
     final tenureData = landWaterData['C6_tenure_origin'] as Map<String, dynamic>?;
     if (tenureData != null) {
@@ -472,10 +307,10 @@ class HouseholdAssetsSectionWidgetState
             widget.initialAnswers['C7_leased_in_area'] ??
             '')
         .toString();
-    _leasedInPaymentCtrl.text = (landWaterData['C7_leased_in_payment'] ??
+    _leasedInPaymentCtrl.text = formatIndianCommas((landWaterData['C7_leased_in_payment'] ??
             widget.initialAnswers['C7_leased_in_payment'] ??
             '')
-        .toString();
+        .toString());
 
     final terrainData =
         landWaterData['C10_terrain_breakdown'] as Map<String, dynamic>?;
@@ -534,59 +369,6 @@ class HouseholdAssetsSectionWidgetState
         ));
       }
     }
-
-    // 3. Load Livestock
-    final rawLivestock = widget.initialAnswers[kSectionCLivestockKey];
-    if (rawLivestock is List && rawLivestock.isNotEmpty) {
-      for (final l in rawLivestock) {
-        if (l is Map<String, dynamic>) {
-          _livestock.add(LivestockItem.fromJson(l));
-        }
-      }
-    } else {
-      // Link with D3(b) enterprises if already selected
-      final d3b = widget.initialAnswers['D3b_enterprises'];
-      final d3bSubs = <String>{};
-      if (d3b is Map) {
-        for (final cat in ['Livestock', 'Poultry', 'Fishery', 'Apiculture']) {
-          final entry = d3b[cat];
-          if (entry is Map && entry['status'] != 'Not practised') {
-            if (entry['selected'] is List) {
-              d3bSubs.addAll((entry['selected'] as List).map((e) => e.toString().toLowerCase()));
-            }
-            if (cat == 'Apiculture') d3bSubs.add('beekeeping');
-            if (cat == 'Fishery') d3bSubs.add('fish');
-          }
-        }
-      }
-      // Default initial livestock
-      for (final def in _kDefaultLivestock) {
-        final nameLower = def['name']!.toLowerCase();
-        final linkedFromD3b = d3bSubs.any((s) =>
-            nameLower.contains(s) ||
-            (s.contains('poultry') && nameLower.startsWith('poultry')) ||
-            (s.contains('duck') && nameLower == 'duck') ||
-            (s.contains('fish') && nameLower.startsWith('fish')) ||
-            (s.contains('beekeeping') && nameLower == 'beekeeping'));
-        _livestock.add(LivestockItem(
-          id: const Uuid().v4(),
-          name: def['name']!,
-          productType: def['product']!,
-          isPractised: linkedFromD3b,
-        ));
-      }
-    }
-
-    // Load E2 Hiring
-    final e2HireRaw = widget.initialAnswers['E2_hires_livestock_facility'];
-    if (e2HireRaw != null) {
-      _e2HiresLivestockFacility = e2HireRaw == true || e2HireRaw == 'Yes' || e2HireRaw == 'true';
-    }
-    _e2FacilityNameCtrl.text = widget.initialAnswers['E2_facility_name']?.toString() ?? '';
-    _e2QtyHiredCtrl.text = widget.initialAnswers['E2_quantity_hired']?.toString() ?? '';
-    _e2HiringChargeCtrl.text = widget.initialAnswers['E2_hiring_charge']?.toString() ?? '';
-    _e2RateUnit = widget.initialAnswers['E2_rate_unit']?.toString();
-    _e2HiringSource = widget.initialAnswers['E2_hiring_source']?.toString();
   }
 
   @override
@@ -609,14 +391,11 @@ class HouseholdAssetsSectionWidgetState
     _terrainOtherAreaCtrl.dispose();
     _irrigationOtherCtrl.dispose();
     _waterConstraintOtherCtrl.dispose();
-    _e2FacilityNameCtrl.dispose();
-    _e2QtyHiredCtrl.dispose();
-    _e2HiringChargeCtrl.dispose();
     super.dispose();
   }
 
   void goToPage(int page) {
-    if (page >= 0 && page <= 3) {
+    if (page >= 0 && page <= 2) {
       setState(() => _currentPage = page);
     }
   }
@@ -663,7 +442,7 @@ class HouseholdAssetsSectionWidgetState
           ? _fallowReasonOtherCtrl.text.trim()
           : '',
       'C6_leased_out_area': double.tryParse(_leasedOutAreaCtrl.text.trim()),
-      'C6_leased_out_receipt': double.tryParse(_leasedOutReceiptCtrl.text.trim()),
+      'C6_leased_out_receipt': double.tryParse(_leasedOutReceiptCtrl.text.replaceAll(',', '').trim()),
       'C6_tenure_origin': {
         'purchase': _tenurePurchase,
         'purchase_area': double.tryParse(_tenurePurchaseAreaCtrl.text.trim()),
@@ -673,7 +452,7 @@ class HouseholdAssetsSectionWidgetState
         'customary_area': double.tryParse(_tenureCustomaryAreaCtrl.text.trim()),
       },
       'C7_leased_in_area': double.tryParse(_leasedInAreaCtrl.text.trim()),
-      'C7_leased_in_payment': double.tryParse(_leasedInPaymentCtrl.text.trim()),
+      'C7_leased_in_payment': double.tryParse(_leasedInPaymentCtrl.text.replaceAll(',', '').trim()),
       'C10_terrain_breakdown': terrainMap,
       'C11_irrigation_sources': _selectedIrrigationSources.toList(),
       'C11_irrigation_other': _irrigationOtherCtrl.text.trim(),
@@ -685,19 +464,9 @@ class HouseholdAssetsSectionWidgetState
     // 2. Pack Assets
     final assetsJsonList = _assets.map((a) => a.toJson()).toList();
 
-    // 3. Pack Livestock
-    final livestockJsonList = _livestock.map((l) => l.toJson()).toList();
-
-    // 4. Update initialAnswers and notify
+    // 3. Update initialAnswers and notify
     widget.initialAnswers[kSectionCLandWaterKey] = landWaterMap;
     widget.initialAnswers[kSectionCAssetsKey] = assetsJsonList;
-    widget.initialAnswers[kSectionCLivestockKey] = livestockJsonList;
-    widget.initialAnswers['E2_hires_livestock_facility'] = _e2HiresLivestockFacility == true ? 'Yes' : (_e2HiresLivestockFacility == false ? 'No' : null);
-    widget.initialAnswers['E2_facility_name'] = _e2FacilityNameCtrl.text.trim();
-    widget.initialAnswers['E2_quantity_hired'] = double.tryParse(_e2QtyHiredCtrl.text.trim());
-    widget.initialAnswers['E2_hiring_charge'] = double.tryParse(_e2HiringChargeCtrl.text.trim());
-    widget.initialAnswers['E2_rate_unit'] = _e2RateUnit;
-    widget.initialAnswers['E2_hiring_source'] = _e2HiringSource;
 
     // Also populate top-level convenience keys
     landWaterMap.forEach((k, v) {
@@ -706,7 +475,7 @@ class HouseholdAssetsSectionWidgetState
 
     widget.onDataChanged?.call(widget.initialAnswers);
 
-    // 5. Persist to SQLite local_household_assets & local_livestock
+    // 4. Persist to SQLite local_household_assets
     _persistLocalData();
   }
 
@@ -727,20 +496,9 @@ class HouseholdAssetsSectionWidgetState
             });
           }
         }
-        for (final animal in _livestock) {
-          if (animal.isPractised) {
-            await LocalDatabaseService.instance.upsertLivestock({
-              'id': animal.id,
-              'survey_id': surveyId,
-              'household_id': widget.householdId,
-              'animal_type': animal.name,
-              'livestock_data_json': jsonEncode(animal.toJson()),
-            });
-          }
-        }
       }
     } catch (e) {
-      debugPrint('[SectionC] Failed to persist local assets/livestock: $e');
+      debugPrint('[SectionC] Failed to persist local assets: $e');
     }
   }
 
@@ -815,7 +573,6 @@ class HouseholdAssetsSectionWidgetState
       {'title': '1. Land', 'icon': Icons.landscape_outlined},
       {'title': '2. Water', 'icon': Icons.water_drop_outlined},
       {'title': '3. Assets', 'icon': Icons.construction_outlined},
-      {'title': '4. Livestock', 'icon': Icons.pets_outlined},
     ];
 
     return Container(
@@ -843,6 +600,7 @@ class HouseholdAssetsSectionWidgetState
               onTap: () {
                 if (validateCurrentPage()) {
                   setState(() => _currentPage = idx);
+                  widget.onPageChanged?.call(idx);
                 }
               },
               borderRadius: BorderRadius.circular(8),
@@ -898,8 +656,6 @@ class HouseholdAssetsSectionWidgetState
         return _buildWaterPage(theme);
       case 2:
         return _buildAssetsPage(theme);
-      case 3:
-        return _buildLivestockPage(theme);
       default:
         return const SizedBox.shrink();
     }
@@ -970,7 +726,7 @@ class HouseholdAssetsSectionWidgetState
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'No land reported. Questions C2 to C10 are skipped. You may proceed to Page 2 (Water) or subsequent sections.',
+                          'No owned land reported. Questions C2 to C6 are skipped. Please fill C7 (Leased-in land) and C10 (Terrain-wise Area) if applicable.',
                           style: GoogleFonts.manrope(
                             fontSize: 13,
                             color: Colors.amber.shade900,
@@ -1089,68 +845,74 @@ class HouseholdAssetsSectionWidgetState
               ],
             ),
           ),
+        ],
 
+        if (_hasLand != null) ...[
           const SizedBox(height: 14),
           _card(
-            title: 'Lease & Tenure Origin (C6 – C7)',
+            title: _hasLand == true
+                ? 'Lease & Tenure Origin (C6 – C7)'
+                : 'Leased-In Land (C7)',
             icon: Icons.real_estate_agent_outlined,
             theme: theme,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _subHeader('C6. Leased-out land (if any)'),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _label('Area (acres)', theme),
-                          TextFormField(
-                            controller: _leasedOutAreaCtrl,
-                            readOnly: widget.isReadOnly,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: _inputDecoration(theme, 'Acres'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ],
+                if (_hasLand == true) ...[
+                  _subHeader('C6. Leased-out land (if any)'),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Area (acres)', theme),
+                            TextFormField(
+                              controller: _leasedOutAreaCtrl,
+                              readOnly: widget.isReadOnly,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: _inputDecoration(theme, 'Acres'),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _label('Annual Receipt (₹)', theme),
-                          TextFormField(
-                            controller: _leasedOutReceiptCtrl,
-                            readOnly: widget.isReadOnly,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            decoration: _inputDecoration(theme, '₹ / year'),
-                          ),
-                        ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Annual Receipt (₹)', theme),
+                            TextFormField(
+                              controller: _leasedOutReceiptCtrl,
+                              readOnly: widget.isReadOnly,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [IndianCommaInputFormatter()],
+                              decoration: _inputDecoration(theme, '₹ / year'),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 28),
+                    ],
+                  ),
+                  const Divider(height: 28),
 
-                _subHeader('C6b. Land Tenure Origin (Select all that apply)'),
-                const SizedBox(height: 8),
-                _tenureRow('Purchased', _tenurePurchase, _tenurePurchaseAreaCtrl, (v) {
-                  setState(() => _tenurePurchase = v);
-                }, theme),
-                const SizedBox(height: 8),
-                _tenureRow('Inherited', _tenureInherited, _tenureInheritedAreaCtrl, (v) {
-                  setState(() => _tenureInherited = v);
-                }, theme),
-                const SizedBox(height: 8),
-                _tenureRow('Customary / Community tenure', _tenureCustomary, _tenureCustomaryAreaCtrl, (v) {
-                  setState(() => _tenureCustomary = v);
-                }, theme),
-                const Divider(height: 28),
+                  _subHeader('C6b. Land Tenure Origin (Select all that apply)'),
+                  const SizedBox(height: 8),
+                  _tenureRow('Purchased', _tenurePurchase, _tenurePurchaseAreaCtrl, (v) {
+                    setState(() => _tenurePurchase = v);
+                  }, theme),
+                  const SizedBox(height: 8),
+                  _tenureRow('Inherited', _tenureInherited, _tenureInheritedAreaCtrl, (v) {
+                    setState(() => _tenureInherited = v);
+                  }, theme),
+                  const SizedBox(height: 8),
+                  _tenureRow('Customary / Community tenure', _tenureCustomary, _tenureCustomaryAreaCtrl, (v) {
+                    setState(() => _tenureCustomary = v);
+                  }, theme),
+                  const Divider(height: 28),
+                ],
 
                 _subHeader('C7. Leased-in land (if any)'),
                 const SizedBox(height: 6),
@@ -1181,7 +943,7 @@ class HouseholdAssetsSectionWidgetState
                             controller: _leasedInPaymentCtrl,
                             readOnly: widget.isReadOnly,
                             keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            inputFormatters: [IndianCommaInputFormatter()],
                             decoration: _inputDecoration(theme, '₹ / year'),
                           ),
                         ],
@@ -1824,643 +1586,6 @@ class HouseholdAssetsSectionWidgetState
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // PAGE 4: Owned Livestock & Allied Enterprises (E1 & E2)
-  // ─────────────────────────────────────────────────────────────────────────
-  Widget _buildLivestockPage(ThemeData theme) {
-    return Column(
-      key: const ValueKey(3),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _card(
-          title: 'E1. Owned Livestock & Allied Enterprises',
-          icon: Icons.pets_outlined,
-          theme: theme,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Which of the following livestock and allied enterprises are practised by your household?',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
-              ),
-              const SizedBox(height: 16),
-              ..._livestock.map((item) => _buildLivestockTile(item, theme)),
-              const SizedBox(height: 16),
-              if (!widget.isReadOnly)
-                OutlinedButton.icon(
-                  onPressed: _showAddLivestockDialog,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text('Add Other Enterprise / Species', style: GoogleFonts.manrope(fontWeight: FontWeight.w600)),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        _card(
-          title: 'E2. Livestock Facility / Equipment Hiring',
-          icon: Icons.handyman_outlined,
-          theme: theme,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Does the household hire any livestock-related facility or equipment?',
-                style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600, color: _neutralDark),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _choiceChip('Yes', _e2HiresLivestockFacility == true, () {
-                    setState(() => _e2HiresLivestockFacility = true);
-                  }),
-                  const SizedBox(width: 8),
-                  _choiceChip('No', _e2HiresLivestockFacility == false, () {
-                    setState(() => _e2HiresLivestockFacility = false);
-                  }),
-                ],
-              ),
-              if (_e2HiresLivestockFacility == true) ...[
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _e2FacilityNameCtrl,
-                  readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'Facility / equipment hired (Enter name)'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _e2QtyHiredCtrl,
-                        readOnly: widget.isReadOnly,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: _inputDecoration(theme, 'Quantity hired'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _e2HiringChargeCtrl,
-                        readOnly: widget.isReadOnly,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: _inputDecoration(theme, 'Hiring charge (₹)'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: const ['Per day', 'Per month', 'Per production cycle'].contains(_e2RateUnit)
-                      ? _e2RateUnit
-                      : null,
-                  decoration: _inputDecoration(theme, 'Rate unit'),
-                  items: const [
-                    DropdownMenuItem(value: 'Per day', child: Text('Per day')),
-                    DropdownMenuItem(value: 'Per month', child: Text('Per month')),
-                    DropdownMenuItem(value: 'Per production cycle', child: Text('Per production cycle')),
-                  ],
-                  onChanged: widget.isReadOnly ? null : (v) => setState(() => _e2RateUnit = v),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: _kHiringSourcesLivestock.contains(_e2HiringSource) ? _e2HiringSource : null,
-                  decoration: _inputDecoration(theme, 'Source of hiring'),
-                  items: _kHiringSourcesLivestock
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis)))
-                      .toList(),
-                  onChanged: widget.isReadOnly ? null : (v) => setState(() => _e2HiringSource = v),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  List<Widget> _buildSpeciesSpecificFields(LivestockItem item, ThemeData theme) {
-    final lower = item.name.toLowerCase();
-    final fields = <Widget>[];
-
-    if (lower.contains('cattle') || lower.contains('buffalo')) {
-      fields.addAll([
-        const SizedBox(height: 10),
-        _label('Breed Category (Indigenous / Crossbred / Both)', theme),
-        Wrap(
-          spacing: 8,
-          children: ['Indigenous', 'Crossbred', 'Both'].map((opt) {
-            return _choiceChip(opt, item.breedCategory == opt, () {
-              setState(() => item.breedCategory = opt);
-            });
-          }).toList(),
-        ),
-      ]);
-    } else if (lower.contains('pig')) {
-      fields.addAll([
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label('Piglets Produced', theme),
-                  TextFormField(
-                    initialValue: item.pigletsProduced?.toString(),
-                    readOnly: widget.isReadOnly,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _inputDecoration(theme, 'e.g. 8'),
-                    onChanged: (val) => item.pigletsProduced = int.tryParse(val),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label('Piglets Sold', theme),
-                  TextFormField(
-                    initialValue: item.pigletsSold?.toString(),
-                    readOnly: widget.isReadOnly,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _inputDecoration(theme, 'e.g. 5'),
-                    onChanged: (val) => item.pigletsSold = int.tryParse(val),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ]);
-    } else if (lower.contains('poultry') || lower.contains('duck')) {
-      fields.addAll([
-        const SizedBox(height: 10),
-        _label('Meat Production (kg/year)', theme),
-        TextFormField(
-          initialValue: item.meatProductionKg?.toString(),
-          readOnly: widget.isReadOnly,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: _inputDecoration(theme, 'e.g. 25'),
-          onChanged: (val) => item.meatProductionKg = double.tryParse(val),
-        ),
-      ]);
-    } else if (lower.contains('fish')) {
-      fields.addAll([
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label('Culture System', theme),
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: const ['Pond', 'Tank', 'Other'].contains(item.fishSystemType)
-                        ? item.fishSystemType
-                        : null,
-                    decoration: _inputDecoration(theme, 'System'),
-                    items: const [
-                      DropdownMenuItem(value: 'Pond', child: Text('Pond')),
-                      DropdownMenuItem(value: 'Tank', child: Text('Tank')),
-                      DropdownMenuItem(value: 'Other', child: Text('Other')),
-                    ],
-                    onChanged: widget.isReadOnly
-                        ? null
-                        : (v) => setState(() => item.fishSystemType = v),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label('Area / Capacity', theme),
-                  TextFormField(
-                    initialValue: item.fishAreaCapacity,
-                    readOnly: widget.isReadOnly,
-                    decoration: _inputDecoration(theme, 'e.g. 0.5 ac / 5000 L'),
-                    onChanged: (val) => item.fishAreaCapacity = val,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ]);
-    } else if (lower.contains('mithun') ||
-        lower.contains('yak') ||
-        lower.contains('beekeeping')) {
-      fields.addAll([
-        const SizedBox(height: 10),
-        _label('Other Products (if applicable)', theme),
-        TextFormField(
-          initialValue: item.otherProducts,
-          readOnly: widget.isReadOnly,
-          decoration: _inputDecoration(theme, 'e.g. Wax, cheese, hides'),
-          onChanged: (val) => item.otherProducts = val,
-        ),
-      ]);
-    }
-
-    return fields;
-  }
-
-  Widget _buildLivestockTile(LivestockItem item, ThemeData theme) {
-    final isPractised = item.isPractised;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: isPractised ? Colors.white : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isPractised ? AppTheme.primary.withValues(alpha: 0.35) : Colors.grey.shade300,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.name,
-                    style: GoogleFonts.manrope(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: isPractised ? AppTheme.primary : _neutralDark,
-                    ),
-                  ),
-                ),
-                if (item.isCustom && !widget.isReadOnly)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                    onPressed: () => setState(() => _livestock.remove(item)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            Row(
-              children: [
-                _choiceChip('Owned / Rearing', item.isPractised, () {
-                  setState(() => item.isPractised = true);
-                }),
-                const SizedBox(width: 8),
-                _choiceChip('Not practised', !item.isPractised, () {
-                  setState(() => item.isPractised = false);
-                }),
-              ],
-            ),
-
-            if (isPractised) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _label('Count / Units *', theme),
-                        TextFormField(
-                          initialValue: item.count?.toString(),
-                          readOnly: widget.isReadOnly,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          decoration: _inputDecoration(theme, 'e.g. 5'),
-                          onChanged: (val) => item.count = int.tryParse(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _label('Breed / Species', theme),
-                        TextFormField(
-                          initialValue: item.breed,
-                          readOnly: widget.isReadOnly,
-                          decoration: _inputDecoration(theme, 'e.g. Crossbred / Desi'),
-                          onChanged: (val) => item.breed = val,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              _label('Purpose of Enterprise', theme),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: item.purpose,
-                decoration: _inputDecoration(theme, 'Purpose'),
-                items: [
-                  'Household consumption',
-                  'Sale',
-                  'Both',
-                  'Breeding',
-                  'Other',
-                ].map((p) {
-                  return DropdownMenuItem(value: p, child: Text(p, overflow: TextOverflow.ellipsis));
-                }).toList(),
-                onChanged: widget.isReadOnly
-                    ? null
-                    : (val) => setState(() => item.purpose = val!),
-              ),
-              if (item.purpose == 'Other') ...[
-                const SizedBox(height: 8),
-                TextFormField(
-                  initialValue: item.purposeOther,
-                  readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'Specify purpose'),
-                  onChanged: (val) => item.purposeOther = val,
-                ),
-              ],
-
-              const SizedBox(height: 14),
-              // Production details (species-specific)
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green.shade100),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _subHeader('Annual Production Details — ${item.productType}'),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Qty Produced', theme),
-                              TextFormField(
-                                initialValue: item.quantityProduced?.toString(),
-                                readOnly: widget.isReadOnly,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: _inputDecoration(theme, 'Produced'),
-                                onChanged: (val) => item.quantityProduced = double.tryParse(val),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Home Consumed', theme),
-                              TextFormField(
-                                initialValue: item.quantityConsumedHome?.toString(),
-                                readOnly: widget.isReadOnly,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: _inputDecoration(theme, 'Consumed'),
-                                onChanged: (val) => item.quantityConsumedHome = double.tryParse(val),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Qty Sold', theme),
-                              TextFormField(
-                                initialValue: item.quantitySold?.toString(),
-                                readOnly: widget.isReadOnly,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: _inputDecoration(theme, 'Sold'),
-                                onChanged: (val) => item.quantitySold = double.tryParse(val),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Avg Price (₹/unit)', theme),
-                              TextFormField(
-                                initialValue: item.averageSellingPrice?.toString(),
-                                readOnly: widget.isReadOnly,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: _inputDecoration(theme, '₹ / unit'),
-                                onChanged: (val) => item.averageSellingPrice = double.tryParse(val),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    ..._buildSpeciesSpecificFields(item, theme),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-              // Hired equipment toggle
-              Row(
-                children: [
-                  Checkbox(
-                    value: item.hasHiredFacilities,
-                    activeColor: AppTheme.primary,
-                    onChanged: widget.isReadOnly
-                        ? null
-                        : (val) => setState(() => item.hasHiredFacilities = val ?? false),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Facilities or equipment are hired / rented for this enterprise',
-                      style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-              if (item.hasHiredFacilities) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Quantity Hired', theme),
-                                TextFormField(
-                                  initialValue: item.quantityHiredFacilities?.toString(),
-                                  readOnly: widget.isReadOnly,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                  decoration: _inputDecoration(theme, 'Units'),
-                                  onChanged: (val) => item.quantityHiredFacilities = int.tryParse(val),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Hiring Charge', theme),
-                                TextFormField(
-                                  initialValue: item.hiringChargeFacilities?.toString(),
-                                  readOnly: widget.isReadOnly,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: _inputDecoration(theme, '₹ Amount'),
-                                  onChanged: (val) => item.hiringChargeFacilities = double.tryParse(val),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Rate Unit', theme),
-                                DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: item.hiringRateUnitFacilities,
-                                  decoration: _inputDecoration(theme, 'Rate Unit'),
-                                  items: ['₹ per day', '₹ per month', '₹ per production cycle'].map((u) {
-                                    return DropdownMenuItem(value: u, child: Text(u, overflow: TextOverflow.ellipsis));
-                                  }).toList(),
-                                  onChanged: widget.isReadOnly
-                                      ? null
-                                      : (val) => setState(() => item.hiringRateUnitFacilities = val!),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Hiring Source', theme),
-                                DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: _kHiringSourcesLivestock.contains(item.hiringSourceFacilities)
-                                      ? item.hiringSourceFacilities
-                                      : 'Other (specify)',
-                                  decoration: _inputDecoration(theme, 'Hiring Source'),
-                                  items: _kHiringSourcesLivestock.map((s) {
-                                    return DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis));
-                                  }).toList(),
-                                  onChanged: widget.isReadOnly
-                                      ? null
-                                      : (val) => setState(() => item.hiringSourceFacilities = val!),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (item.hiringSourceFacilities == 'Other (specify)') ...[
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          initialValue: item.hiringSourceFacilitiesOther,
-                          readOnly: widget.isReadOnly,
-                          decoration: _inputDecoration(theme, 'Specify hiring source'),
-                          onChanged: (val) => item.hiringSourceFacilitiesOther = val,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showAddLivestockDialog() {
-    final nameCtrl = TextEditingController();
-    final productCtrl = TextEditingController(text: 'Meat / Milk / Units');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Add Other Enterprise / Species', style: GoogleFonts.manrope(fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: nameCtrl,
-              decoration: _inputDecoration(Theme.of(context), 'Species Name (e.g. Turkey)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: productCtrl,
-              decoration: _inputDecoration(Theme.of(context), 'Product Output (e.g. Meat kg/year)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              final name = nameCtrl.text.trim();
-              if (name.isNotEmpty) {
-                setState(() {
-                  _livestock.add(LivestockItem(
-                    id: const Uuid().v4(),
-                    name: name,
-                    productType: productCtrl.text.trim(),
-                    isCustom: true,
-                    isPractised: true,
-                  ));
-                });
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
   }

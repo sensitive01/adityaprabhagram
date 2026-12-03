@@ -387,6 +387,8 @@ class LivestockSectionWidget extends StatefulWidget {
   final bool isReadOnly;
   final Map<String, dynamic>? initialAnswers;
   final ValueChanged<Map<String, dynamic>>? onDataChanged;
+  final int initialPage;
+  final ValueChanged<int>? onPageChanged;
 
   const LivestockSectionWidget({
     super.key,
@@ -395,6 +397,8 @@ class LivestockSectionWidget extends StatefulWidget {
     this.isReadOnly = false,
     this.initialAnswers,
     this.onDataChanged,
+    this.initialPage = 0,
+    this.onPageChanged,
   });
 
   @override
@@ -403,6 +407,8 @@ class LivestockSectionWidget extends StatefulWidget {
 
 class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
   int _currentPage = 0; // 0: Inventory (E1-E2), 1: Health & Management (E3-E13)
+
+  int get currentPage => _currentPage;
   bool _isLoading = true;
   bool _isSaving = false;
   String? _loadError;
@@ -445,6 +451,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
   @override
   void initState() {
     super.initState();
+    _currentPage = widget.initialPage.clamp(0, 1);
     _initRows();
     _loadManagementFromAnswers();
     _loadFromDb();
@@ -981,7 +988,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             children: [
               Expanded(
                 child: InkWell(
-                  onTap: () => setState(() => _currentPage = 0),
+                  onTap: () {
+                    setState(() => _currentPage = 0);
+                    widget.onPageChanged?.call(0);
+                  },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1004,7 +1014,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               const SizedBox(width: 6),
               Expanded(
                 child: InkWell(
-                  onTap: () => setState(() => _currentPage = 1),
+                  onTap: () {
+                    setState(() => _currentPage = 1);
+                    widget.onPageChanged?.call(1);
+                  },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1972,7 +1985,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                       Row(
                         children: [
                           ChoiceChip(
-                            label: const Text('E3. Pest', style: TextStyle(fontSize: 11.5)),
+                            label: Text(
+                              'E3. Pest',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12.5,
+                                fontWeight: isPest ? FontWeight.w700 : FontWeight.w600,
+                                color: isPest ? AppTheme.primary : const Color(0xFF1E293B),
+                              ),
+                            ),
                             selected: isPest,
                             selectedColor: AppTheme.primaryContainer,
                             onSelected: widget.isReadOnly
@@ -1984,7 +2004,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: const Text('E4. Disease', style: TextStyle(fontSize: 11.5)),
+                            label: Text(
+                              'E4. Disease',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12.5,
+                                fontWeight: !isPest ? FontWeight.w700 : FontWeight.w600,
+                                color: !isPest ? AppTheme.primary : const Color(0xFF1E293B),
+                              ),
+                            ),
                             selected: !isPest,
                             selectedColor: AppTheme.primaryContainer,
                             onSelected: widget.isReadOnly
@@ -2045,7 +2072,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                       const SizedBox(height: 8),
                       Text(
                         isPest ? 'E3.3 Stage when animal is affected:' : 'E4.3 Stage when animal is affected:',
-                        style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF1E293B),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Wrap(
@@ -2054,7 +2085,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         children: ['Young', 'Adult', 'Pregnancy', 'Old', 'All stages'].map((st) {
                           final sel = stages.contains(st);
                           return FilterChip(
-                            label: Text(st, style: const TextStyle(fontSize: 11)),
+                            label: Text(
+                              st,
+                              style: GoogleFonts.manrope(
+                                fontSize: 12.5,
+                                fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                                color: sel ? AppTheme.primary : const Color(0xFF1E293B),
+                              ),
+                            ),
                             selected: sel,
                             selectedColor: AppTheme.primaryContainer,
                             onSelected: widget.isReadOnly
@@ -2253,7 +2291,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         const SizedBox(height: 8),
                         Text(
                           'E4.7 Methods used to control (Multi-select):',
-                          style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600),
+                          style: GoogleFonts.manrope(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1E293B),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Wrap(
@@ -2269,7 +2311,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                           ].map((m) {
                             final sel = controlMethods.contains(m);
                             return FilterChip(
-                              label: Text(m, style: const TextStyle(fontSize: 11)),
+                              label: Text(
+                                m,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 12.5,
+                                  fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                                  color: sel ? AppTheme.primary : const Color(0xFF1E293B),
+                                ),
+                              ),
                               selected: sel,
                               selectedColor: AppTheme.primaryContainer,
                               onSelected: widget.isReadOnly
@@ -2588,33 +2637,65 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             children: [
               Text(
                 'E9. Interested in livestock health & feed management training?',
-                style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1E293B),
+                ),
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('Yes'),
+                    label: Text(
+                      'Yes',
+                      style: GoogleFonts.manrope(
+                        fontSize: 12.5,
+                        fontWeight: _interestedHealthTraining == true
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: _interestedHealthTraining == true
+                            ? AppTheme.primary
+                            : const Color(0xFF1E293B),
+                      ),
+                    ),
                     selected: _interestedHealthTraining == true,
                     selectedColor: AppTheme.primaryContainer,
                     onSelected: widget.isReadOnly
                         ? null
-                        : (_) => setState(() {
+                        : (_) {
+                            FocusScope.of(context).unfocus();
+                            setState(() {
                               _interestedHealthTraining = true;
                               _notifyManagementChanged();
-                            }),
+                            });
+                          },
                   ),
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: const Text('No'),
+                    label: Text(
+                      'No',
+                      style: GoogleFonts.manrope(
+                        fontSize: 12.5,
+                        fontWeight: _interestedHealthTraining == false
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: _interestedHealthTraining == false
+                            ? AppTheme.primary
+                            : const Color(0xFF1E293B),
+                      ),
+                    ),
                     selected: _interestedHealthTraining == false,
                     selectedColor: AppTheme.primaryContainer,
                     onSelected: widget.isReadOnly
                         ? null
-                        : (_) => setState(() {
+                        : (_) {
+                            FocusScope.of(context).unfocus();
+                            setState(() {
                               _interestedHealthTraining = false;
                               _notifyManagementChanged();
-                            }),
+                            });
+                          },
                   ),
                 ],
               ),
@@ -2867,7 +2948,14 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1E293B),
+          ),
+        ),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -2875,12 +2963,21 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           children: options.map((opt) {
             final isSel = target.contains(opt);
             return FilterChip(
-              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
+              label: Text(
+                opt,
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
+                  color: isSel ? AppTheme.primary : const Color(0xFF1E293B),
+                ),
+              ),
               selected: isSel,
               selectedColor: AppTheme.primaryContainer,
               onSelected: widget.isReadOnly
                   ? null
-                  : (v) => setState(() {
+                  : (v) {
+                      FocusScope.of(context).unfocus();
+                      setState(() {
                         if (v) {
                           if (exclusiveOption != null) {
                             if (opt == exclusiveOption) {
@@ -2894,7 +2991,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                           target.remove(opt);
                         }
                         _notifyManagementChanged();
-                      }),
+                      });
+                    },
             );
           }).toList(),
         ),
@@ -2911,22 +3009,40 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1E293B),
+          ),
+        ),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: options.map((opt) {
+            final isSel = selected == opt;
             return ChoiceChip(
-              label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
-              selected: selected == opt,
+              label: Text(
+                opt,
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
+                  color: isSel ? AppTheme.primary : const Color(0xFF1E293B),
+                ),
+              ),
+              selected: isSel,
               selectedColor: AppTheme.primaryContainer,
               onSelected: widget.isReadOnly
                   ? null
-                  : (v) => setState(() {
+                  : (v) {
+                      FocusScope.of(context).unfocus();
+                      setState(() {
                         onChanged(v ? opt : null);
                         _notifyManagementChanged();
-                      }),
+                      });
+                    },
             );
           }).toList(),
         ),

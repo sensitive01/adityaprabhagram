@@ -662,7 +662,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
           Text(
             'D34. Who advises / recommends pest & disease management?',
             style: GoogleFonts.manrope(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: colorScheme.onSurface,
             ),
@@ -676,7 +676,11 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
               return FilterChip(
                 label: Text(
                   opt,
-                  style: GoogleFonts.manrope(fontSize: 12),
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? colorScheme.primary : colorScheme.onSurface,
+                  ),
                 ),
                 selected: selected,
                 onSelected: widget.isReadOnly
@@ -715,7 +719,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
           Text(
             'D35. Major constraints in managing crop pests & diseases',
             style: GoogleFonts.manrope(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: colorScheme.onSurface,
             ),
@@ -729,7 +733,11 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
               return FilterChip(
                 label: Text(
                   opt,
-                  style: GoogleFonts.manrope(fontSize: 12),
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? colorScheme.primary : colorScheme.onSurface,
+                  ),
                 ),
                 selected: selected,
                 onSelected: widget.isReadOnly
@@ -768,7 +776,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
           Text(
             'D36. Interested in Integrated Pest Management (IPM) training?',
             style: GoogleFonts.manrope(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: colorScheme.onSurface,
             ),
@@ -777,7 +785,8 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
           Text(
             'Selecting "Yes" automatically links IPM & Pest Management to Section U (Training Needs).',
             style: GoogleFonts.manrope(
-              fontSize: 11,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
               color: colorScheme.onSurfaceVariant,
             ),
           ),
@@ -788,7 +797,14 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
               return Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: ChoiceChip(
-                  label: Text(opt, style: GoogleFonts.manrope(fontSize: 12)),
+                  label: Text(
+                    opt,
+                    style: GoogleFonts.manrope(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? colorScheme.primary : colorScheme.onSurface,
+                    ),
+                  ),
                   selected: selected,
                   onSelected: widget.isReadOnly
                       ? null

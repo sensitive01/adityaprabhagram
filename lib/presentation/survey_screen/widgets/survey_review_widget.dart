@@ -67,6 +67,8 @@ class SurveyReviewWidget extends StatelessWidget {
   /// Rendered at the position of the section with section_code == 'C' or 'SEC-C'.
   final Widget? householdAssetsWidget;
   final Widget? agriculturalInfoWidget;
+  final Widget? climateChangeWidget;
+  final Widget? organicFarmingWidget;
   final Widget? seasonalityWidget;
   final Widget? householdIncomeWidget;
   final Widget? produceMarketingWidget;
@@ -97,6 +99,8 @@ class SurveyReviewWidget extends StatelessWidget {
     this.householdProfileWidget,
     this.householdAssetsWidget,
     this.agriculturalInfoWidget,
+    this.climateChangeWidget,
+    this.organicFarmingWidget,
     this.seasonalityWidget,
     this.householdIncomeWidget,
     this.produceMarketingWidget,
@@ -263,6 +267,32 @@ class SurveyReviewWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: livestockWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section F: render the Climate Change widget
+        if ((code == 'F' || code == 'SEC-F' || title.contains('Climate Change')) &&
+            climateChangeWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: climateChangeWidget!,
+            ),
+          );
+          continue;
+        }
+
+        // Section G: render the Organic & Natural Farming widget
+        if ((code == 'G' || code == 'SEC-G' || title.contains('Organic')) &&
+            organicFarmingWidget != null) {
+          handledTitles.add(title);
+          sectionSlivers.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: organicFarmingWidget!,
             ),
           );
           continue;

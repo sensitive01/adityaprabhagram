@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/indian_currency_formatter.dart';
 import '../../../theme/app_theme.dart';
 
 // ─── Response key ─────────────────────────────────────────────────────────────
@@ -208,7 +208,7 @@ class _HouseholdExpenditureSectionWidgetState
     _loadFromAnswer(widget.answer);
     _amountControllers = List.generate(
       _rows.length,
-      (i) => TextEditingController(text: _rows[i].amount),
+      (i) => TextEditingController(text: formatIndianCommas(_rows[i].amount)),
     );
     _rankControllers = List.generate(
       _rows.length,
@@ -227,8 +227,9 @@ class _HouseholdExpenditureSectionWidgetState
     if (oldWidget.answer != widget.answer) {
       _loadFromAnswer(widget.answer);
       for (int i = 0; i < _rows.length; i++) {
-        if (_amountControllers[i].text != _rows[i].amount) {
-          _amountControllers[i].text = _rows[i].amount;
+        final formattedAmt = formatIndianCommas(_rows[i].amount);
+        if (_amountControllers[i].text != formattedAmt) {
+          _amountControllers[i].text = formattedAmt;
         }
         if (_rankControllers[i].text != _rows[i].rank) {
           _rankControllers[i].text = _rows[i].rank;
@@ -336,7 +337,7 @@ class _HouseholdExpenditureSectionWidgetState
     final scored = <MapEntry<int, double>>[];
 
     for (int i = 0; i < _rows.length; i++) {
-      final val = double.tryParse(_rows[i].amount.trim()) ?? 0;
+      final val = double.tryParse(stripIndianCommas(_rows[i].amount)) ?? 0;
       total += val;
       if (val > 0) {
         scored.add(MapEntry(i, val));
@@ -583,7 +584,7 @@ class _HouseholdExpenditureSectionWidgetState
                           readOnly: widget.isReadOnly,
                           keyboardType: TextInputType.number,
                           inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
+                            IndianCommaInputFormatter(),
                           ],
                           style: GoogleFonts.inter(fontSize: 13),
                           decoration: InputDecoration(
@@ -625,7 +626,7 @@ class _HouseholdExpenditureSectionWidgetState
                                 : theme.colorScheme.surface,
                           ),
                           onChanged: (v) {
-                            _rows[i].amount = v;
+                            _rows[i].amount = stripIndianCommas(v);
                             setState(() {
                               _recalculateRanksAndTotal();
                             });

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/utils/indian_currency_formatter.dart';
 import '../../../theme/app_theme.dart';
 
 /// Storage key for Section J in surveys.responses
@@ -252,7 +252,9 @@ class _HouseholdIncomeSectionWidgetState
 
     // Pre-populate controllers
     for (final def in _kIncomeCategories) {
-      final existingAmt = _categoryData[def.key]?['amount']?.toString() ?? '';
+      final existingAmt = formatIndianCommas(
+        _categoryData[def.key]?['amount']?.toString() ?? '',
+      );
       if (!_amountControllers.containsKey(def.key)) {
         _amountControllers[def.key] = TextEditingController(text: existingAmt);
       } else {
@@ -689,7 +691,7 @@ class _HouseholdIncomeSectionWidgetState
                       controller: controller,
                       enabled: !widget.isReadOnly,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [IndianCommaInputFormatter()],
                       decoration: InputDecoration(
                         prefixIcon: const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -710,7 +712,7 @@ class _HouseholdIncomeSectionWidgetState
                       onChanged: (val) {
                         final curMap = Map<String, dynamic>.from(
                             _categoryData[def.key] ?? {});
-                        curMap['amount'] = val.trim();
+                        curMap['amount'] = stripIndianCommas(val);
                         _categoryData[def.key] = curMap;
                         _notifyChange();
                       },

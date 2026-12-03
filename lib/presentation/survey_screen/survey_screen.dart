@@ -40,6 +40,8 @@ import './widgets/gender_participation_section_widget.dart';
 import './widgets/extension_services_section_widget.dart';
 import './widgets/financial_inclusion_section_widget.dart';
 import './widgets/operational_gap_section_widget.dart';
+import './widgets/climate_change_section_widget.dart';
+import './widgets/organic_farming_section_widget.dart';
 
 // --- DATA MODELS ---
 
@@ -451,6 +453,22 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// Sub-page index for Section D (0: Practices & Seeds, 1: Cropping Matrix & Crop Details).
   int _dSectionPageIndex = 0;
+
+  /// Sub-page index for Section E (0: Inventory E1–E2, 1: Health & Mgmt E3–E13).
+  int _eSectionPageIndex = 0;
+
+  /// GlobalKey and sub-page index for Section Q (0: Q1, 1: Q2, 2: Q3).
+  final GlobalKey<GenderParticipationSectionWidgetState> _genderParticipationKey =
+      GlobalKey<GenderParticipationSectionWidgetState>();
+  int _qSectionPageIndex = 0;
+
+  /// GlobalKey for Section F (Climate Change) widget.
+  final GlobalKey<ClimateChangeSectionWidgetState> _climateChangeKey =
+      GlobalKey<ClimateChangeSectionWidgetState>();
+
+  /// GlobalKey for Section G (Organic & Natural Farming) widget.
+  final GlobalKey<OrganicFarmingSectionWidgetState> _organicFarmingKey =
+      GlobalKey<OrganicFarmingSectionWidgetState>();
 
   /// Live sync state shown in the survey AppBar: Pending | Synchronised | Failed.
   String _syncStatus = 'Synchronised';
@@ -1039,6 +1057,46 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final dId = _dSectionId;
     if (dId == null) return false;
     return _currentSectionId == dId;
+  }
+
+  /// True when the questionnaire is showing Section F (Climate Change).
+  bool get _isClimateSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+      return false;
+    }
+    if (_questions.isEmpty) return false;
+    final fId = _fSectionId;
+    if (fId == null) return false;
+    return _currentSectionId == fId;
+  }
+
+  String? get _gSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'G' || c == 'SEC-G') return s['id'] as String?;
+    }
+    return null;
+  }
+
+  int get _gSectionDisplayOrder {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      if (c == 'G' || c == 'SEC-G') {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    return -1;
+  }
+
+  /// True when the questionnaire is showing Section G (Organic & Natural Farming).
+  bool get _isOrganicSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+      return false;
+    }
+    if (_questions.isEmpty) return false;
+    final gId = _gSectionId;
+    if (gId == null) return false;
+    return _currentSectionId == gId;
   }
 
   // ── Section L (Marketing of Farm Produce) helpers ─────────────────────────
@@ -1953,7 +2011,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
         'C: Land Details (C1 – C10)',
         'C: Water & Irrigation (C11 – C13)',
         'C: Tools & Household Assets (C14)',
-        'C: Livestock & Enterprises (C15)',
       ];
       final subTitle = _cSectionPageIndex < subTitles.length
           ? subTitles[_cSectionPageIndex]
@@ -1977,6 +2034,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isCSectionMode || _isAssetMatrixMode) return 3;
     if (_isCroppingPatternMode || _isDSectionMode || _isPestSectionMode) return 4;
     if (_isLivestockSectionMode || _isFSectionMode) return 5;
+    if (_isClimateSectionMode) return 6;
+    if (_isOrganicSectionMode) return 7;
     if (_isKSectionMode) return 10;
     if (_isLSectionMode) return 11;
     if (_isMarketingSectionMode) return 12;
@@ -2219,6 +2278,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (_isLivestockSectionMode) {
       return true; // C-10 Livestock: all fields optional to proceed
+    }
+    if (_isClimateSectionMode) {
+      return true; // Section F: all fields optional to proceed
+    }
+    if (_isOrganicSectionMode) {
+      return true; // Section G: all fields optional to proceed
     }
     if (_isCroppingPatternMode) {
       return true; // Q9 Cropping Pattern: all fields optional to proceed
@@ -3021,7 +3086,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     final savedCPage = raw['c_page'] as int?;
     if (savedCPage != null) {
-      _cSectionPageIndex = savedCPage.clamp(0, 3);
+      _cSectionPageIndex = savedCPage.clamp(0, 2);
     }
 
     _isReviewMode = raw['is_review'] == true;
@@ -3326,6 +3391,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
         final firstIdx = _questions.indexWhere((q) => q.sectionId == afterBId);
         if (firstIdx >= 0) {
           setState(() {
+            if (afterBId == _cSectionId) {
+              _cSectionPageIndex = 0;
+            }
             _currentQuestionIndex = firstIdx;
           });
           return;
@@ -3362,10 +3430,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final state = _householdAssetsKey.currentState;
       if (state != null) {
         if (!state.validateCurrentPage()) return;
-        if (_cSectionPageIndex < 3) {
+        final currentPage = state.currentPage;
+        if (currentPage < 2) {
+          final nextPage = currentPage + 1;
           setState(() {
-            _cSectionPageIndex++;
-            state.goToPage(_cSectionPageIndex);
+            _cSectionPageIndex = nextPage;
+            state.goToPage(nextPage);
           });
           return;
         }
@@ -3404,6 +3474,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
       setState(() {
         _isPestSectionMode = false;
+        _eSectionPageIndex = 0;
         _isLivestockSectionMode = true;
         if (eIdx >= 0) _currentQuestionIndex = eIdx;
       });
@@ -3451,10 +3522,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final state = _agriculturalInfoKey.currentState;
       if (state != null) {
         if (!state.validateCurrentPage()) return;
-        if (_dSectionPageIndex < 2) {
+        final currentPage = state.currentPage;
+        if (currentPage < 2) {
+          final nextPage = currentPage + 1;
           setState(() {
-            _dSectionPageIndex++;
-            state.goToPage(_dSectionPageIndex);
+            _dSectionPageIndex = nextPage;
+            state.goToPage(nextPage);
           });
           return;
         }
@@ -3472,6 +3545,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
       // Advance to canonical Section E: Livestock Inventory & Management
       setState(() {
+        _eSectionPageIndex = 0;
         _isLivestockSectionMode = true;
         if (eIdx >= 0) _currentQuestionIndex = eIdx;
       });
@@ -3512,6 +3586,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     // ── Section Q (Gender, Women & Youth Participation) mode ───────────────
     if (_isQSectionMode) {
+      final state = _genderParticipationKey.currentState;
+      final currentPage = state?.currentPage ?? _qSectionPageIndex;
+      if (currentPage < 2) {
+        final nextPage = currentPage + 1;
+        setState(() {
+          _qSectionPageIndex = nextPage;
+          state?.goToPage(nextPage);
+        });
+        return;
+      }
+      _qSectionPageIndex = 0;
       final qId = _qSectionId;
       final qOrder = _qSectionDisplayOrder;
       int nextIdx = -1;
@@ -3576,9 +3661,20 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    // ── Section E Livestock mode: save data and advance to Section F (Climate Change) ─────
+    // ── Section E Livestock mode: advance sub-pages (E1–E2 -> E3–E13), then Section F ─────
     if (_isLivestockSectionMode) {
-      _livestockSectionKey.currentState?.saveData();
+      final state = _livestockSectionKey.currentState;
+      final currentPage = state?.currentPage ?? _eSectionPageIndex;
+      if (currentPage < 1) {
+        final nextPage = currentPage + 1;
+        setState(() {
+          _eSectionPageIndex = nextPage;
+          state?.goToPage(nextPage);
+        });
+        return;
+      }
+      state?.saveData();
+      _eSectionPageIndex = 0;
       final fId = _fSectionId;
       int fIdx = fId != null ? _questions.indexWhere((q) => q.sectionId == fId) : -1;
       if (fIdx < 0) {
@@ -3604,6 +3700,56 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
       setState(() {
         _isLivestockSectionMode = false;
+        _isReviewMode = true;
+      });
+      return;
+    }
+
+    // ── Section F (Climate Change) mode: save data and advance to section after F ──
+    if (_isClimateSectionMode) {
+      _climateChangeKey.currentState?.saveData();
+      final fId = _fSectionId;
+      final fOrder = _fSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != fId && _sectionDisplayOrder(q.sectionId) > fOrder) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
+        _isReviewMode = true;
+      });
+      return;
+    }
+
+    // ── Section G (Organic & Natural Farming) mode: save data and advance to section after G ──
+    if (_isOrganicSectionMode) {
+      _organicFarmingKey.currentState?.saveData();
+      final gId = _gSectionId;
+      final gOrder = _gSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != gId && _sectionDisplayOrder(q.sectionId) > gOrder) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
         _isReviewMode = true;
       });
       return;
@@ -4398,7 +4544,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
           if (_hasDSection && secId == _dSectionId) {
             _dSectionPageIndex = 2;
           } else if (_hasCSection && secId == _cSectionId) {
-            _cSectionPageIndex = 3;
+            _cSectionPageIndex = 2;
           } else if (_hasOSection && secId == _oSectionId) {
             _isOSectionMode = true;
           } else if (_questions[lastIdx].id == _kLastPQuestionId) {
@@ -4593,6 +4739,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     // ── In Section Q (Gender, Women & Youth) mode ──────────────────
     if (_isQSectionMode) {
+      final state = _genderParticipationKey.currentState;
+      final currentPage = state?.currentPage ?? _qSectionPageIndex;
+      if (currentPage > 0) {
+        final prevPage = currentPage - 1;
+        setState(() {
+          _qSectionPageIndex = prevPage;
+          state?.goToPage(prevPage);
+        });
+        return;
+      }
+      _qSectionPageIndex = 0;
       final qId = _qSectionId;
       final qOrder = _qSectionDisplayOrder;
       int prevIdx = -1;
@@ -4676,10 +4833,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // ── In Section D (Agricultural Information) mode ─────────────
     if (_isDSectionMode) {
       final state = _agriculturalInfoKey.currentState;
-      if (_dSectionPageIndex > 0) {
+      final currentPage = state?.currentPage ?? _dSectionPageIndex;
+      if (currentPage > 0) {
+        final prevPage = currentPage - 1;
         setState(() {
-          _dSectionPageIndex--;
-          state?.goToPage(_dSectionPageIndex);
+          _dSectionPageIndex = prevPage;
+          state?.goToPage(prevPage);
         });
         return;
       }
@@ -4690,7 +4849,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         final cIdx = _questions.indexWhere((q) => q.sectionId == cId);
         if (cIdx >= 0) {
           setState(() {
-            _cSectionPageIndex = 3;
+            _cSectionPageIndex = 2;
             _currentQuestionIndex = cIdx;
           });
           return;
@@ -4705,10 +4864,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // ── In Section C (Land, Water, Assets, Livestock) mode ───────
     if (_isCSectionMode) {
       final state = _householdAssetsKey.currentState;
-      if (_cSectionPageIndex > 0) {
+      final currentPage = state?.currentPage ?? _cSectionPageIndex;
+      if (currentPage > 0) {
+        final prevPage = currentPage - 1;
         setState(() {
-          _cSectionPageIndex--;
-          state?.goToPage(_cSectionPageIndex);
+          _cSectionPageIndex = prevPage;
+          state?.goToPage(prevPage);
         });
         return;
       }
@@ -4810,9 +4971,49 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    // ── In Section G (Organic & Natural Farming) mode: go back to previous section ──
+    if (_isOrganicSectionMode) {
+      _organicFarmingKey.currentState?.saveData();
+      final gId = _gSectionId;
+      final gOrder = _gSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != gId && _sectionDisplayOrder(q.sectionId) < gOrder) {
+          prevIdx = i;
+          break;
+        }
+      }
+      setState(() {
+        _currentQuestionIndex = prevIdx >= 0 ? prevIdx : 0;
+      });
+      return;
+    }
+
+    // ── In Section F (Climate Change) mode: go back to Section E ───────────
+    if (_isClimateSectionMode) {
+      _climateChangeKey.currentState?.saveData();
+      setState(() {
+        _eSectionPageIndex = 1;
+        _isLivestockSectionMode = true;
+      });
+      return;
+    }
+
     // ── In C-10 Livestock mode: go back to Asset Matrix ───────────────────
-    // ── In Section E mode: go back to Section D ───────────────────
+    // ── In Section E mode: step back sub-pages (E3–E13 -> E1–E2), then Section D ───
     if (_isLivestockSectionMode) {
+      final state = _livestockSectionKey.currentState;
+      final currentPage = state?.currentPage ?? _eSectionPageIndex;
+      if (currentPage > 0) {
+        final prevPage = currentPage - 1;
+        setState(() {
+          _eSectionPageIndex = prevPage;
+          state?.goToPage(prevPage);
+        });
+        return;
+      }
+      _eSectionPageIndex = 0;
       if (_currentSurveyId != null) {
         setState(() {
           _isLivestockSectionMode = false;
@@ -5167,7 +5368,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             final cId = _cSectionId;
             final cIdx = cId != null ? _questions.indexWhere((q) => q.sectionId == cId) : -1;
             setState(() {
-              _cSectionPageIndex = 3;
+              _cSectionPageIndex = 2;
               if (cIdx >= 0) _currentQuestionIndex = cIdx;
             });
             return;
@@ -5183,7 +5384,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
             (q) => q.sectionId == afterCId && _isQuestionVisible(q),
           );
           if (firstVisibleInAfterC == _currentQuestionIndex) {
-            setState(() => _isLivestockSectionMode = true);
+            setState(() {
+              _eSectionPageIndex = 1;
+              _isLivestockSectionMode = true;
+            });
             return;
           }
         }
@@ -5199,7 +5403,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
           (q) => q.sectionId == fSecId && _isQuestionVisible(q),
         );
         if (firstVisibleInF == _currentQuestionIndex) {
-          setState(() => _isLivestockSectionMode = true);
+          setState(() {
+            _eSectionPageIndex = 1;
+            _isLivestockSectionMode = true;
+          });
           return;
         }
       }
@@ -6348,6 +6555,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isQSectionMode ||
                         _isPestSectionMode ||
                         _isFSectionMode ||
+                        _isClimateSectionMode ||
+                        _isOrganicSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||
@@ -6361,7 +6570,22 @@ class _SurveyScreenState extends State<SurveyScreen> {
                           .length,
               ),
             Expanded(
-              child: _isReviewMode
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (event) {
+                  final primaryFocus = FocusManager.instance.primaryFocus;
+                  if (primaryFocus == null) return;
+                  final box = primaryFocus.context?.findRenderObject();
+                  if (box is RenderBox && box.attached) {
+                    final rect = box.localToGlobal(Offset.zero) & box.size;
+                    if (!rect.contains(event.position)) {
+                      primaryFocus.unfocus();
+                    }
+                  } else {
+                    primaryFocus.unfocus();
+                  }
+                },
+                child: _isReviewMode
                   ? SurveyReviewWidget(
                       questions: _questions,
                       answers: _answers,
@@ -6398,6 +6622,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                           ? AgriculturalInformationSectionWidget(
                               householdId: widget.householdId,
                               surveyId: _currentSurveyId ?? '',
+                              initialAnswers: _answers,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      climateChangeWidget: _fSectionId != null
+                          ? ClimateChangeSectionWidget(
+                              initialAnswers: _answers,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      organicFarmingWidget: _gSectionId != null
+                          ? OrganicFarmingSectionWidget(
                               initialAnswers: _answers,
                               isReadOnly: true,
                             )
@@ -6780,7 +7016,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         vertical: 16,
                       ),
                       child: GenderParticipationSectionWidget(
+                        key: _genderParticipationKey,
                         allAnswers: _answers,
+                        initialPage: _qSectionPageIndex,
+                        onPageChanged: (page) {
+                          setState(() => _qSectionPageIndex = page);
+                        },
                         onSaveKey: _isReadOnly
                             ? (_, __) {}
                             : (k, v) {
@@ -6928,6 +7169,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isDSectionMode
                   ? SingleChildScrollView(
+                      key: const PageStorageKey('section_d_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -6938,6 +7180,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         surveyId: _currentSurveyId ?? '',
                         initialAnswers: _answers,
                         isReadOnly: _isReadOnly,
+                        initialPage: _dSectionPageIndex,
+                        onPageChanged: (page) {
+                          setState(() => _dSectionPageIndex = page);
+                        },
                         onDataChanged: (updated) {
                           setState(() {
                             _answers.addAll(updated);
@@ -6947,6 +7193,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isCSectionMode
                   ? SingleChildScrollView(
+                      key: const PageStorageKey('section_c_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -6958,6 +7205,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         initialAnswers: _answers,
                         isReadOnly: _isReadOnly,
                         initialPage: _cSectionPageIndex,
+                        onPageChanged: (page) {
+                          setState(() => _cSectionPageIndex = page);
+                        },
                         onDataChanged: (updated) {
                           setState(() {
                             _answers.addAll(updated);
@@ -6990,6 +7240,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isLivestockSectionMode
                   ? SingleChildScrollView(
+                      key: const PageStorageKey('livestock_section_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7001,8 +7252,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               surveyId: _currentSurveyId!,
                               isReadOnly: _isReadOnly,
                               initialAnswers: _answers,
+                              initialPage: _eSectionPageIndex,
+                              onPageChanged: (page) {
+                                setState(() => _eSectionPageIndex = page);
+                              },
                               onDataChanged: (updated) {
-                                setState(() => _answers.addAll(updated));
+                                if (!identical(updated, _answers)) {
+                                  setState(() => _answers.addAll(updated));
+                                }
                               },
                             )
                           : const Center(
@@ -7079,6 +7336,42 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         },
                       ),
                     )
+                  : _isClimateSectionMode
+                  ? SingleChildScrollView(
+                      key: const PageStorageKey('section_f_scroll'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: ClimateChangeSectionWidget(
+                        key: _climateChangeKey,
+                        initialAnswers: _answers,
+                        isReadOnly: _isReadOnly,
+                        onDataChanged: (updated) {
+                          setState(() {
+                            _answers.addAll(updated);
+                          });
+                        },
+                      ),
+                    )
+                  : _isOrganicSectionMode
+                  ? SingleChildScrollView(
+                      key: const PageStorageKey('section_g_scroll'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: OrganicFarmingSectionWidget(
+                        key: _organicFarmingKey,
+                        initialAnswers: _answers,
+                        isReadOnly: _isReadOnly,
+                        onDataChanged: (updated) {
+                          setState(() {
+                            _answers.addAll(updated);
+                          });
+                        },
+                      ),
+                    )
                   : SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7111,6 +7404,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                                     ),
                             ),
                     ),
+              ),
             ),
             if (!_isReadOnly)
               SurveyNavBarWidget(
@@ -7125,6 +7419,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isReviewMode ||
                     _isPestSectionMode ||
                     _isFSectionMode ||
+                    _isClimateSectionMode ||
+                    _isOrganicSectionMode ||
                     _isKSectionMode ||
                     _isLSectionMode ||
                     _isOSectionMode ||
@@ -7148,6 +7444,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isBSectionMode ||
                         _isPestSectionMode ||
                         _isFSectionMode ||
+                        _isClimateSectionMode ||
+                        _isOrganicSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||

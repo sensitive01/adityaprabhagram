@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/utils/indian_currency_formatter.dart';
 import '../../../theme/app_theme.dart';
 
 /// Data model representing a single household member record for Section B8.
@@ -207,7 +208,7 @@ class HouseholdProfileSectionWidgetState
     'Nuclear',
     'Joint',
     'Single-person',
-    'Other',
+    
   ];
 
   // B2: Household Head Status
@@ -238,10 +239,6 @@ class HouseholdProfileSectionWidgetState
   // B5: Social Category
   String? _socialCategory;
   final List<String> _socialCategories = [
-    'ST (Bhutia)',
-    'ST (Lepcha)',
-    'ST (Sherpa)',
-    'ST (Other specify)',
     'OBC',
     'General',
     'SC',
@@ -1468,7 +1465,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _returnFrequency = m.returnFrequency;
     _contributesIncome = m.contributesIncome;
     _annualContributionController = TextEditingController(
-      text: m.annualContribution ?? '',
+      text: formatIndianCommas(m.annualContribution ?? ''),
     );
 
     _secondarySkills = List.from(m.secondarySkills);
@@ -1547,7 +1544,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
       contributesIncome: (!isUnder5 && _isMigrant) ? _contributesIncome : null,
       annualContribution:
           (!isUnder5 && _isMigrant && _contributesIncome == true)
-          ? _annualContributionController.text.trim()
+          ? stripIndianCommas(_annualContributionController.text)
           : null,
       secondarySkills: isUnder5 ? [] : _secondarySkills,
       skillFrequency: (!isUnder5 && _hasSkills) ? _skillFrequency : null,
@@ -2221,7 +2218,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                                 controller: _annualContributionController,
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
+                                  IndianCommaInputFormatter(),
                                 ],
                                 decoration: _dialogInputDecoration(
                                   '₹ Amount per year',

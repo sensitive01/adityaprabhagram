@@ -25,23 +25,21 @@ const List<String> _kD2FarmingPractices = [
   'Mixed cropping',
   'Intercropping',
   'Terrace cultivation',
-  'Shifting cultivation',
-  'Integrated farming',
+  'Shifting cultivation Integrated farming',
   'Kitchen gardening',
   'Other (specify)',
 ];
 
 const List<String> _kD3DominantFarmingSystems = [
-  'Crop-based farming',
-  'Livestock-based farming',
-  'Crop–livestock integrated farming',
+  'Crop-based',
+  'Livestock-based',
+  'Crop–livestock',
   'Crop–fish integrated farming',
-  'Crop–livestock–fish integrated farming',
-  'Horticulture–livestock farming',
-  'Agroforestry-based farming',
+  'Crop–livestock–fish',
+  'Horticulture–livestock',
+  'Agroforestry-based',
   'NTFP/forest-based livelihood',
-  'Mixed/subsistence farming',
-  'Shifting cultivation',
+  'Mixed/subsistence/Shifting cultivation',
   'Other (specify)',
 ];
 
@@ -136,17 +134,13 @@ const List<String> _kD5ForestCategories = [
 ];
 
 const List<String> _kCropCategories = [
-  'Agriculture crop',
-  'Vegetable',
-  'Fruit',
+  'Seasonal crops',
   'Perennial fruit orchard',
-  'Plantation crop',
-  'Medicinal and aromatic plant',
-  'Spices',
-  'Flower',
+  'Plantation crops',
+  'Perennial spices',
+  'Forest Trees',
   'NTFP',
-  'Roots and tubers',
-  'Other',
+  
 ];
 
 const List<Map<String, dynamic>> _kD3bEnterpriseCategories = [
@@ -168,39 +162,39 @@ const List<Map<String, dynamic>> _kD3bEnterpriseCategories = [
   },
   {
     'category': 'Fishery',
-    'options': ['Pond-based fish farming', 'Paddy-cum-fish farming', 'Trout farming', 'Tank-based fish farming', 'Cage culture', 'Fish hatchery', 'Ornamental fish', 'Other fishery'],
+    'options': ['Pond-based fish farming', 'Paddy-cum-fish farming', 'Trout farming', 'Tank-based fish farming', 'Cage culture', 'Fish hatchery and Fingerling production', 'Ornamental fish farming', 'Other fishery activities(specify)'],
   },
   {
     'category': 'Agroforestry',
-    'options': ['Trees grown with crops', 'Trees grown with livestock', 'Farm boundary plantations', 'Woodlots and farm forestry', 'Other agroforestry'],
+    'options': ['Trees grown with crops', 'Trees grown with livestock', 'Farm boundary plantations', 'Woodlots and farm forestry', 'Other agroforestry activities(specify)'],
   },
   {
     'category': 'Forest-based enterprises',
-    'options': ['NTFP collection and marketing', 'Bamboo', 'Cane', 'Medicinal and aromatic plants', 'Other forest products'],
+    'options': ['NTFP collection and marketing', 'Bamboo', 'Cane', 'Medicinal and aromatic plants', 'Other forest products(specify)'],
   },
   {
     'category': 'Apiculture',
-    'options': ['Beekeeping', 'Honey production and processing', 'Other apiculture'],
+    'options': ['Beekeeping', 'Honey production and processing', 'Other apiculture activities(spcify)'],
   },
   {
     'category': 'Mushroom',
-    'options': ['Mushroom spawn production', 'Mushroom cultivation', 'Mushroom processing and value addition', 'Other mushroom'],
+    'options': ['Mushroom spawn production', 'Mushroom cultivation production', 'Mushroom processing and value addition', 'Other mushroom activities(specify)'],
   },
   {
     'category': 'Nursery and seed',
-    'options': ['Seed production', 'Seedling production', 'Fruit plant nursery', 'Ornamental plant nursery', 'Sapling production', 'Other nursery'],
+    'options': ['Seed production', 'Seedling production', 'Fruit plant nursery', 'Ornamental plant nursery', 'Sapling production', 'Other nursery activities (specify)'],
   },
   {
     'category': 'Sericulture',
-    'options': ['Silkworm rearing', 'Silkworm egg production (grainage)', 'Silk reeling', 'Silk yarn processing', 'Other sericulture'],
+    'options': ['Silkworm rearing', 'Silkworm egg production (grainage)', 'Silk reeling', 'Silk yarn processing', 'Other sericulture activities(specify)'],
   },
   {
     'category': 'Food processing',
-    'options': ['Grain processing', 'Drying, Baking', 'Fruit and vegetable processing', 'Oil extraction', 'Traditional food / Beverage', 'Other food processing'],
+    'options': ['Grain processing', 'Drying, Baking', 'Fruit and vegetable processing', 'Oil extraction', 'Traditional food / Beverage', 'Other food processing activities(specify)'],
   },
   {
     'category': 'Other enterprises',
-    'options': ['Agro-tourism', 'Homestay', 'Handicrafts', 'Handloom and weaving', 'Farm input/service enterprises', 'Other enterprises'],
+    'options': ['Agro-tourism', 'Homestay', 'Handicrafts', 'Handloom and weaving', 'Farm input/service enterprises', 'Other enterprises(specify)'],
   },
 ];
 
@@ -483,6 +477,8 @@ class AgriculturalInformationSectionWidget extends StatefulWidget {
   final Map<String, dynamic> initialAnswers;
   final bool isReadOnly;
   final ValueChanged<Map<String, dynamic>>? onDataChanged;
+  final int initialPage;
+  final ValueChanged<int>? onPageChanged;
 
   const AgriculturalInformationSectionWidget({
     super.key,
@@ -491,6 +487,8 @@ class AgriculturalInformationSectionWidget extends StatefulWidget {
     required this.initialAnswers,
     this.isReadOnly = false,
     this.onDataChanged,
+    this.initialPage = 0,
+    this.onPageChanged,
   });
 
   @override
@@ -501,6 +499,8 @@ class AgriculturalInformationSectionWidget extends StatefulWidget {
 class AgriculturalInformationSectionWidgetState
     extends State<AgriculturalInformationSectionWidget> {
   int _currentPage = 0; // 0: Practices & Seeds (D1-D9), 1: Cropping Matrix & Crop Details (D10-D12)
+
+  int get currentPage => _currentPage;
 
   // ── D1 - D9 Controllers & State ──────────────────────────────────────────
   final TextEditingController _farmingExperienceCtrl = TextEditingController();
@@ -624,6 +624,7 @@ class AgriculturalInformationSectionWidgetState
   @override
   void initState() {
     super.initState();
+    _currentPage = widget.initialPage.clamp(0, 2);
     _initD10Controllers();
     _loadInitialData();
   }
@@ -1239,6 +1240,7 @@ class AgriculturalInformationSectionWidgetState
               onTap: () {
                 if (validateCurrentPage()) {
                   setState(() => _currentPage = idx);
+                  widget.onPageChanged?.call(idx);
                 }
               },
               borderRadius: BorderRadius.circular(8),
@@ -2465,7 +2467,6 @@ class AgriculturalInformationSectionWidgetState
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: _inputDecoration(theme, 'e.g. 15 years'),
-                onChanged: (_) => setState(() {}),
               ),
             ],
           ),
@@ -2508,6 +2509,7 @@ class AgriculturalInformationSectionWidgetState
                     onSelected: widget.isReadOnly
                         ? null
                         : (val) {
+                            FocusScope.of(context).unfocus();
                             setState(() {
                               if (val) {
                                 _selectedFarmingPractices.add(practice);
@@ -2581,7 +2583,17 @@ class AgriculturalInformationSectionWidgetState
                 ),
               ],
               const SizedBox(height: 14),
-              _label('D3(a). Why is this the dominant system? (Multi-select)', theme),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'D3(a). Why is this the dominant system? (Multi-select)',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _neutralDark,
+                  ),
+                ),
+              ),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -2595,7 +2607,14 @@ class AgriculturalInformationSectionWidgetState
                 ].map((reason) {
                   final sel = _d3aReasons.contains(reason);
                   return FilterChip(
-                    label: Text(reason, style: GoogleFonts.manrope(fontSize: 11.5)),
+                    label: Text(
+                      reason,
+                      style: GoogleFonts.manrope(
+                        fontSize: 12.5,
+                        fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                        color: sel ? AppTheme.primary : _neutralDark,
+                      ),
+                    ),
                     selected: sel,
                     selectedColor: AppTheme.primaryContainer,
                     onSelected: widget.isReadOnly
@@ -3735,7 +3754,6 @@ class AgriculturalInformationSectionWidgetState
                   'Sole cropping',
                   'Mixed cropping',
                   'Intercropping',
-                  'Multi-tier cropping',
                 ].contains(crop.croppingPattern)
                     ? crop.croppingPattern
                     : 'Sole cropping',
@@ -3744,7 +3762,6 @@ class AgriculturalInformationSectionWidgetState
                   DropdownMenuItem(value: 'Sole cropping', child: Text('Sole cropping')),
                   DropdownMenuItem(value: 'Mixed cropping', child: Text('Mixed cropping')),
                   DropdownMenuItem(value: 'Intercropping', child: Text('Intercropping')),
-                  DropdownMenuItem(value: 'Multi-tier cropping', child: Text('Multi-tier cropping')),
                 ],
                 onChanged: widget.isReadOnly
                     ? null
