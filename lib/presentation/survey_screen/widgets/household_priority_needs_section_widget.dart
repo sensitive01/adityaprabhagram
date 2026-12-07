@@ -29,20 +29,33 @@ class HouseholdPriorityNeedsSectionWidget extends StatefulWidget {
 }
 
 const List<String> _kPriorityNeedCategories = [
-  'Irrigation & water supply',
-  'Improved seeds & planting material',
-  'Farm machinery & tools',
-  'Crop protection / wildlife fencing',
-  'Livestock breed & veterinary care',
-  'Market linkage & cold storage',
-  'Processing & value addition',
-  'Credit & financial access',
-  'Skill training & extension advisory',
-  'Road & transport connectivity',
-  'Electricity & digital connectivity',
-  'Housing / drinking water / health',
+  'Agriculture and allied inputs',
+  'Irrigation / water facilities',
+  'Market access and connectivity',
+  'Processing / value-addition facilities',
+  'Credit / loan facilities',
+  'Awareness and skill training',
+  'Roads / transport',
+  'Digital connectivity / communication',
+  'Health facilities',
+  'Education facilities',
+  'Employment / livelihood opportunities',
   'Other (specify)',
 ];
+
+const Map<String, String> _kLegacyCategoryMap = {
+  'Irrigation & water supply': 'Irrigation / water facilities',
+  'Improved seeds & planting material': 'Agriculture and allied inputs',
+  'Farm machinery & tools': 'Agriculture and allied inputs',
+  'Market linkage & cold storage': 'Market access and connectivity',
+  'Processing & value addition': 'Processing / value-addition facilities',
+  'Credit & financial access': 'Credit / loan facilities',
+  'Skill training & extension advisory': 'Awareness and skill training',
+  'Road & transport connectivity': 'Roads / transport',
+  'Electricity & digital connectivity': 'Digital connectivity / communication',
+  'Housing / drinking water / health': 'Health facilities',
+  'Other': 'Other (specify)',
+};
 
 class _HouseholdPriorityNeedsSectionWidgetState
     extends State<HouseholdPriorityNeedsSectionWidget> {
@@ -75,6 +88,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
   String? _matchCategory(String raw) {
     if (raw.isEmpty) return null;
     if (_kPriorityNeedCategories.contains(raw)) return raw;
+    if (_kLegacyCategoryMap.containsKey(raw)) return _kLegacyCategoryMap[raw];
     return 'Other (specify)';
   }
 
@@ -89,6 +103,10 @@ class _HouseholdPriorityNeedsSectionWidgetState
       if (_rank1Controller.text != r1) _rank1Controller.text = r1;
       if (_rank2Controller.text != r2) _rank2Controller.text = r2;
       if (_rank3Controller.text != r3) _rank3Controller.text = r3;
+      _selected1 = _matchCategory(data['rank1_category'] as String? ?? r1);
+      _selected2 = _matchCategory(data['rank2_category'] as String? ?? r2);
+      _selected3 = _matchCategory(data['rank3_category'] as String? ?? r3);
+      setState(() {});
     }
   }
 
@@ -213,7 +231,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Instruction',
+                      'W1. What are the top three priority needs of your household?',
                       style: GoogleFonts.manrope(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -222,9 +240,9 @@ class _HouseholdPriorityNeedsSectionWidgetState
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Kindly rank the top three priority needs of your household',
+                      'Ask the respondent to identify up to three needs in order of importance. Priority 2 and 3 may be left blank.',
                       style: GoogleFonts.manrope(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w400,
                         color: theme.colorScheme.onSurface,
                       ),
@@ -337,21 +355,35 @@ class _HouseholdPriorityNeedsSectionWidgetState
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          items: _kPriorityNeedCategories.map((cat) {
-            final isDuplicate = cat != 'Other (specify)' && otherValues.contains(cat);
-            return DropdownMenuItem<String>(
-              value: cat,
-              enabled: !isDuplicate,
-              child: Text(
-                isDuplicate ? '$cat (Already selected)' : cat,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
-                  fontSize: 13,
-                  color: isDuplicate ? Colors.grey : theme.colorScheme.onSurface,
+          items: [
+            if (rank > 1)
+              DropdownMenuItem<String>(
+                value: null,
+                child: Text(
+                  '— None / Clear —',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            );
-          }).toList(),
+            ..._kPriorityNeedCategories.map((cat) {
+              final isDuplicate =
+                  cat != 'Other (specify)' && otherValues.contains(cat);
+              return DropdownMenuItem<String>(
+                value: cat,
+                enabled: !isDuplicate,
+                child: Text(
+                  isDuplicate ? '$cat (Already selected)' : cat,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: isDuplicate ? Colors.grey : theme.colorScheme.onSurface,
+                  ),
+                ),
+              );
+            }),
+          ],
           onChanged: widget.isReadOnly ? null : onCategoryChanged,
         ),
         if (selectedValue == 'Other (specify)') ...[

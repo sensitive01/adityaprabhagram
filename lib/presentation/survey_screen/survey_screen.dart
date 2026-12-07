@@ -44,6 +44,7 @@ import './widgets/climate_change_section_widget.dart';
 import './widgets/organic_farming_section_widget.dart';
 import './widgets/itk_section_widget.dart';
 import './widgets/processing_value_addition_section_widget.dart';
+import './widgets/seed_production_section_widget.dart';
 
 // --- DATA MODELS ---
 
@@ -346,6 +347,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final Map<String, dynamic> _answers = {};
   int _currentQuestionIndex = 0;
   bool _isReviewMode = false;
+  bool _isReviewConfirmed = false;
   bool _isSubmitting = false;
   bool _isLoadingAnswers = false;
   bool _exitedViaAppBar = false;
@@ -396,6 +398,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// True when the questionnaire is showing Section P (Extension Services)
   /// P2 training needs matrix as a single structured screen.
   bool _isPSectionMode = false;
+
+  /// True when the questionnaire is showing Section Q (Gender, Women & Youth)
+  /// as a standalone specialized mode (when SEC-Q has 0 rows in _questions).
+  bool _isQSectionModeFlag = false;
 
   /// True when the questionnaire is showing Section R (Gender & Decision Making)
   /// as a single structured screen.
@@ -480,6 +486,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final GlobalKey<ProcessingValueAdditionSectionWidgetState>
       _processingSectionKey =
       GlobalKey<ProcessingValueAdditionSectionWidgetState>();
+
+  /// GlobalKey for Section M (Seed Production) widget.
+  final GlobalKey<SeedProductionSectionWidgetState> _seedProductionKey =
+      GlobalKey<SeedProductionSectionWidgetState>();
 
   /// Live sync state shown in the survey AppBar: Pending | Synchronised | Failed.
   String _syncStatus = 'Synchronised';
@@ -926,6 +936,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       _isLSectionMode ||
       _isOSectionMode ||
       _isPSectionMode ||
+      _isQSectionModeFlag ||
       _isRSectionMode ||
       _isSSectionMode ||
       _isTSectionMode ||
@@ -1167,6 +1178,41 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return _currentSectionId == iId;
   }
 
+  // ── Section M (Seed Production) helpers ───────────────────────────────────
+
+  String? get _mSectionId {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'M' || c == 'SEC-M' || t.contains('seed production')) {
+        return s['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  int get _mSectionDisplayOrder {
+    for (final s in _orderedSections) {
+      final c = (s['code'] as String? ?? '').toUpperCase();
+      final t = (s['title'] as String? ?? '').toLowerCase();
+      if (c == 'M' || c == 'SEC-M' || t.contains('seed production')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
+    }
+    return -1;
+  }
+
+  /// True when the questionnaire is showing Section M (Seed Production).
+  bool get _isSeedProductionSectionMode {
+    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+      return false;
+    }
+    if (_questions.isEmpty) return false;
+    final mId = _mSectionId;
+    if (mId == null) return false;
+    return _currentSectionId == mId;
+  }
+
   // ── Section L (Marketing of Farm Produce) helpers ─────────────────────────
 
   /// The section_id of Section L (Marketing of Farm Produce), or null if not found.
@@ -1353,7 +1399,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section Q (Gender, Women & Youth).
   bool get _isQSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive) return false;
+    if (_isReviewMode) return false;
+    if (_isQSectionModeFlag) return true;
+    if (_isAnySpecializedModeActive) return false;
     if (_questions.isEmpty) return false;
     final qId = _qSectionId;
     if (qId == null) return false;
@@ -1886,39 +1934,43 @@ class _SurveyScreenState extends State<SurveyScreen> {
       activate: () => setState(() => _isPSectionMode = true),
       deactivate: () => setState(() => _isPSectionMode = false),
       onNext: () {
-        final afterPId = _sectionAfterP;
-        if (afterPId != null) {
-          final firstIdx = _questions.indexWhere(
-            (q) => q.sectionId == afterPId,
-          );
-          if (firstIdx >= 0) {
-            setState(() {
-              _isPSectionMode = false;
-              _currentQuestionIndex = firstIdx;
-            });
-            return;
-          }
-          // afterP section exists but has no questions — check if it's Section R
-          final rId = _rSectionId;
-          if (_hasRSection && afterPId == rId) {
-            setState(() {
-              _isPSectionMode = false;
-              _isRSectionMode = true;
-            });
-            return;
+        final pOrder = _pSectionDisplayOrder;
+        if (_hasXSection && _xSectionDisplayOrder > pOrder) {
+          setState(() {
+            _isPSectionMode = false;
+            _isXSectionMode = true;
+          });
+          return;
+        }
+        if (_hasYSection && _ySectionDisplayOrder > pOrder) {
+          setState(() {
+            _isPSectionMode = false;
+            _isYSectionMode = true;
+          });
+          return;
+        }
+        if (_hasZSection && _zSectionDisplayOrder > pOrder) {
+          setState(() {
+            _isPSectionMode = false;
+            _isZSectionMode = true;
+          });
+          return;
+        }
+        int nextVisibleAfterP = -1;
+        for (int i = 0; i < _questions.length; i++) {
+          final q = _questions[i];
+          final secOrder = _sectionDisplayOrder(q.sectionId);
+          if (secOrder > pOrder && _isQuestionVisible(q)) {
+            nextVisibleAfterP = i;
+            break;
           }
         }
-        // No section after P with questions — check if R comes after P
-        if (_hasRSection) {
-          final pOrder = _pSectionDisplayOrder;
-          final rOrder = _rSectionDisplayOrder;
-          if (rOrder > pOrder) {
-            setState(() {
-              _isPSectionMode = false;
-              _isRSectionMode = true;
-            });
-            return;
-          }
+        if (nextVisibleAfterP >= 0) {
+          setState(() {
+            _isPSectionMode = false;
+            _currentQuestionIndex = nextVisibleAfterP;
+          });
+          return;
         }
         setState(() {
           _isPSectionMode = false;
@@ -1926,26 +1978,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
         });
       },
       onPrev: () {
-        // Return to the last visible P question (P-06)
-        final pId = _pSectionId;
-        if (pId != null) {
-          int lastPIdx = -1;
-          for (int i = _questions.length - 1; i >= 0; i--) {
-            if (_questions[i].sectionId == pId &&
-                _isQuestionVisible(_questions[i])) {
-              lastPIdx = i;
-              break;
-            }
-          }
-          if (lastPIdx >= 0) {
-            setState(() {
-              _isPSectionMode = false;
-              _currentQuestionIndex = lastPIdx;
-            });
-            return;
-          }
-        }
-        setState(() => _isPSectionMode = false);
+        _goToPreviousSectionBefore(
+          _pSectionDisplayOrder,
+          () => _isPSectionMode = false,
+        );
       },
     ),
   ];
@@ -2109,6 +2145,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isKSectionMode) return 10;
     if (_isLSectionMode) return 11;
     if (_isMarketingSectionMode) return 12;
+    if (_isSeedProductionSectionMode) return 13;
     if (_isOSectionMode) return 14;
     if (_isQSectionMode) return 17;
     if (_isRSectionMode) return 18;
@@ -2360,6 +2397,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (_isProcessingSectionMode) {
       return true; // Section I: all fields optional to proceed
+    }
+    if (_isSeedProductionSectionMode) {
+      return true; // Section M: all fields optional to proceed
     }
     if (_isCroppingPatternMode) {
       return true; // Q9 Cropping Pattern: all fields optional to proceed
@@ -3126,6 +3166,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       'is_l': _isLSectionMode,
       'is_o': _isOSectionMode,
       'is_p': _isPSectionMode,
+      'is_q': _isQSectionModeFlag,
       'is_r': _isRSectionMode,
       'is_s': _isSSectionMode,
       'is_t': _isTSectionMode,
@@ -3173,6 +3214,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     _isLSectionMode = raw['is_l'] == true;
     _isOSectionMode = raw['is_o'] == true;
     _isPSectionMode = raw['is_p'] == true;
+    _isQSectionModeFlag = raw['is_q'] == true;
     _isRSectionMode = raw['is_r'] == true;
     _isSSectionMode = raw['is_s'] == true;
     _isTSectionMode = raw['is_t'] == true;
@@ -3643,17 +3685,39 @@ class _SurveyScreenState extends State<SurveyScreen> {
       int nextIdx = -1;
       for (int i = 0; i < _questions.length; i++) {
         final q = _questions[i];
-        if (q.sectionId != curSecId && _sectionDisplayOrder(q.sectionId) > curOrder) {
+        if (q.sectionId != curSecId &&
+            _sectionDisplayOrder(q.sectionId) > curOrder &&
+            _isQuestionVisible(q)) {
           nextIdx = i;
           break;
         }
       }
-      if (nextIdx >= 0) {
-        setState(() => _currentQuestionIndex = nextIdx);
+      final nextOrder = nextIdx >= 0
+          ? _sectionDisplayOrder(_questions[nextIdx].sectionId)
+          : 999999;
+      if (_qSectionId != null &&
+          _qSectionDisplayOrder > curOrder &&
+          _qSectionDisplayOrder <= nextOrder) {
+        setState(() {
+          _qSectionPageIndex = 0;
+          _isQSectionModeFlag = true;
+        });
         return;
       }
-      if (_hasRSection && _rSectionDisplayOrder > curOrder) {
+      if (_hasRSection &&
+          _rSectionDisplayOrder > curOrder &&
+          _rSectionDisplayOrder <= nextOrder) {
         setState(() => _isRSectionMode = true);
+        return;
+      }
+      if (_hasTSection &&
+          _tSectionDisplayOrder > curOrder &&
+          _tSectionDisplayOrder <= nextOrder) {
+        setState(() => _isTSectionMode = true);
+        return;
+      }
+      if (nextIdx >= 0) {
+        setState(() => _currentQuestionIndex = nextIdx);
         return;
       }
       setState(() => _isReviewMode = true);
@@ -3680,10 +3744,60 @@ class _SurveyScreenState extends State<SurveyScreen> {
         final q = _questions[i];
         if (q.sectionId != qId) {
           final order = _sectionDisplayOrder(q.sectionId);
-          if (order > qOrder) {
+          if (order > qOrder && _isQuestionVisible(q)) {
             nextIdx = i;
             break;
           }
+        }
+      }
+      final nextOrder = nextIdx >= 0
+          ? _sectionDisplayOrder(_questions[nextIdx].sectionId)
+          : 999999;
+      if (_hasRSection &&
+          _rSectionDisplayOrder > qOrder &&
+          _rSectionDisplayOrder <= nextOrder) {
+        setState(() {
+          _isQSectionModeFlag = false;
+          _isRSectionMode = true;
+        });
+        return;
+      }
+      if (_hasTSection &&
+          _tSectionDisplayOrder > qOrder &&
+          _tSectionDisplayOrder <= nextOrder) {
+        setState(() {
+          _isQSectionModeFlag = false;
+          _isTSectionMode = true;
+        });
+        return;
+      }
+      if (nextIdx >= 0) {
+        setState(() {
+          _isQSectionModeFlag = false;
+          _currentQuestionIndex = nextIdx;
+        });
+        return;
+      }
+      setState(() {
+        _isQSectionModeFlag = false;
+        _isReviewMode = true;
+      });
+      return;
+    }
+
+    // ── Section M (Seed Production) mode: save data and advance to section after M ──
+    if (_isSeedProductionSectionMode) {
+      _seedProductionKey.currentState?.saveData();
+      final mId = _mSectionId;
+      final mOrder = _mSectionDisplayOrder;
+      int nextIdx = -1;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        if (q.sectionId != mId &&
+            _sectionDisplayOrder(q.sectionId) > mOrder &&
+            _isQuestionVisible(q)) {
+          nextIdx = i;
+          break;
         }
       }
       if (nextIdx >= 0) {
@@ -3692,11 +3806,33 @@ class _SurveyScreenState extends State<SurveyScreen> {
         });
         return;
       }
-      if (_hasRSection) {
+      if (_hasRSection && _rSectionDisplayOrder > mOrder) {
         setState(() => _isRSectionMode = true);
         return;
       }
-      setState(() => _isReviewMode = true);
+      if (_hasSSSection && _sSectionDisplayOrder > mOrder) {
+        setState(() => _isSSectionMode = true);
+        return;
+      }
+      if (_hasTSection && _tSectionDisplayOrder > mOrder) {
+        setState(() => _isTSectionMode = true);
+        return;
+      }
+      if (_hasXSection && _xSectionDisplayOrder > mOrder) {
+        setState(() => _isXSectionMode = true);
+        return;
+      }
+      if (_hasYSection && _ySectionDisplayOrder > mOrder) {
+        setState(() => _isYSectionMode = true);
+        return;
+      }
+      if (_hasZSection && _zSectionDisplayOrder > mOrder) {
+        setState(() => _isZSectionMode = true);
+        return;
+      }
+      setState(() {
+        _isReviewMode = true;
+      });
       return;
     }
 
@@ -3709,7 +3845,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         final q = _questions[i];
         if (q.sectionId != mId) {
           final qOrder = _sectionDisplayOrder(q.sectionId);
-          if (qOrder > mOrder) {
+          if (qOrder > mOrder && _isQuestionVisible(q)) {
             nextIdx = i;
             break;
           }
@@ -3719,6 +3855,30 @@ class _SurveyScreenState extends State<SurveyScreen> {
         setState(() {
           _currentQuestionIndex = nextIdx;
         });
+        return;
+      }
+      if (_hasRSection && _rSectionDisplayOrder > mOrder) {
+        setState(() => _isRSectionMode = true);
+        return;
+      }
+      if (_hasSSSection && _sSectionDisplayOrder > mOrder) {
+        setState(() => _isSSectionMode = true);
+        return;
+      }
+      if (_hasTSection && _tSectionDisplayOrder > mOrder) {
+        setState(() => _isTSectionMode = true);
+        return;
+      }
+      if (_hasXSection && _xSectionDisplayOrder > mOrder) {
+        setState(() => _isXSectionMode = true);
+        return;
+      }
+      if (_hasYSection && _ySectionDisplayOrder > mOrder) {
+        setState(() => _isYSectionMode = true);
+        return;
+      }
+      if (_hasZSection && _zSectionDisplayOrder > mOrder) {
+        setState(() => _isZSectionMode = true);
         return;
       }
       setState(() {
@@ -3990,15 +4150,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isRSectionMode) {
       final afterRId = _sectionAfterR;
       if (afterRId != null) {
-        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterRId);
-        if (firstIdx >= 0) {
-          setState(() {
-            _isRSectionMode = false;
-            _currentQuestionIndex = firstIdx;
-          });
-          return;
-        }
-        // afterR section has no questions — check if it's Section S
+        // Check specialized modes before falling back to raw DB questions
         final sId = _sSectionId;
         if (_hasSSSection && afterRId == sId) {
           setState(() {
@@ -4007,12 +4159,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
           });
           return;
         }
-        // afterR section has no questions — check if it's Section T
         final tId = _tSectionId;
         if (_hasTSection && afterRId == tId) {
           setState(() {
             _isRSectionMode = false;
             _isTSectionMode = true;
+          });
+          return;
+        }
+        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterRId);
+        if (firstIdx >= 0) {
+          setState(() {
+            _isRSectionMode = false;
+            _currentQuestionIndex = firstIdx;
           });
           return;
         }
@@ -4052,20 +4211,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_isSSectionMode) {
       final afterSId = _sectionAfterS;
       if (afterSId != null) {
-        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterSId);
-        if (firstIdx >= 0) {
-          setState(() {
-            _isSSectionMode = false;
-            _currentQuestionIndex = firstIdx;
-          });
-          return;
-        }
-        // afterS section has no questions — check if it's Section T
         final tId = _tSectionId;
         if (_hasTSection && afterSId == tId) {
           setState(() {
             _isSSectionMode = false;
             _isTSectionMode = true;
+          });
+          return;
+        }
+        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterSId);
+        if (firstIdx >= 0) {
+          setState(() {
+            _isSSectionMode = false;
+            _currentQuestionIndex = firstIdx;
           });
           return;
         }
@@ -4092,6 +4250,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // ── Section T mode: advance to section after T (or review) ───────────
     if (_isTSectionMode) {
       final tOrder = _tSectionDisplayOrder;
+      if (_hasPSection && _pSectionDisplayOrder > tOrder) {
+        setState(() {
+          _isTSectionMode = false;
+          _isPSectionMode = true;
+        });
+        return;
+      }
       if (_hasXSection && _xSectionDisplayOrder > tOrder) {
         setState(() {
           _isTSectionMode = false;
@@ -4500,16 +4665,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
           }
         }
       }
-      // Check Section T boundary: when leaving section before T → enter T mode.
+      // Check Section T boundary: when leaving section before T (or landing in T) → enter T mode.
       if (_hasTSection && !_isTSectionMode) {
         final beforeTId = _sectionBeforeT;
         final currentSecId4 = _questions[_currentQuestionIndex].sectionId;
-        if (beforeTId != null && currentSecId4 == beforeTId) {
-          final nextSecId4 = _questions[next].sectionId;
-          if (nextSecId4 != beforeTId) {
-            setState(() => _isTSectionMode = true);
-            return;
-          }
+        final nextSecId4 = _questions[next].sectionId;
+        if ((beforeTId != null &&
+                currentSecId4 == beforeTId &&
+                nextSecId4 != beforeTId) ||
+            nextSecId4 == _tSectionId) {
+          setState(() => _isTSectionMode = true);
+          return;
         }
       }
       // Check Section X boundary: when leaving section before X → enter X mode.
@@ -4655,6 +4821,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
         });
         return;
       }
+      if (_hasPSection && secOrder == _pSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _isPSectionMode = true;
+        });
+        return;
+      }
       if (_hasTSection && secOrder == _tSectionDisplayOrder) {
         setState(() {
           clearCurrentMode();
@@ -4673,6 +4846,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
         setState(() {
           clearCurrentMode();
           _isRSectionMode = true;
+        });
+        return;
+      }
+      if (_qSectionId != null && secOrder == _qSectionDisplayOrder) {
+        setState(() {
+          clearCurrentMode();
+          _qSectionPageIndex = 2;
+          _isQSectionModeFlag = true;
         });
         return;
       }
@@ -4782,13 +4963,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
           return;
         }
       }
-      // Check Section X (comes after T).
+      // Check Section X (comes after U).
       if (_hasXSection) {
         final xOrder = _xSectionDisplayOrder;
         if (!hasVisibleQuestionsAfterOrder(xOrder)) {
           setState(() {
             _isReviewMode = false;
             _isXSectionMode = true;
+          });
+          return;
+        }
+      }
+      // Check Section U (comes after T).
+      if (_hasPSection) {
+        final pOrder = _pSectionDisplayOrder;
+        if (!hasVisibleQuestionsAfterOrder(pOrder)) {
+          setState(() {
+            _isReviewMode = false;
+            _isPSectionMode = true;
           });
           return;
         }
@@ -4941,6 +5133,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (prevIdx >= 0) {
         final prevQ = _questions[prevIdx];
         setState(() {
+          _isQSectionModeFlag = false;
           _currentQuestionIndex = prevIdx;
           if (_hasLSection && prevQ.sectionId == _lSectionId) {
             _isLSectionMode = true;
@@ -4953,6 +5146,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         return;
       }
       setState(() {
+        _isQSectionModeFlag = false;
         _currentQuestionIndex = 0;
       });
       return;
@@ -4988,6 +5182,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (prevIdx >= 0) {
         final prevQ = _questions[prevIdx];
         setState(() {
+          _isQSectionModeFlag = false;
           _currentQuestionIndex = prevIdx;
           if (_hasLSection && prevQ.sectionId == _lSectionId) {
             _isLSectionMode = true;
@@ -5000,6 +5195,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         return;
       }
       setState(() {
+        _isQSectionModeFlag = false;
         _currentQuestionIndex = 0;
       });
       return;
@@ -5142,6 +5338,25 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
       setState(() {
         _currentQuestionIndex = 0;
+      });
+      return;
+    }
+
+    // ── In Section M (Seed Production) mode: go back to previous section ──
+    if (_isSeedProductionSectionMode) {
+      _seedProductionKey.currentState?.saveData();
+      final mId = _mSectionId;
+      final mOrder = _mSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != mId && _sectionDisplayOrder(q.sectionId) < mOrder) {
+          prevIdx = i;
+          break;
+        }
+      }
+      setState(() {
+        _currentQuestionIndex = prevIdx >= 0 ? prevIdx : 0;
       });
       return;
     }
@@ -5487,7 +5702,26 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
 
     // ── At first question of section after T: go back into T mode ──────────
-    // (handled generically via the section-before-X check above)
+    if (_hasTSection) {
+      final afterTId = _sectionAfterT;
+      if (afterTId != null) {
+        final currentSecId = _questions[_currentQuestionIndex].sectionId;
+        if (currentSecId == afterTId) {
+          final firstVisibleInAfterT = _questions.indexWhere(
+            (q) => q.sectionId == afterTId && _isQuestionVisible(q),
+          );
+          if (firstVisibleInAfterT == _currentQuestionIndex) {
+            setState(() => _isTSectionMode = true);
+            return;
+          }
+        }
+      }
+      final tId = _tSectionId;
+      if (tId != null && _questions[_currentQuestionIndex].sectionId == tId) {
+        setState(() => _isTSectionMode = true);
+        return;
+      }
+    }
 
     // ── At first question of section after L: go back into L mode ──────────
     if (_hasLSection) {
@@ -5776,6 +6010,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       _isLSectionMode = false;
       _isOSectionMode = false;
       _isPSectionMode = false;
+      _isQSectionModeFlag = false;
       _isRSectionMode = false;
       _isSSectionMode = false;
       _isTSectionMode = false;
@@ -6482,7 +6717,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       d3b.forEach((key, val) {
         if (val is Map) {
           final status = (val['status'] ?? '').toString().toLowerCase();
-          if (status.isNotEmpty && status != 'none') {
+          if (status == 'practicing' || status == 'seasonal') {
             final k = key.toString().toLowerCase();
             if (k.contains('crop') || k.contains('cereal') || k.contains('millet') || k.contains('pulse') || k.contains('oilseed')) {
               practicing.add('crop_production');
@@ -6502,6 +6737,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
               practicing.add('nursery');
             } else if (k.contains('market') || k.contains('trade')) {
               practicing.add('marketing_business');
+            } else if (k.contains('agroforestry')) {
+              practicing.add('agroforestry');
+            } else if (k.contains('sericulture')) {
+              practicing.add('sericulture');
+            } else if (k.contains('forest') || k.contains('ntfp') || k.contains('bamboo') || k.contains('medicinal')) {
+              practicing.add('forest_based');
+            } else if (k.contains('tourism') || k.contains('homestay') || k.contains('handicraft') || k.contains('handloom') || k.contains('input') || k.contains('other')) {
+              practicing.add('other_enterprises');
             }
           }
         }
@@ -6538,6 +6781,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (d36 == 'yes') {
       practicing.add('ipm');
       practicing.add('pest_management');
+    }
+
+    // 6. Check Section M (Seed Production) — link M1/M4 Yes to Training Matrix (Crop Production -> Improved seeds)
+    final mSaved = _answers[kSeedProductionKey];
+    if (mSaved is Map) {
+      final m1 = (mSaved['M1_produces_seed'] ?? '').toString().toLowerCase();
+      final m4 = (mSaved['M4_interested_training'] ?? '').toString().toLowerCase();
+      if (m1 == 'yes' || m4 == 'yes') {
+        practicing.add('crop_production');
+      }
     }
 
     return practicing;
@@ -6780,6 +7033,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isOrganicSectionMode ||
                         _isItkSectionMode ||
                         _isProcessingSectionMode ||
+                        _isSeedProductionSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||
@@ -6815,6 +7069,21 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       onEditQuestion: _isReadOnly ? null : _goToQuestion,
                       isReadOnly: _isReadOnly,
                       orderedSections: _orderedSections,
+                      householdId: widget.householdId,
+                      surveyStatus: _isReadOnly ? 'Submitted' : 'Draft',
+                      enumeratorName:
+                          SupabaseService
+                              .instance
+                              .currentUser
+                              ?.userMetadata?['full_name']
+                              as String? ??
+                          'Field Agent',
+                      clusterLocation: widget.householdName,
+                      isConfirmed: _isReviewConfirmed,
+                      onConfirmationChanged: _isReadOnly
+                          ? null
+                          : (val) =>
+                              setState(() => _isReviewConfirmed = val),
                       respondentDetailsWidget: _hasASection
                           ? RespondentDetailsSectionWidget(
                               householdId: widget.householdId,
@@ -6869,6 +7138,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
                           : null,
                       processingSectionWidget: _iSectionId != null
                           ? ProcessingValueAdditionSectionWidget(
+                              initialAnswers: _answers,
+                              isReadOnly: true,
+                            )
+                          : null,
+                      seedProductionWidget: _mSectionId != null
+                          ? SeedProductionSectionWidget(
                               initialAnswers: _answers,
                               isReadOnly: true,
                             )
@@ -6977,12 +7252,26 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               isReadOnly: true,
                             )
                           : null,
-                      genderDecisionMakingWidget: _hasRSection
+                      genderDecisionMakingWidget:
+                          (_hasRSection &&
+                              !(_orderedSections.any(
+                                (s) =>
+                                    ((s['code'] as String? ?? '')
+                                                .toUpperCase() ==
+                                            'R' ||
+                                        (s['code'] as String? ?? '')
+                                                .toUpperCase() ==
+                                            'SEC-R') &&
+                                    (s['title'] as String? ?? '')
+                                        .toLowerCase()
+                                        .contains('expenditure'),
+                              )))
                           ? GenderDecisionMakingReviewWidget(
                               answer: _answers[_kRGenderDecisionMakingKey],
                             )
                           : null,
-                      householdExpenditureWidget: _hasSSSection
+                      householdExpenditureWidget:
+                          (_hasRSection || _hasSSSection)
                           ? HouseholdExpenditureReviewWidget(
                               answer: _answers[_kSHouseholdExpenditureKey],
                             )
@@ -7643,6 +7932,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         },
                       ),
                     )
+                  : _isSeedProductionSectionMode
+                  ? SingleChildScrollView(
+                      key: const PageStorageKey('section_m_scroll'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet ? 40 : 16,
+                        vertical: 16,
+                      ),
+                      child: SeedProductionSectionWidget(
+                        key: _seedProductionKey,
+                        initialAnswers: _answers,
+                        isReadOnly: _isReadOnly,
+                        onDataChanged: (updated) {
+                          setState(() {
+                            _answers.addAll(updated);
+                          });
+                        },
+                      ),
+                    )
                   : SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7694,6 +8001,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isOrganicSectionMode ||
                     _isItkSectionMode ||
                     _isProcessingSectionMode ||
+                    _isSeedProductionSectionMode ||
                     _isKSectionMode ||
                     _isLSectionMode ||
                     _isOSectionMode ||
@@ -7721,6 +8029,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isOrganicSectionMode ||
                         _isItkSectionMode ||
                         _isProcessingSectionMode ||
+                        _isSeedProductionSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
                         _isOSectionMode ||
@@ -7949,7 +8258,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
                   return () => setState(() => _isReviewMode = true);
                 }(),
-                onSubmit: _isReviewMode ? _submitSurvey : null,
+                onSubmit: (_isReviewMode && (_isReviewConfirmed || _isReadOnly))
+                    ? _submitSurvey
+                    : null,
                 onSaveDraft: _saveDraft,
               )
             else

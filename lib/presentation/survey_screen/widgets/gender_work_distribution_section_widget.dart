@@ -104,6 +104,16 @@ class _GenderWorkDistributionSectionWidgetState
     extends State<GenderWorkDistributionSectionWidget> {
   late List<_ActivityRow> _rows;
   late TextEditingController _otherTextController;
+  int _currentGroupIndex = 0;
+  String? _expandedCode;
+
+  static const List<Map<String, String>> _kGroups = [
+    {'key': '01. Crop Production', 'title': '01. Crop Production Activities'},
+    {'key': '02. Livestock Management', 'title': '02. Livestock Management'},
+    {'key': '03. Post-harvest & Marketing', 'title': '03. Post-harvest, Processing & Marketing'},
+    {'key': '04. Forest & Household', 'title': '04. Forest & Household Activities'},
+    {'key': '05. Other Activities', 'title': '05. Other Activities'},
+  ];
 
   @override
   void initState() {
@@ -180,73 +190,238 @@ class _GenderWorkDistributionSectionWidgetState
     widget.onAnswer(payload);
   }
 
-  void _setFrequency(int rowIdx, String freq) {
-    if (widget.isReadOnly) return;
-    setState(() {
-      _rows[rowIdx].frequency = freq;
-    });
-    _emitAnswer();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final completedCount =
+        _rows.where((r) => r.whoPerforms.isNotEmpty).length;
+
+    if (widget.isReadOnly) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeaderCard(theme),
+          const SizedBox(height: 12),
+          for (final g in _kGroups) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              child: Text(
+                g['title']!,
+                style: GoogleFonts.manrope(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primary,
+                ),
+              ),
+            ),
+            ..._rowsForGroup(g['key']!).map(
+              (entry) => _buildActivityCard(
+                context,
+                theme,
+                entry.key,
+                entry.value,
+                forceExpanded: true,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    final currentGroup = _kGroups[_currentGroupIndex];
+    final groupRows = _rowsForGroup(currentGroup['key']!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Section header ──────────────────────────────────────────────────
+        _buildHeaderCard(theme),
+        const SizedBox(height: 14),
+
+        // ── Group Progress + Container ──────────────────────────────────────
         Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppTheme.primary.withAlpha(20),
+            color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.primary.withAlpha(40)),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Section Q',
-                  style: GoogleFonts.manrope(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Group ${_currentGroupIndex + 1} of ${_kGroups.length}',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                  Text(
+                    '$completedCount/${_rows.length} activities completed',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: List.generate(_kGroups.length, (i) {
+                  final active = i <= _currentGroupIndex;
+                  return Expanded(
+                    child: Container(
+                      height: 4,
+                      margin: EdgeInsets.only(
+                        right: i < _kGroups.length - 1 ? 4 : 0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? AppTheme.primary
+                            : theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                currentGroup['title']!,
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Gender based work distribution /\nfarm activity participation',
-                  style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                'Select an activity to record participation and frequency.',
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(height: 12),
+
+              // ── Expandable Activity rows for active group ─────────────────
+              ...groupRows.map(
+                (entry) => _buildActivityCard(
+                  context,
+                  theme,
+                  entry.key,
+                  entry.value,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton(
+                    onPressed: _currentGroupIndex > 0
+                        ? () => setState(() {
+                              _currentGroupIndex--;
+                              _expandedCode = null;
+                            })
+                        : null,
+                    child: const Text('Previous'),
+                  ),
+                  if (_currentGroupIndex < _kGroups.length - 1)
+                    FilledButton(
+                      onPressed: () => setState(() {
+                        _currentGroupIndex++;
+                        _expandedCode = null;
+                      }),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.primary,
+                      ),
+                      child: const Text('Next group'),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        'Last group',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-
-        // ── Activity rows ───────────────────────────────────────────────────
-        ..._rows.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final row = entry.value;
-          return _buildActivityCard(context, theme, idx, row);
-        }),
       ],
+    );
+  }
+
+  List<MapEntry<int, _ActivityRow>> _rowsForGroup(String groupKey) {
+    final result = <MapEntry<int, _ActivityRow>>[];
+    for (int i = 0; i < _rows.length && i < _kActivities.length; i++) {
+      if (_kActivities[i]['group'] == groupKey) {
+        result.add(MapEntry(i, _rows[i]));
+      }
+    }
+    return result;
+  }
+
+  Widget _buildHeaderCard(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppTheme.primary.withAlpha(20),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.primary.withAlpha(40)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.primary,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Section Q1',
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Gender-based Work Distribution /\nFarm Activity Participation',
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -254,64 +429,82 @@ class _GenderWorkDistributionSectionWidgetState
     BuildContext context,
     ThemeData theme,
     int idx,
-    _ActivityRow row,
-  ) {
+    _ActivityRow row, {
+    bool forceExpanded = false,
+  }) {
+    final isExpanded = forceExpanded || _expandedCode == row.code;
+    final subtitle = row.whoPerforms.isNotEmpty
+        ? row.whoPerforms
+        : 'Select participation';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isExpanded
+              ? AppTheme.primary
+              : theme.colorScheme.outlineVariant,
+          width: isExpanded ? 1.4 : 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Activity title row
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(20),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: AppTheme.primary.withAlpha(60)),
-                  ),
-                  child: Text(
-                    row.code,
-                    style: GoogleFonts.manrope(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primary,
+          // Expandable Activity title row
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: forceExpanded
+                ? null
+                : () => setState(() {
+                      _expandedCode = isExpanded ? null : row.code;
+                    }),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row.label,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.manrope(
+                            fontSize: 11.5,
+                            fontWeight: row.whoPerforms.isNotEmpty
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: row.whoPerforms.isNotEmpty
+                                ? AppTheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    row.label,
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurface,
+                  if (!forceExpanded)
+                    Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+
+          if (isExpanded) ...[
 
           // "Other" text field
           if (row.isOther)
@@ -449,79 +642,7 @@ class _GenderWorkDistributionSectionWidgetState
               ],
             ),
           ),
-
-          // Frequency options
-          if (row.whoPerforms != 'Not practised')
-            Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Column(
-              children: _kFrequencies.map((freq) {
-                final isSelected = row.frequency == freq;
-                return GestureDetector(
-                  onTap: () => _setFrequency(idx, freq),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.primary.withAlpha(15)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppTheme.primary
-                            : theme.colorScheme.outlineVariant,
-                        width: isSelected ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppTheme.primary
-                                  : theme.colorScheme.outline,
-                              width: isSelected ? 2 : 1.5,
-                            ),
-                            color: isSelected
-                                ? AppTheme.primary
-                                : Colors.transparent,
-                          ),
-                          child: isSelected
-                              ? const Icon(
-                                  Icons.circle,
-                                  size: 10,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          freq,
-                          style: GoogleFonts.manrope(
-                            fontSize: 13,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: isSelected
-                                ? AppTheme.primary
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+          ],
         ],
       ),
     );

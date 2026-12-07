@@ -14,20 +14,25 @@ class _SchemeItem {
   final String sector;
   String schemeName; // mutable for "other"
   String status; // "availed" | "not_availed" | ""
-  String aware; // N4: "Yes" | "No" | ""
+  String aware; // N4: "Aware" | "Partially aware" | "Not aware" | ""
   String applied; // N5: "Yes" | "No" | "Don't know" | ""
-  String benefitReceived; // N7: "Yes" | "No" | "Partly" | ""
-  String benefitType; // N8: structured benefit type
+  String benefitReceived; // N7: "Yes" | "No" | "Partly" | "Not applicable" | ""
+  List<String> benefitTypes; // N8: multi-select benefit types
+  String benefitOtherText; // N8: Other specify
   String utility;
   List<String> notAvailedReasons; // N9: structured reasons
   String reason;
-  String applicationStatus; // Pending | Approved | Rejected | Under process
+  String applicationStatus; // Pending / Under process | Approved | Rejected | Other / Not known
   String recipientMemberId;
   String financialYear;
   List<String> assistingAgencies; // N11: structured agencies ('No one' exclusive)
   String assistingAgency;
   List<String> assistanceNeeded; // N12: structured assistance needed
+  String n12NeedsAssistance; // N12: "Yes" | "No" | "Maybe" | ""
   bool? apgFacilitationRequested;
+  String implementingDepartment; // N13
+  String schemeCategory; // N13: "Central" | "State" | "Not sure" | ""
+  String n13BenefitText; // N13
 
   _SchemeItem({
     required this.id,
@@ -38,7 +43,8 @@ class _SchemeItem {
     this.aware = '',
     this.applied = '',
     this.benefitReceived = '',
-    this.benefitType = '',
+    List<String>? benefitTypes,
+    this.benefitOtherText = '',
     this.utility = '',
     List<String>? notAvailedReasons,
     this.reason = '',
@@ -48,8 +54,13 @@ class _SchemeItem {
     List<String>? assistingAgencies,
     this.assistingAgency = '',
     List<String>? assistanceNeeded,
+    this.n12NeedsAssistance = '',
     this.apgFacilitationRequested,
-  }) : notAvailedReasons = notAvailedReasons ?? [],
+    this.implementingDepartment = '',
+    this.schemeCategory = '',
+    this.n13BenefitText = '',
+  }) : benefitTypes = benefitTypes ?? [],
+       notAvailedReasons = notAvailedReasons ?? [],
        assistingAgencies = assistingAgencies ?? [],
        assistanceNeeded = assistanceNeeded ?? [];
 
@@ -62,7 +73,9 @@ class _SchemeItem {
     'n4_aware': aware,
     'n5_applied': applied,
     'n7_benefit_received': benefitReceived,
-    'n8_benefit_type': benefitType,
+    'n8_benefit_type': benefitTypes.isNotEmpty ? benefitTypes.join(', ') : '',
+    'n8_benefit_types': benefitTypes,
+    'n8_benefit_other': benefitOtherText,
     'utility': utility,
     'n9_reasons': notAvailedReasons,
     'reason': reason,
@@ -72,7 +85,11 @@ class _SchemeItem {
     'n11_assisting_agencies': assistingAgencies,
     'assisting_agency': assistingAgency,
     'n12_assistance_needed': assistanceNeeded,
+    'n12_needs_assistance': n12NeedsAssistance,
     'apg_facilitation_requested': apgFacilitationRequested,
+    if (implementingDepartment.isNotEmpty) 'implementing_department': implementingDepartment,
+    if (schemeCategory.isNotEmpty) 'scheme_category': schemeCategory,
+    if (n13BenefitText.isNotEmpty) 'n13_benefit_text': n13BenefitText,
   };
 
   factory _SchemeItem.fromJson(Map<String, dynamic> json) {
@@ -84,6 +101,20 @@ class _SchemeItem {
             .map((s) => s['sector'])
             .firstOrNull ??
         'Other Schemes';
+    var awareVal = (json['n4_aware'] as String?) ?? '';
+    if (awareVal == 'Yes') awareVal = 'Aware';
+    if (awareVal == 'No') awareVal = 'Not aware';
+
+    final parsedBenefitTypes = _toStringList(json['n8_benefit_types']);
+    if (parsedBenefitTypes.isEmpty) {
+      final legacy = (json['n8_benefit_type'] as String?)?.trim() ?? '';
+      if (legacy.isNotEmpty) {
+        parsedBenefitTypes.addAll(
+          legacy.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty),
+        );
+      }
+    }
+
     return _SchemeItem(
       id: persistedId.isNotEmpty ? persistedId : const Uuid().v4(),
       schemeCode: code,
@@ -92,10 +123,11 @@ class _SchemeItem {
           : defaultSector,
       schemeName: (json['scheme_name'] as String?) ?? '',
       status: (json['status'] as String?) ?? '',
-      aware: (json['n4_aware'] as String?) ?? '',
+      aware: awareVal,
       applied: (json['n5_applied'] as String?) ?? '',
       benefitReceived: (json['n7_benefit_received'] as String?) ?? '',
-      benefitType: (json['n8_benefit_type'] as String?) ?? '',
+      benefitTypes: parsedBenefitTypes,
+      benefitOtherText: (json['n8_benefit_other'] as String?) ?? '',
       utility: (json['utility'] as String?) ?? '',
       notAvailedReasons: _toStringList(json['n9_reasons']),
       reason: (json['reason'] as String?) ?? '',
@@ -105,7 +137,11 @@ class _SchemeItem {
       assistingAgencies: _toStringList(json['n11_assisting_agencies']),
       assistingAgency: (json['assisting_agency'] as String?) ?? '',
       assistanceNeeded: _toStringList(json['n12_assistance_needed']),
+      n12NeedsAssistance: (json['n12_needs_assistance'] as String?) ?? '',
       apgFacilitationRequested: json['apg_facilitation_requested'] as bool?,
+      implementingDepartment: (json['implementing_department'] as String?) ?? '',
+      schemeCategory: (json['scheme_category'] as String?) ?? '',
+      n13BenefitText: (json['n13_benefit_text'] as String?) ?? '',
     );
   }
 
@@ -213,33 +249,47 @@ const List<Map<String, String>> _kFixedSchemes = [
 ];
 
 const List<String> _kN8BenefitTypes = [
-  'Cash transfer',
-  'Subsidy / Input',
-  'Equipment / Asset',
+  'DBT / Cash transfer',
+  'Input / Seed / Planting material',
+  'Subsidy',
+  'Equipment / Machinery',
+  'Training',
+  'Wage employment',
   'Credit / Loan',
   'Insurance',
-  'Training / Capacity',
+  'Service / Infrastructure',
   'Other',
 ];
 
 const List<String> _kN9ReasonOptions = [
   'Not aware',
+  'Lack of information',
   'Not eligible',
-  'Lack of documents',
-  'Long / complex process',
-  'Application pending',
+  'Land / document issue',
+  'ID / document issue',
+  'Bank-related issue',
+  'Difficult application process',
+  'No internet / digital access',
+  'Distance to office / CSC',
+  'No official support',
   'Rejected',
-  'No facilitation',
+  'Not available locally',
   'Other',
 ];
 
 const List<String> _kN11AgencyOptions = [
-  'Self / Family',
-  'GP / VLW / ADO',
-  'Bank / CSC',
-  'SHG / FPO',
-  'APG / NGO',
+  'Panchayat',
+  'Government department',
+  'CSC',
+  'Bank',
+  'KVK / CAU / ICAR',
+  'SHG',
+  'FPO / Cooperative',
+  'NGO',
+  'Village leader / Community member',
+  'Family / Friend',
   'No one',
+  'Other',
 ];
 
 const List<String> _kN12AssistanceOptions = [
@@ -342,6 +392,8 @@ class SchemeMatrixSectionWidget extends StatefulWidget {
 
 class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   late List<_SchemeItem> _items;
+  final List<_SchemeItem> _n13Items = [];
+  bool? _n13HasOtherSchemes;
   int? _expandedIndex; // null = all collapsed
 
   // Text controllers for free-text fields (keyed by scheme_code + field)
@@ -360,7 +412,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     if (oldWidget.answer != widget.answer) {
       // Re-parse if the answer was loaded from DB after widget was created
       final newItems = _buildInitialItems();
-      for (int i = 0; i < _items.length; i++) {
+      for (int i = 0; i < _items.length && i < newItems.length; i++) {
         final newItem = newItems[i];
         _items[i].status = newItem.status;
         _items[i].utility = newItem.utility;
@@ -379,6 +431,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     // Parse saved matrix from answer
     final Map<String, _SchemeItem> savedByCode = {};
     final List<_SchemeItem> savedOthers = [];
+    _n13Items.clear();
     final raw = widget.answer;
     if (raw != null) {
       List<dynamic>? list;
@@ -394,7 +447,9 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         for (final item in list) {
           if (item is Map<String, dynamic>) {
             final parsed = _SchemeItem.fromJson(item);
-            if (parsed.schemeCode == 'other') {
+            if (parsed.schemeCode == 'n13_other') {
+              _n13Items.add(parsed);
+            } else if (parsed.schemeCode == 'other') {
               savedOthers.add(parsed);
             } else if (parsed.schemeCode.isNotEmpty) {
               savedByCode[parsed.schemeCode] = parsed;
@@ -402,6 +457,9 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           }
         }
       }
+    }
+    if (_n13Items.isNotEmpty) {
+      _n13HasOtherSchemes = true;
     }
 
     final result = <_SchemeItem>[];
@@ -433,7 +491,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           aware: saved.aware,
           applied: saved.applied,
           benefitReceived: saved.benefitReceived,
-          benefitType: saved.benefitType,
+          benefitTypes: List<String>.from(saved.benefitTypes),
+          benefitOtherText: saved.benefitOtherText,
           utility: saved.utility,
           notAvailedReasons: List<String>.from(saved.notAvailedReasons),
           reason: saved.reason,
@@ -443,6 +502,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           assistingAgencies: List<String>.from(saved.assistingAgencies),
           assistingAgency: saved.assistingAgency,
           assistanceNeeded: List<String>.from(saved.assistanceNeeded),
+          n12NeedsAssistance: saved.n12NeedsAssistance,
           apgFacilitationRequested: saved.apgFacilitationRequested,
         ));
       } else {
@@ -513,9 +573,15 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
       _ctrl('${item.id}_reason', item.reason);
       _ctrl('${item.id}_year', item.financialYear);
       _ctrl('${item.id}_agency', item.assistingAgency);
+      _ctrl('${item.id}_benefit_other', item.benefitOtherText);
       if (item.schemeCode == 'other') {
         _ctrl('${item.id}_other_name', item.schemeName);
       }
+    }
+    for (final item in _n13Items) {
+      _ctrl('${item.id}_n13_name', item.schemeName);
+      _ctrl('${item.id}_n13_dept', item.implementingDepartment);
+      _ctrl('${item.id}_n13_benefit', item.n13BenefitText);
     }
   }
 
@@ -529,6 +595,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     sync('${item.id}_reason', item.reason);
     sync('${item.id}_year', item.financialYear);
     sync('${item.id}_agency', item.assistingAgency);
+    sync('${item.id}_benefit_other', item.benefitOtherText);
     if (item.schemeCode == 'other') {
       sync('${item.id}_other_name', item.schemeName);
     }
@@ -543,7 +610,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   }
 
   void _notifyChange() {
-    final matrix = _items.map((i) => i.toJson()).toList();
+    final matrix = [
+      ..._items.map((i) => i.toJson()),
+      ..._n13Items.map((i) => i.toJson()),
+    ];
     widget.onMatrixAnswer(matrix);
   }
 
@@ -643,28 +713,194 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
 
         // ── Sector-wise expandable scheme accordions ────────────────────────
         ..._buildSectorAccordions(theme),
-        if (!widget.isReadOnly)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                setState(() {
-                  final newItem = _SchemeItem(
-                    id: const Uuid().v4(),
-                    schemeCode: 'other',
-                    sector: 'Other Schemes',
-                    schemeName: '',
-                  );
-                  _items.add(newItem);
-                  _expandedIndex = _items.length - 1;
-                });
-                _notifyChange();
-              },
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Other Central / State Scheme'),
-            ),
-          ),
+        const SizedBox(height: 12),
+        // ── N13: Other Central / State Government Schemes ───────────────────
+        _buildOtherSchemesN13Card(theme),
       ],
+    );
+  }
+
+  Widget _buildOtherSchemesN13Card(ThemeData theme) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'N13. Other Central / State Government Schemes',
+              style: GoogleFonts.manrope(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Are you receiving benefits from any other government scheme not listed above?',
+              style: GoogleFonts.manrope(
+                fontSize: 12.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('Yes'),
+                  selected: _n13HasOtherSchemes == true,
+                  selectedColor: AppTheme.primaryContainer,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (_) {
+                          setState(() {
+                            _n13HasOtherSchemes = true;
+                            if (_n13Items.isEmpty) {
+                              _n13Items.add(
+                                _SchemeItem(
+                                  id: const Uuid().v4(),
+                                  schemeCode: 'n13_other',
+                                  sector: 'Other Schemes',
+                                  schemeName: '',
+                                ),
+                              );
+                            }
+                          });
+                          _notifyChange();
+                        },
+                ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('No'),
+                  selected: _n13HasOtherSchemes == false,
+                  selectedColor: AppTheme.primaryContainer,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (_) {
+                          setState(() {
+                            _n13HasOtherSchemes = false;
+                            _n13Items.clear();
+                          });
+                          _notifyChange();
+                        },
+                ),
+              ],
+            ),
+            if (_n13HasOtherSchemes == true) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Record each additional scheme separately. If the respondent does not know the official scheme name, record the locally used name or describe the benefit received.',
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ..._n13Items.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final rec = entry.value;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Other scheme record ${idx + 1}',
+                              style: GoogleFonts.manrope(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
+                          if (_n13Items.length > 1 && !widget.isReadOnly)
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                              onPressed: () {
+                                setState(() => _n13Items.removeAt(idx));
+                                _notifyChange();
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      _buildTextField(
+                        controller: _ctrl('${rec.id}_n13_name', rec.schemeName),
+                        hint: 'Scheme name / locally known name',
+                        onChanged: (v) {
+                          rec.schemeName = v;
+                          _notifyChange();
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildTextField(
+                        controller: _ctrl('${rec.id}_n13_dept', rec.implementingDepartment),
+                        hint: 'Implementing department (if known)',
+                        onChanged: (v) {
+                          rec.implementingDepartment = v;
+                          _notifyChange();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _buildChoiceRow(
+                        label: 'Scheme category',
+                        options: const ['Central', 'State', 'Not sure'],
+                        selectedValue: rec.schemeCategory,
+                        onSelected: (v) {
+                          setState(() => rec.schemeCategory = v);
+                          _notifyChange();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _buildTextField(
+                        controller: _ctrl('${rec.id}_n13_benefit', rec.n13BenefitText),
+                        hint: 'Benefit received / support provided',
+                        maxLines: 2,
+                        onChanged: (v) {
+                          rec.n13BenefitText = v;
+                          _notifyChange();
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              }),
+              if (!widget.isReadOnly)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _n13Items.add(
+                        _SchemeItem(
+                          id: const Uuid().v4(),
+                          schemeCode: 'n13_other',
+                          sector: 'Other Schemes',
+                          schemeName: '',
+                        ),
+                      );
+                    });
+                    _notifyChange();
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add Another Scheme'),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -1222,8 +1458,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
 
                   // N4: Awareness per scheme
                   _buildChoiceRow(
-                    label: 'N4. Aware of this scheme?',
-                    options: const ['Yes', 'No'],
+                    label: 'N4. Awareness of this scheme',
+                    options: const ['Aware', 'Partially aware', 'Not aware'],
                     selectedValue: item.aware,
                     onSelected: (v) {
                       setState(() => item.aware = v);
@@ -1234,23 +1470,45 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
 
                   // N5: Applied for this scheme?
                   _buildChoiceRow(
-                    label: 'N5. Applied for this scheme?',
+                    label: 'N5. Has any household member applied?',
                     options: const ['Yes', 'No', "Don't know"],
                     selectedValue: item.applied,
                     onSelected: (v) {
                       setState(() {
                         item.applied = v;
+                        if (v != 'Yes') {
+                          item.applicationStatus = '';
+                        }
                         _syncDerivedStatus(item);
                       });
                       _notifyChange();
                     },
                   ),
+
+                  // N6: Application status (only if N5 == Yes)
+                  if (item.applied == 'Yes') ...[
+                    const SizedBox(height: 12),
+                    _buildChoiceRow(
+                      label: 'N6. Application status',
+                      options: const [
+                        'Pending / Under process',
+                        'Approved',
+                        'Rejected',
+                        'Other / Not known',
+                      ],
+                      selectedValue: item.applicationStatus,
+                      onSelected: (v) {
+                        setState(() => item.applicationStatus = v);
+                        _notifyChange();
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 12),
 
                   // N7: Benefit received?
                   _buildChoiceRow(
-                    label: 'N7. Benefit received?',
-                    options: const ['Yes', 'No', 'Partly'],
+                    label: 'N7. Has any household member received benefits?',
+                    options: const ['Yes', 'No', 'Partly', 'Not applicable'],
                     selectedValue: item.benefitReceived,
                     onSelected: (v) {
                       setState(() {
@@ -1306,34 +1564,57 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ],
                   ),
 
-                  // N8 & Utility fields (shown when availed / partly received)
+                  // N8, Member & N10 fields (shown when availed / partly received)
                   if (item.status == 'availed' ||
                       item.benefitReceived == 'Yes' ||
                       item.benefitReceived == 'Partly') ...[
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: _kN8BenefitTypes.contains(item.benefitType)
-                          ? item.benefitType
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'N8. Type of benefit received',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    Text(
+                      'N8. Type of benefit received (Select all applicable)',
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
                       ),
-                      items: _kN8BenefitTypes
-                          .map((b) => DropdownMenuItem(
-                                value: b,
-                                child: Text(b, style: const TextStyle(fontSize: 12)),
-                              ))
-                          .toList(),
-                      onChanged: widget.isReadOnly
-                          ? null
-                          : (v) {
-                              setState(() => item.benefitType = v ?? '');
-                              _notifyChange();
-                            },
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: _kN8BenefitTypes.map((opt) {
+                        final selected = item.benefitTypes.contains(opt);
+                        return FilterChip(
+                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          selected: selected,
+                          selectedColor: AppTheme.primaryContainer,
+                          onSelected: widget.isReadOnly
+                              ? null
+                              : (val) {
+                                  setState(() {
+                                    if (val) {
+                                      if (!item.benefitTypes.contains(opt)) {
+                                        item.benefitTypes.add(opt);
+                                      }
+                                    } else {
+                                      item.benefitTypes.remove(opt);
+                                    }
+                                  });
+                                  _notifyChange();
+                                },
+                        );
+                      }).toList(),
+                    ),
+                    if (item.benefitTypes.contains('Other')) ...[
+                      const SizedBox(height: 8),
+                      _buildTextField(
+                        controller: _ctrl('${item.id}_benefit_other', item.benefitOtherText),
+                        hint: 'Specify other benefit type',
+                        onChanged: (v) {
+                          item.benefitOtherText = v;
+                          _notifyChange();
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Text(
                       'Utility',
@@ -1351,42 +1632,22 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       maxLines: 3,
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: ['Pending', 'Approved', 'Rejected', 'Under process', 'Other'].contains(item.applicationStatus)
-                                ? item.applicationStatus
-                                : null,
-                            decoration: const InputDecoration(
-                              labelText: 'Application Status',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                            items: ['Approved', 'Pending', 'Under process', 'Rejected', 'Other']
-                                .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12))))
-                                .toList(),
-                            onChanged: widget.isReadOnly
-                                ? null
-                                : (v) {
-                                    setState(() => item.applicationStatus = v ?? '');
-                                    _notifyChange();
-                                  },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildTextField(
-                            controller: _ctrl('${item.id}_year', item.financialYear),
-                            hint: 'FY (e.g. 2024-25)',
-                            onChanged: (v) {
-                              item.financialYear = v;
-                              _notifyChange();
-                            },
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'N10. Year / financial year received',
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _ctrl('${item.id}_year', item.financialYear),
+                      hint: 'e.g. 2025-26; allow multiple entries',
+                      onChanged: (v) {
+                        item.financialYear = v;
+                        _notifyChange();
+                      },
                     ),
                     if (_getHouseholdMembers().isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -1461,132 +1722,126 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                   ],
 
-                  // N11: Assisting agency ('No one' exclusive)
-                  const SizedBox(height: 16),
-                  Text(
-                    'N11. Assisting agency / person',
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: _kN11AgencyOptions.map((opt) {
-                      final selected = item.assistingAgencies.contains(opt);
-                      return FilterChip(
-                        label: Text(opt, style: const TextStyle(fontSize: 11.5)),
-                        selected: selected,
-                        onSelected: widget.isReadOnly
-                            ? null
-                            : (val) {
-                                setState(() {
-                                  if (opt == 'No one') {
-                                    item.assistingAgencies = val ? ['No one'] : [];
-                                  } else {
-                                    item.assistingAgencies.remove('No one');
-                                    if (val) {
-                                      if (!item.assistingAgencies.contains(opt)) {
-                                        item.assistingAgencies.add(opt);
-                                      }
-                                    } else {
-                                      item.assistingAgencies.remove(opt);
-                                    }
-                                  }
-                                });
-                                _notifyChange();
-                              },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildTextField(
-                    controller: _ctrl('${item.id}_agency', item.assistingAgency),
-                    hint: 'Specify agency / person name (optional)',
-                    onChanged: (v) {
-                      item.assistingAgency = v;
-                      _notifyChange();
-                    },
-                  ),
-
-                  // N12: Assistance needed
-                  const SizedBox(height: 16),
-                  Text(
-                    'N12. Assistance needed',
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: _kN12AssistanceOptions.map((opt) {
-                      final selected = item.assistanceNeeded.contains(opt);
-                      return FilterChip(
-                        label: Text(opt, style: const TextStyle(fontSize: 11.5)),
-                        selected: selected,
-                        onSelected: widget.isReadOnly
-                            ? null
-                            : (val) {
-                                setState(() {
-                                  if (opt == 'None') {
-                                    item.assistanceNeeded = val ? ['None'] : [];
-                                  } else {
-                                    item.assistanceNeeded.remove('None');
-                                    if (val) {
-                                      if (!item.assistanceNeeded.contains(opt)) {
-                                        item.assistanceNeeded.add(opt);
-                                      }
-                                    } else {
-                                      item.assistanceNeeded.remove(opt);
-                                    }
-                                  }
-                                });
-                                _notifyChange();
-                              },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Request APG facilitation assistance?',
-                          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
+                  // N11: Assisting agency (shown if applied or received; 'No one' exclusive)
+                  if (item.applied == 'Yes' ||
+                      item.benefitReceived == 'Yes' ||
+                      item.benefitReceived == 'Partly' ||
+                      item.status == 'availed') ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'N11. Who helped the household access this scheme?',
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
                       ),
-                      ChoiceChip(
-                        label: const Text('Yes', style: TextStyle(fontSize: 11)),
-                        selected: item.apgFacilitationRequested == true,
-                        selectedColor: AppTheme.primaryContainer,
-                        onSelected: widget.isReadOnly
-                            ? null
-                            : (_) {
-                                setState(() => item.apgFacilitationRequested = true);
-                                _notifyChange();
-                              },
-                      ),
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        label: const Text('No', style: TextStyle(fontSize: 11)),
-                        selected: item.apgFacilitationRequested == false,
-                        selectedColor: AppTheme.primaryContainer,
-                        onSelected: widget.isReadOnly
-                            ? null
-                            : (_) {
-                                setState(() => item.apgFacilitationRequested = false);
-                                _notifyChange();
-                              },
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: _kN11AgencyOptions.map((opt) {
+                        final selected = item.assistingAgencies.contains(opt);
+                        return FilterChip(
+                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          selected: selected,
+                          selectedColor: AppTheme.primaryContainer,
+                          onSelected: widget.isReadOnly
+                              ? null
+                              : (val) {
+                                  setState(() {
+                                    if (opt == 'No one') {
+                                      item.assistingAgencies = val ? ['No one'] : [];
+                                    } else {
+                                      item.assistingAgencies.remove('No one');
+                                      if (val) {
+                                        if (!item.assistingAgencies.contains(opt)) {
+                                          item.assistingAgencies.add(opt);
+                                        }
+                                      } else {
+                                        item.assistingAgencies.remove(opt);
+                                      }
+                                    }
+                                  });
+                                  _notifyChange();
+                                },
+                        );
+                      }).toList(),
+                    ),
+                    if (item.assistingAgencies.contains('Other')) ...[
+                      const SizedBox(height: 8),
+                      _buildTextField(
+                        controller: _ctrl('${item.id}_agency', item.assistingAgency),
+                        hint: 'Specify other person / agency',
+                        onChanged: (v) {
+                          item.assistingAgency = v;
+                          _notifyChange();
+                        },
                       ),
                     ],
-                  ),
+                  ],
+
+                  // N12: Assistance needed (shown if not availed, pending, or requested)
+                  if (item.benefitReceived != 'Yes' ||
+                      item.applicationStatus == 'Pending / Under process' ||
+                      item.n12NeedsAssistance == 'Yes' ||
+                      item.n12NeedsAssistance == 'Maybe' ||
+                      item.apgFacilitationRequested == true) ...[
+                    const SizedBox(height: 16),
+                    _buildChoiceRow(
+                      label: 'N12. Does the household need assistance to access this scheme?',
+                      options: const ['Yes', 'No', 'Maybe'],
+                      selectedValue: item.n12NeedsAssistance,
+                      onSelected: (v) {
+                        setState(() {
+                          item.n12NeedsAssistance = v;
+                          if (v == 'Yes') {
+                            item.apgFacilitationRequested = true;
+                          } else if (v == 'No') {
+                            item.apgFacilitationRequested = false;
+                            item.assistanceNeeded.clear();
+                          }
+                        });
+                        _notifyChange();
+                      },
+                    ),
+                    if (item.n12NeedsAssistance == 'Yes' ||
+                        item.n12NeedsAssistance == 'Maybe' ||
+                        item.apgFacilitationRequested == true) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: _kN12AssistanceOptions.map((opt) {
+                          final selected = item.assistanceNeeded.contains(opt);
+                          return FilterChip(
+                            label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                            selected: selected,
+                            selectedColor: AppTheme.primaryContainer,
+                            onSelected: widget.isReadOnly
+                                ? null
+                                : (val) {
+                                    setState(() {
+                                      if (opt == 'None') {
+                                        item.assistanceNeeded = val ? ['None'] : [];
+                                      } else {
+                                        item.assistanceNeeded.remove('None');
+                                        if (val) {
+                                          if (!item.assistanceNeeded.contains(opt)) {
+                                            item.assistanceNeeded.add(opt);
+                                          }
+                                        } else {
+                                          item.assistanceNeeded.remove(opt);
+                                        }
+                                      }
+                                    });
+                                    _notifyChange();
+                                  },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
                 ],
               ),
             ),

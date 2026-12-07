@@ -19,25 +19,40 @@ class _FoodCategoryDef {
 }
 
 const List<_FoodCategoryDef> _kFoodCategories = [
-  _FoodCategoryDef(key: 'cereals', label: 'Cereals', examples: 'Rice, Maize, Millets, Wheat'),
-  _FoodCategoryDef(key: 'pulses', label: 'Pulses', examples: 'Beans, Peas, Lentils, Rajma'),
-  _FoodCategoryDef(key: 'oilseeds', label: 'Oilseeds / edible oils', examples: 'Mustard, Sesame, Edible oil'),
-  _FoodCategoryDef(key: 'vegetables', label: 'Vegetables', examples: 'Leafy greens, Potato, Tomato, Cabbage'),
-  _FoodCategoryDef(key: 'fruits', label: 'Fruits', examples: 'Banana, Orange, Apple, Wild fruits'),
-  _FoodCategoryDef(key: 'meat', label: 'Meat', examples: 'Pork, Beef, Mutton, Chicken'),
-  _FoodCategoryDef(key: 'fish', label: 'Fish', examples: 'Fresh fish, Dried fish, River catch'),
-  _FoodCategoryDef(key: 'dairy', label: 'Milk & dairy products', examples: 'Fresh milk, Curd, Butter, Cheese'),
-  _FoodCategoryDef(key: 'eggs', label: 'Eggs', examples: 'Poultry eggs, Duck eggs'),
+  _FoodCategoryDef(key: 'cereals', label: 'Cereals (Rice, Maize, Millets, etc.)', examples: ''),
+  _FoodCategoryDef(key: 'pulses', label: 'Pulses (Beans, Peas, Lentils, etc.)', examples: ''),
+  _FoodCategoryDef(key: 'oilseeds', label: 'Oilseeds/edible oils', examples: ''),
+  _FoodCategoryDef(key: 'vegetables', label: 'Vegetables', examples: ''),
+  _FoodCategoryDef(key: 'fruits', label: 'Fruits', examples: ''),
+  _FoodCategoryDef(key: 'meat', label: 'Meat', examples: ''),
+  _FoodCategoryDef(key: 'fish', label: 'Fish', examples: ''),
+  _FoodCategoryDef(key: 'dairy', label: 'Milk and dairy products', examples: ''),
+  _FoodCategoryDef(key: 'eggs', label: 'Eggs', examples: ''),
 ];
 
 const List<String> _kAcquisitionSources = [
   'Mainly own production',
-  'Partly own production & partly purchased',
+  'Partly own production and partly purchased',
   'Mainly purchased',
-  'Obtained from forest / natural resources',
-  'Received through PDS / other sources',
-  'Not available / insufficient',
+  'Obtained from forest/natural resources',
+  'Received through PDS/other sources',
+  'Not available/insufficient',
 ];
+
+String _normalizeAcquisitionSource(String raw) {
+  switch (raw.trim()) {
+    case 'Partly own production & partly purchased':
+      return 'Partly own production and partly purchased';
+    case 'Obtained from forest / natural resources':
+      return 'Obtained from forest/natural resources';
+    case 'Received through PDS / other sources':
+      return 'Received through PDS/other sources';
+    case 'Not available / insufficient':
+      return 'Not available/insufficient';
+    default:
+      return raw.trim();
+  }
+}
 
 const List<String> _kConsumptionFrequencies = [
   'Daily',
@@ -51,7 +66,6 @@ const List<String> _kKitchenGardenCrops = [
   'Vegetables',
   'Fruits',
   'Spices / Herbs',
-  'Both vegetables & fruits',
   'Other',
 ];
 
@@ -60,8 +74,7 @@ const List<String> _kKitchenGardenConstraints = [
   'Lack of space',
   'Lack of knowledge',
   'Time constraints',
-  'Lack of inputs / seeds',
-  'Wildlife / domestic animal damage',
+  'Lack of inputs',
   'Other',
 ];
 
@@ -84,14 +97,23 @@ class FoodSecuritySectionWidget extends StatefulWidget {
 
 class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
   bool? _yearRoundFoodSufficiency;
+  String _insufficiencySeason = '';
   String? _mealsPerDay;
   final Map<String, String> _acquisitionMatrix = {};
   String? _vegetableFrequency;
   String? _fruitFrequency;
   bool? _hasKitchenGarden;
   final Set<String> _kitchenGardenCrops = {};
+  String _kitchenGardenCropOther = '';
   bool? _usesOrganicItkInGarden;
+  String _organicItkPractice = '';
   final Set<String> _gardenConstraints = {};
+  String _gardenConstraintOther = '';
+
+  final _insufficiencySeasonCtrl = TextEditingController();
+  final _kitchenGardenCropOtherCtrl = TextEditingController();
+  final _organicItkPracticeCtrl = TextEditingController();
+  final _gardenConstraintOtherCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -107,6 +129,15 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     }
   }
 
+  @override
+  void dispose() {
+    _insufficiencySeasonCtrl.dispose();
+    _kitchenGardenCropOtherCtrl.dispose();
+    _organicItkPracticeCtrl.dispose();
+    _gardenConstraintOtherCtrl.dispose();
+    super.dispose();
+  }
+
   void _loadInitialData() {
     Map<String, dynamic> raw = {};
     if (widget.answer is Map) {
@@ -119,13 +150,21 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     }
 
     _yearRoundFoodSufficiency = raw['year_round_sufficiency'] as bool?;
+    _insufficiencySeason = (raw['insufficiency_season'] as String?) ?? '';
+    if (_insufficiencySeasonCtrl.text != _insufficiencySeason) {
+      _insufficiencySeasonCtrl.text = _insufficiencySeason;
+    }
     _mealsPerDay = raw['meals_per_day'] as String?;
 
     _acquisitionMatrix.clear();
     final matrixRaw = raw['acquisition_matrix'];
     if (matrixRaw is Map) {
       matrixRaw.forEach((k, v) {
-        if (v != null) _acquisitionMatrix[k.toString()] = v.toString();
+        if (v != null) {
+          _acquisitionMatrix[k.toString()] = _normalizeAcquisitionSource(
+            v.toString(),
+          );
+        }
       });
     }
 
@@ -135,16 +174,36 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
 
     _kitchenGardenCrops.clear();
     if (raw['kitchen_garden_crops'] is List) {
-      _kitchenGardenCrops.addAll(
-          (raw['kitchen_garden_crops'] as List).map((e) => e.toString()));
+      for (final item in (raw['kitchen_garden_crops'] as List)) {
+        final s = item.toString();
+        if (s == 'Both vegetables & fruits') {
+          _kitchenGardenCrops.addAll(const ['Vegetables', 'Fruits']);
+        } else {
+          _kitchenGardenCrops.add(s);
+        }
+      }
+    }
+    _kitchenGardenCropOther =
+        (raw['kitchen_garden_crop_other'] as String?) ?? '';
+    if (_kitchenGardenCropOtherCtrl.text != _kitchenGardenCropOther) {
+      _kitchenGardenCropOtherCtrl.text = _kitchenGardenCropOther;
     }
 
     _usesOrganicItkInGarden = raw['uses_organic_itk'] as bool?;
+    _organicItkPractice = (raw['organic_itk_practice'] as String?) ?? '';
+    if (_organicItkPracticeCtrl.text != _organicItkPractice) {
+      _organicItkPracticeCtrl.text = _organicItkPractice;
+    }
 
     _gardenConstraints.clear();
     if (raw['garden_constraints'] is List) {
       _gardenConstraints.addAll(
           (raw['garden_constraints'] as List).map((e) => e.toString()));
+    }
+    _gardenConstraintOther =
+        (raw['garden_constraint_other'] as String?) ?? '';
+    if (_gardenConstraintOtherCtrl.text != _gardenConstraintOther) {
+      _gardenConstraintOtherCtrl.text = _gardenConstraintOther;
     }
   }
 
@@ -152,14 +211,22 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     if (widget.isReadOnly) return;
     final payload = {
       'year_round_sufficiency': _yearRoundFoodSufficiency,
+      'insufficiency_season':
+          _yearRoundFoodSufficiency == false ? _insufficiencySeason : '',
       'meals_per_day': _mealsPerDay,
       'acquisition_matrix': _acquisitionMatrix,
       'vegetable_frequency': _vegetableFrequency,
       'fruit_frequency': _fruitFrequency,
       'has_kitchen_garden': _hasKitchenGarden,
       'kitchen_garden_crops': _kitchenGardenCrops.toList(),
+      'kitchen_garden_crop_other':
+          _kitchenGardenCrops.contains('Other') ? _kitchenGardenCropOther : '',
       'uses_organic_itk': _usesOrganicItkInGarden,
+      'organic_itk_practice':
+          _usesOrganicItkInGarden == true ? _organicItkPractice : '',
       'garden_constraints': _gardenConstraints.toList(),
+      'garden_constraint_other':
+          _gardenConstraints.contains('Other') ? _gardenConstraintOther : '',
     };
     widget.onAnswer(payload);
   }
@@ -213,15 +280,18 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
 
         // T1 & T2 Sufficiency & Meals
         Card(
+          margin: EdgeInsets.zero,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'T1. Do you have enough food for your household throughout the year?',
@@ -239,6 +309,8 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                           : (val) {
                               setState(() {
                                 _yearRoundFoodSufficiency = true;
+                                _insufficiencySeason = '';
+                                _insufficiencySeasonCtrl.clear();
                                 _notifyChange();
                               });
                             },
@@ -259,6 +331,23 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                     ),
                   ],
                 ),
+                if (_yearRoundFoodSufficiency == false) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _insufficiencySeasonCtrl,
+                    readOnly: widget.isReadOnly,
+                    decoration: const InputDecoration(
+                      labelText:
+                          'Which months / season is food insufficient? (optional)',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onChanged: (v) {
+                      _insufficiencySeason = v;
+                      _notifyChange();
+                    },
+                  ),
+                ],
 
                 const SizedBox(height: 16),
                 Text(
@@ -287,6 +376,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                 ),
               ],
             ),
+            ),
           ),
         ),
 
@@ -294,100 +384,130 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
 
         // T3 9-Category Acquisition Matrix
         Card(
+          margin: EdgeInsets.zero,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'T3. How does your household meet food requirements for the following categories?',
-                  style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Select the primary source of acquisition for each food category.',
-                  style: GoogleFonts.manrope(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 14),
-
-                ..._kFoodCategories.map((cat) => _buildFoodCategoryRow(cat)),
-              ],
+          child: SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'T3. How does your household meet food requirements for the following categories?',
+                    style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Select the primary source of acquisition for each food category.',
+                    style: GoogleFonts.manrope(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildT3MatrixTable(theme),
+                ],
+              ),
             ),
           ),
         ),
 
         const SizedBox(height: 16),
 
-        // T4 & T5 Consumption Frequencies
+        // T4 Vegetable Consumption Frequency
         Card(
+          margin: EdgeInsets.zero,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'T4. Do you consume vegetables regularly?',
-                  style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: _kConsumptionFrequencies.map((f) {
-                    final isSel = _vegetableFrequency == f;
-                    return ChoiceChip(
-                      label: Text(f),
-                      selected: isSel,
-                      selectedColor: AppTheme.primaryContainer,
-                      onSelected: widget.isReadOnly
-                          ? null
-                          : (val) {
-                              setState(() {
-                                _vegetableFrequency = val ? f : null;
-                                _notifyChange();
-                              });
-                            },
-                    );
-                  }).toList(),
-                ),
+          child: SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'T4. Do you consume vegetables daily?',
+                    style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _kConsumptionFrequencies.map((f) {
+                      final isSel = _vegetableFrequency == f;
+                      return ChoiceChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        label: Text(f),
+                        selected: isSel,
+                        selectedColor: AppTheme.primaryContainer,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  _vegetableFrequency = val ? f : null;
+                                  _notifyChange();
+                                });
+                              },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
 
-                const SizedBox(height: 16),
-                Text(
-                  'T5. Do you consume fruits regularly?',
-                  style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: _kConsumptionFrequencies.map((f) {
-                    final isSel = _fruitFrequency == f;
-                    return ChoiceChip(
-                      label: Text(f),
-                      selected: isSel,
-                      selectedColor: AppTheme.primaryContainer,
-                      onSelected: widget.isReadOnly
-                          ? null
-                          : (val) {
-                              setState(() {
-                                _fruitFrequency = val ? f : null;
-                                _notifyChange();
-                              });
-                            },
-                    );
-                  }).toList(),
-                ),
-              ],
+        const SizedBox(height: 16),
+
+        // T5 Fruit Consumption Frequency
+        Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'T5. Do you consume fruits regularly?',
+                    style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _kConsumptionFrequencies.map((f) {
+                      final isSel = _fruitFrequency == f;
+                      return ChoiceChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        label: Text(f),
+                        selected: isSel,
+                        selectedColor: AppTheme.primaryContainer,
+                        onSelected: widget.isReadOnly
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  _fruitFrequency = val ? f : null;
+                                  _notifyChange();
+                                });
+                              },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -396,6 +516,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
 
         // T6–T9 Kitchen Garden
         Card(
+          margin: EdgeInsets.zero,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -467,6 +588,10 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                                     _kitchenGardenCrops.add(c);
                                   } else {
                                     _kitchenGardenCrops.remove(c);
+                                    if (c == 'Other') {
+                                      _kitchenGardenCropOther = '';
+                                      _kitchenGardenCropOtherCtrl.clear();
+                                    }
                                   }
                                   _notifyChange();
                                 });
@@ -474,6 +599,22 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                       );
                     }).toList(),
                   ),
+                  if (_kitchenGardenCrops.contains('Other')) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _kitchenGardenCropOtherCtrl,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        labelText: 'Specify other crop(s)',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        _kitchenGardenCropOther = v;
+                        _notifyChange();
+                      },
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
                   Text(
@@ -506,12 +647,30 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                             : (val) {
                                 setState(() {
                                   _usesOrganicItkInGarden = false;
+                                  _organicItkPractice = '';
+                                  _organicItkPracticeCtrl.clear();
                                   _notifyChange();
                                 });
                               },
                       ),
                     ],
                   ),
+                  if (_usesOrganicItkInGarden == true) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _organicItkPracticeCtrl,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        labelText: 'Specify organic / ITK practice (optional)',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        _organicItkPractice = v;
+                        _notifyChange();
+                      },
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
                   Text(
@@ -536,6 +695,10 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                                     _gardenConstraints.add(con);
                                   } else {
                                     _gardenConstraints.remove(con);
+                                    if (con == 'Other') {
+                                      _gardenConstraintOther = '';
+                                      _gardenConstraintOtherCtrl.clear();
+                                    }
                                   }
                                   _notifyChange();
                                 });
@@ -543,6 +706,22 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                       );
                     }).toList(),
                   ),
+                  if (_gardenConstraints.contains('Other')) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _gardenConstraintOtherCtrl,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        labelText: 'Specify other constraint',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        _gardenConstraintOther = v;
+                        _notifyChange();
+                      },
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -552,86 +731,170 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     );
   }
 
-  Widget _buildFoodCategoryRow(_FoodCategoryDef cat) {
-    final theme = Theme.of(context);
-    final currentVal = _acquisitionMatrix[cat.key];
+  Widget _buildT3MatrixTable(ThemeData theme) {
+    final columnWidths = <int, TableColumnWidth>{
+      0: const FixedColumnWidth(42),
+      1: const FixedColumnWidth(148),
+      for (int i = 0; i < _kAcquisitionSources.length; i++)
+        i + 2: const FixedColumnWidth(112),
+    };
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: currentVal != null
-            ? AppTheme.primaryContainer.withAlpha(30)
-            : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: currentVal != null
-              ? AppTheme.primary.withAlpha(100)
-              : theme.colorScheme.outlineVariant,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Scroll horizontally to view all 6 columns →',
+          style: GoogleFonts.manrope(
+            fontSize: 11,
+            fontStyle: FontStyle.italic,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                cat.label,
-                style: GoogleFonts.manrope(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '(${cat.examples})',
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    fontSize: 11,
-                    color: theme.colorScheme.onSurfaceVariant,
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Table(
+                columnWidths: columnWidths,
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                border: TableBorder(
+                  horizontalInside: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withAlpha(140),
+                  ),
+                  verticalInside: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withAlpha(100),
                   ),
                 ),
+                children: [
+                  TableRow(
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryContainer.withAlpha(90),
+                    ),
+                    children: [
+                      _matrixHeaderCell('Sl.\nNo.', align: TextAlign.center),
+                      _matrixHeaderCell('Food category'),
+                      ..._kAcquisitionSources.map(
+                        (s) => _matrixHeaderCell(s, align: TextAlign.center),
+                      ),
+                    ],
+                  ),
+                  ...List.generate(_kFoodCategories.length, (idx) {
+                    final cat = _kFoodCategories[idx];
+                    final selected = _acquisitionMatrix[cat.key];
+                    final isEven = idx.isEven;
+                    return TableRow(
+                      decoration: BoxDecoration(
+                        color: isEven
+                            ? theme.colorScheme.surface
+                            : theme.colorScheme.surfaceContainerHighest
+                                  .withAlpha(55),
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            '${idx + 1}',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.manrope(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            cat.label,
+                            style: GoogleFonts.manrope(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        ..._kAcquisitionSources.map((source) {
+                          final isSelected = selected == source;
+                          return InkWell(
+                            onTap: widget.isReadOnly
+                                ? null
+                                : () {
+                                    setState(() {
+                                      if (isSelected) {
+                                        _acquisitionMatrix.remove(cat.key);
+                                      } else {
+                                        _acquisitionMatrix[cat.key] = source;
+                                      }
+                                      _notifyChange();
+                                    });
+                                  },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppTheme.primary
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppTheme.primary
+                                          : theme.colorScheme.outline.withAlpha(
+                                              150,
+                                            ),
+                                      width: isSelected ? 1.5 : 1.2,
+                                    ),
+                                  ),
+                                  child: isSelected
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 14,
+                                          color: Colors.white,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  }),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: currentVal,
-            hint: Text(
-              'Select source of requirement',
-              style: GoogleFonts.manrope(fontSize: 12),
             ),
-            decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-            ),
-            items: _kAcquisitionSources.map((s) {
-              return DropdownMenuItem(
-                value: s,
-                child: Text(
-                  s,
-                  style: GoogleFonts.manrope(fontSize: 12),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            }).toList(),
-            onChanged: widget.isReadOnly
-                ? null
-                : (val) {
-                    setState(() {
-                      if (val != null) {
-                        _acquisitionMatrix[cat.key] = val;
-                      } else {
-                        _acquisitionMatrix.remove(cat.key);
-                      }
-                      _notifyChange();
-                    });
-                  },
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _matrixHeaderCell(String text, {TextAlign align = TextAlign.left}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Text(
+        text,
+        textAlign: align,
+        style: GoogleFonts.manrope(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: AppTheme.primary,
+        ),
       ),
     );
   }

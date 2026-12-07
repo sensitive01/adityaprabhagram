@@ -31,8 +31,11 @@ class _ActivityRow {
   final String activityCode;
   final String activityLabel;
 
-  /// 'male' | 'female' | 'joint' | ''
+  /// 'male' | 'female' | 'joint' | 'other' | ''
   String decision;
+
+  /// Free text when decision == 'other'.
+  String otherSpecify;
 
   /// Free text remarks (stored as empty string when blank).
   String remarks;
@@ -42,6 +45,7 @@ class _ActivityRow {
     required this.activityCode,
     required this.activityLabel,
     this.decision = '',
+    this.otherSpecify = '',
     this.remarks = '',
   });
 
@@ -50,6 +54,7 @@ class _ActivityRow {
     'activity_code': activityCode,
     'activity_label': activityLabel,
     'decision': decision,
+    if (otherSpecify.isNotEmpty) 'other_specify': otherSpecify,
     'remarks': remarks,
   };
 
@@ -60,6 +65,7 @@ class _ActivityRow {
       activityCode: (json['activity_code'] as String?) ?? '',
       activityLabel: (json['activity_label'] as String?) ?? '',
       decision: (json['decision'] as String?) ?? '',
+      otherSpecify: (json['other_specify'] as String?) ?? '',
       remarks: (json['remarks'] as String?) ?? '',
     );
   }
@@ -91,11 +97,15 @@ class GenderDecisionMakingSectionWidget extends StatefulWidget {
   /// When true, all fields are read-only.
   final bool isReadOnly;
 
+  /// When false, hides legacy R-01/R-03/R-04/R-05 cards (used inside Section Q).
+  final bool showLegacySummaryCards;
+
   const GenderDecisionMakingSectionWidget({
     super.key,
     required this.answer,
     required this.onAnswer,
     this.isReadOnly = false,
+    this.showLegacySummaryCards = true,
   });
 
   @override
@@ -253,15 +263,19 @@ class _GenderDecisionMakingSectionWidgetState
       children: [
         _buildSectionHeader(theme),
         const SizedBox(height: 16),
-        _buildR01Card(theme),
-        const SizedBox(height: 12),
+        if (widget.showLegacySummaryCards) ...[
+          _buildR01Card(theme),
+          const SizedBox(height: 12),
+        ],
         _buildR02Card(theme),
-        const SizedBox(height: 12),
-        _buildR03Card(theme),
-        const SizedBox(height: 12),
-        _buildR04Card(theme),
-        const SizedBox(height: 12),
-        _buildR05Card(theme),
+        if (widget.showLegacySummaryCards) ...[
+          const SizedBox(height: 12),
+          _buildR03Card(theme),
+          const SizedBox(height: 12),
+          _buildR04Card(theme),
+          const SizedBox(height: 12),
+          _buildR05Card(theme),
+        ],
         const SizedBox(height: 8),
       ],
     );
@@ -430,8 +444,10 @@ class _GenderDecisionMakingSectionWidgetState
           ),
         ),
         const SizedBox(height: 8),
-        // Male / Female / Joint radio buttons on one line
-        Row(
+        // Male / Female / Joint / Other radio buttons
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
             _buildCompactRadio(
               theme: theme,
@@ -445,7 +461,6 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
-            const SizedBox(width: 4),
             _buildCompactRadio(
               theme: theme,
               value: 'female',
@@ -458,7 +473,6 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
-            const SizedBox(width: 4),
             _buildCompactRadio(
               theme: theme,
               value: 'joint',
@@ -471,8 +485,38 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
+            _buildCompactRadio(
+              theme: theme,
+              value: 'other',
+              label: 'Other',
+              groupValue: row.decision,
+              onChanged: widget.isReadOnly
+                  ? null
+                  : (v) {
+                      setState(() => _activityRows[index].decision = v ?? '');
+                      _notify();
+                    },
+            ),
           ],
         ),
+        if (row.decision == 'other') ...[
+          const SizedBox(height: 8),
+          TextFormField(
+            key: ValueKey('q2_other_${row.activityCode}'),
+            initialValue: row.otherSpecify,
+            readOnly: widget.isReadOnly,
+            decoration: InputDecoration(
+              hintText: 'Specify member / relationship',
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onChanged: (v) {
+              _activityRows[index].otherSpecify = v;
+              _notify();
+            },
+          ),
+        ],
         const SizedBox(height: 8),
         // Remarks field
         widget.isReadOnly

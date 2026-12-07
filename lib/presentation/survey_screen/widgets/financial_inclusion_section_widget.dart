@@ -93,6 +93,7 @@ class _FinancialInclusionSectionWidgetState
   String _p12ClaimReceived = '';
   final List<_InsuranceClaimItem> _p121Claims = [];
   final List<String> _p122NotReceivedReasons = [];
+  String _p122Other = '';
 
   final _p11OtherCtrl = TextEditingController();
   final _p21OtherCtrl = TextEditingController();
@@ -100,6 +101,8 @@ class _FinancialInclusionSectionWidgetState
   final _p7OtherCtrl = TextEditingController();
   final _p10OtherCtrl = TextEditingController();
   final _p111OtherCtrl = TextEditingController();
+  final _p122OtherCtrl = TextEditingController();
+  Map<String, dynamic>? _lastEmittedPayload;
 
   @override
   void initState() {
@@ -110,7 +113,8 @@ class _FinancialInclusionSectionWidgetState
   @override
   void didUpdateWidget(covariant FinancialInclusionSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.answer != widget.answer) {
+    if (oldWidget.answer != widget.answer &&
+        !identical(widget.answer, _lastEmittedPayload)) {
       _loadFromAnswer(widget.answer);
     }
   }
@@ -123,6 +127,7 @@ class _FinancialInclusionSectionWidgetState
     _p7OtherCtrl.dispose();
     _p10OtherCtrl.dispose();
     _p111OtherCtrl.dispose();
+    _p122OtherCtrl.dispose();
     super.dispose();
   }
 
@@ -197,10 +202,12 @@ class _FinancialInclusionSectionWidgetState
     _p122NotReceivedReasons
       ..clear()
       ..addAll((m['p12_2_not_received_reasons'] as List? ?? []).map((e) => e.toString()));
+    _p122Other = m['p12_2_other']?.toString() ?? '';
+    _p122OtherCtrl.text = _p122Other;
   }
 
   void _emit() {
-    widget.onAnswer({
+    final payload = {
       'p1_bank_account': _p1BankAccount,
       if (_p1BankAccount == 'Yes') ...{
         'p1_1_account_types': List<String>.from(_p11AccountTypes),
@@ -237,7 +244,10 @@ class _FinancialInclusionSectionWidgetState
       if (_p12ClaimReceived == 'Yes')
         'p12_1_claims': _p121Claims.map((c) => c.toJson()).toList(),
       'p12_2_not_received_reasons': List<String>.from(_p122NotReceivedReasons),
-    });
+      if (_p122NotReceivedReasons.contains('Other')) 'p12_2_other': _p122Other,
+    };
+    _lastEmittedPayload = payload;
+    widget.onAnswer(payload);
   }
 
   Widget _singleChips(
@@ -799,6 +809,7 @@ class _FinancialInclusionSectionWidgetState
                   final idx = entry.key;
                   final claim = entry.value;
                   return Container(
+                    key: ObjectKey(claim),
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
@@ -845,7 +856,9 @@ class _FinancialInclusionSectionWidgetState
                         Row(
                           children: [
                             Expanded(
+                              flex: 4,
                               child: DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 initialValue: ['Received', 'Pending', 'Rejected']
                                         .contains(claim.claimStatus)
                                     ? claim.claimStatus
@@ -856,7 +869,14 @@ class _FinancialInclusionSectionWidgetState
                                   border: OutlineInputBorder(),
                                 ),
                                 items: ['Received', 'Pending', 'Rejected']
-                                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                                    .map((s) => DropdownMenuItem(
+                                          value: s,
+                                          child: Text(
+                                            s,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 13),
+                                          ),
+                                        ))
                                     .toList(),
                                 onChanged: widget.isReadOnly
                                     ? null
@@ -870,6 +890,7 @@ class _FinancialInclusionSectionWidgetState
                             ),
                             const SizedBox(width: 8),
                             Expanded(
+                              flex: 3,
                               child: TextFormField(
                                 initialValue: claim.amount,
                                 readOnly: widget.isReadOnly,
@@ -887,6 +908,7 @@ class _FinancialInclusionSectionWidgetState
                             ),
                             const SizedBox(width: 8),
                             Expanded(
+                              flex: 2,
                               child: TextFormField(
                                 initialValue: claim.year,
                                 readOnly: widget.isReadOnly,
@@ -925,14 +947,35 @@ class _FinancialInclusionSectionWidgetState
           _card(
             'P12.2',
             'If a claim was not received, what was the main reason?',
-            _multiChips([
-              'Claim not filed',
-              'Application pending',
-              'Rejected',
-              'Lack of documents',
-              'Unaware of claim procedure',
-              'Other',
-            ], _p122NotReceivedReasons),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _multiChips([
+                  'Claim not filed',
+                  'Application pending',
+                  'Rejected',
+                  'Lack of documents',
+                  'Unaware of claim procedure',
+                  'Other',
+                ], _p122NotReceivedReasons),
+                if (_p122NotReceivedReasons.contains('Other')) ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _p122OtherCtrl,
+                    readOnly: widget.isReadOnly,
+                    decoration: const InputDecoration(
+                      labelText: 'Specify other reason',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onChanged: (v) {
+                      _p122Other = v;
+                      _emit();
+                    },
+                  ),
+                ],
+              ],
+            ),
           ),
         if (widget.onPrevious != null || widget.onNext != null) ...[
           const SizedBox(height: 8),

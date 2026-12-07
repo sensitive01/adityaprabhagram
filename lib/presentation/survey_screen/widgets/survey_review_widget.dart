@@ -4,11 +4,17 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../theme/app_theme.dart';
 import '../survey_screen.dart';
 
-class SurveyReviewWidget extends StatelessWidget {
+class SurveyReviewWidget extends StatefulWidget {
   final List<SurveyQuestion> questions;
   final Map<String, dynamic> answers;
   final ValueChanged<int>? onEditQuestion;
   final bool isReadOnly;
+  final String? householdId;
+  final String? surveyStatus;
+  final String? enumeratorName;
+  final String? clusterLocation;
+  final bool isConfirmed;
+  final ValueChanged<bool>? onConfirmationChanged;
 
   /// Ordered list of all active sections from survey_sections, each entry:
   /// { 'id': String, 'title': String, 'code': String, 'displayOrder': int }
@@ -71,6 +77,7 @@ class SurveyReviewWidget extends StatelessWidget {
   final Widget? organicFarmingWidget;
   final Widget? itkSectionWidget;
   final Widget? processingSectionWidget;
+  final Widget? seedProductionWidget;
   final Widget? seasonalityWidget;
   final Widget? householdIncomeWidget;
   final Widget? produceMarketingWidget;
@@ -86,6 +93,12 @@ class SurveyReviewWidget extends StatelessWidget {
     required this.answers,
     this.onEditQuestion,
     this.isReadOnly = false,
+    this.householdId,
+    this.surveyStatus,
+    this.enumeratorName,
+    this.clusterLocation,
+    this.isConfirmed = false,
+    this.onConfirmationChanged,
     this.orderedSections = const [],
     this.pestWidget,
     this.livestockWidget,
@@ -105,6 +118,7 @@ class SurveyReviewWidget extends StatelessWidget {
     this.organicFarmingWidget,
     this.itkSectionWidget,
     this.processingSectionWidget,
+    this.seedProductionWidget,
     this.seasonalityWidget,
     this.householdIncomeWidget,
     this.produceMarketingWidget,
@@ -116,8 +130,117 @@ class SurveyReviewWidget extends StatelessWidget {
   });
 
   @override
+  State<SurveyReviewWidget> createState() => _SurveyReviewWidgetState();
+}
+
+class _ReviewGroup {
+  final String id;
+  final String label;
+  final List<Widget> children;
+
+  const _ReviewGroup({
+    required this.id,
+    required this.label,
+    required this.children,
+  });
+}
+
+class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
+  final Set<String> _expandedGroupIds = {};
+  bool _expandAll = false;
+
+  String _groupKeyForSection(String code, String title) {
+    final c = code.toUpperCase();
+    final t = title.toLowerCase();
+    if (c == 'A' || c == 'SEC-A' || c.startsWith('A-') ||
+        c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1' ||
+        c == 'C' || c == 'SEC-C' || c.startsWith('C-') || c == 'C10' || c == 'SEC-C10') {
+      return 'A-C';
+    }
+    if (c == 'D' || c == 'SEC-D' || c.startsWith('D-') ||
+        c == 'E' || c == 'SEC-E' || t.contains('livestock') || t.contains('crop')) {
+      return 'D-E';
+    }
+    if (c == 'F' || c == 'SEC-F' || t.contains('climate') ||
+        c == 'G' || c == 'SEC-G' || t.contains('organic') || t.contains('soil')) {
+      return 'F-G';
+    }
+    if (c == 'H' || c == 'SEC-H' || t.contains('itk') || t.contains('indigenous') ||
+        c == 'I' || c == 'SEC-I' || t.contains('processing')) {
+      return 'H-I';
+    }
+    if (c == 'J' || c == 'SEC-J' || t.contains('income') ||
+        c == 'K' || c == 'SEC-K' || t.contains('seasonality') || t.contains('employment') ||
+        c == 'L' || c == 'SEC-L' || t.contains('marketing')) {
+      return 'J-L';
+    }
+    if (c == 'M' || c == 'SEC-M' || t.contains('seed') ||
+        c == 'N' || c == 'SEC-N' || t.contains('scheme') ||
+        c == 'O' || c == 'SEC-O' || t.contains('extension') ||
+        c == 'P' || c == 'SEC-P' || t.contains('financial')) {
+      return 'M-P';
+    }
+    if (c == 'Q' || c == 'SEC-Q' || t.contains('gender') || t.contains('women')) {
+      return 'Q';
+    }
+    if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) {
+      return 'R';
+    }
+    if (c == 'S' || c == 'SEC-S' || t.contains('operational')) {
+      return 'S';
+    }
+    if (c == 'T' || c == 'SEC-T' || t.contains('food security')) {
+      return 'T';
+    }
+    if (c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill')) {
+      return 'U';
+    }
+    if (c == 'V' || c == 'SEC-V' || t.contains('border')) {
+      return 'V';
+    }
+    if (c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || t.contains('priority needs')) {
+      return 'W';
+    }
+    if (c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || t.contains('enumerator observation')) {
+      return 'X';
+    }
+    return 'OTHER';
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final questions = widget.questions;
+    final answers = widget.answers;
+    final orderedSections = widget.orderedSections;
+    final respondentDetailsWidget = widget.respondentDetailsWidget;
+    final householdProfileWidget = widget.householdProfileWidget;
+    final householdAssetsWidget = widget.householdAssetsWidget;
+    final agriculturalInfoWidget = widget.agriculturalInfoWidget;
+    final livestockWidget = widget.livestockWidget;
+    final climateChangeWidget = widget.climateChangeWidget;
+    final organicFarmingWidget = widget.organicFarmingWidget;
+    final itkSectionWidget = widget.itkSectionWidget;
+    final processingSectionWidget = widget.processingSectionWidget;
+    final householdIncomeWidget = widget.householdIncomeWidget;
+    final seasonalityWidget = widget.seasonalityWidget;
+    final produceMarketingWidget = widget.produceMarketingWidget;
+    final seedProductionWidget = widget.seedProductionWidget;
+    final schemeMatrixWidget = widget.schemeMatrixWidget;
+    final extensionServicesWidget = widget.extensionServicesWidget;
+    final financialInclusionWidget = widget.financialInclusionWidget;
+    final genderParticipationWidget = widget.genderParticipationWidget;
+    final genderDecisionMakingWidget = widget.genderDecisionMakingWidget;
+    final genderWorkDistributionWidget = widget.genderWorkDistributionWidget;
+    final householdExpenditureWidget = widget.householdExpenditureWidget;
+    final operationalGapWidget = widget.operationalGapWidget;
+    final foodSecurityWidget = widget.foodSecurityWidget;
+    final p2TrainingNeedsWidget = widget.p2TrainingNeedsWidget;
+    final borderSpecificConstraintsWidget =
+        widget.borderSpecificConstraintsWidget;
+    final householdPriorityNeedsWidget = widget.householdPriorityNeedsWidget;
+    final enumeratorObservationWidget = widget.enumeratorObservationWidget;
+    final pestWidget = widget.pestWidget;
 
     // Mirror the same conditional-visibility logic used in survey_screen.dart.
     bool isVisible(SurveyQuestion q) {
@@ -204,8 +327,13 @@ class SurveyReviewWidget extends StatelessWidget {
     //   3. Any section titles in `sections` that were NOT matched by orderedSections
     //      are appended at the end (safety fallback).
 
-    final List<Widget> sectionSlivers = [];
+    final Map<String, List<Widget>> groupedChildren = {};
     final handledTitles = <String>{};
+
+    void addToGroup(String code, String title, Widget child) {
+      final gid = _groupKeyForSection(code, title);
+      groupedChildren.putIfAbsent(gid, () => []).add(child);
+    }
 
     if (orderedSections.isNotEmpty) {
       for (final sec in orderedSections) {
@@ -216,10 +344,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'A' || code == 'SEC-A' || code.startsWith('A-')) &&
             respondentDetailsWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: respondentDetailsWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: respondentDetailsWidget,
             ),
           );
           continue;
@@ -229,10 +359,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'B' || code == 'SEC-B' || code.startsWith('B-') || code == 'B1' || code == 'SEC-B1') &&
             householdProfileWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: householdProfileWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: householdProfileWidget,
             ),
           );
           continue;
@@ -242,10 +374,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'C' || code == 'SEC-C' || code.startsWith('C-') || code == 'C10' || code == 'SEC-C10') &&
             householdAssetsWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: householdAssetsWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: householdAssetsWidget,
             ),
           );
           continue;
@@ -255,10 +389,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'D' || code == 'SEC-D' || code.startsWith('D-')) &&
             agriculturalInfoWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: agriculturalInfoWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: agriculturalInfoWidget,
             ),
           );
           continue;
@@ -267,10 +403,12 @@ class SurveyReviewWidget extends StatelessWidget {
         // Section E: render the Livestock Inventory & Management widget
         if ((code == 'E' || code == 'SEC-E' || title.contains('Livestock')) && livestockWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: livestockWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: livestockWidget,
             ),
           );
           continue;
@@ -280,10 +418,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'F' || code == 'SEC-F' || title.contains('Climate Change')) &&
             climateChangeWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: climateChangeWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: climateChangeWidget,
             ),
           );
           continue;
@@ -293,10 +433,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'G' || code == 'SEC-G' || title.contains('Organic')) &&
             organicFarmingWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: organicFarmingWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: organicFarmingWidget,
             ),
           );
           continue;
@@ -306,10 +448,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'H' || code == 'SEC-H' || title.contains('Indigenous Technical Knowledge') || title.contains('ITK')) &&
             itkSectionWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: itkSectionWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: itkSectionWidget,
             ),
           );
           continue;
@@ -319,10 +463,27 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'I' || code == 'SEC-I' || title.contains('Processing') || title.contains('Value Addition')) &&
             processingSectionWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: processingSectionWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: processingSectionWidget,
+            ),
+          );
+          continue;
+        }
+
+        // Section M: render Seed Production widget
+        if ((code == 'M' || code == 'SEC-M' || title.contains('Seed Production')) &&
+            seedProductionWidget != null) {
+          handledTitles.add(title);
+          addToGroup(
+            code,
+            title,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: seedProductionWidget,
             ),
           );
           continue;
@@ -332,10 +493,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'J' || code == 'SEC-J' || title.contains('Income')) &&
             householdIncomeWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: householdIncomeWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: householdIncomeWidget,
             ),
           );
           continue;
@@ -345,10 +508,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'K' || code == 'SEC-K' || title.contains('Seasonality') || title.contains('Employment Calendar')) &&
             seasonalityWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: seasonalityWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: seasonalityWidget,
             ),
           );
           continue;
@@ -358,10 +523,12 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'L' || code == 'SEC-L' || title.contains('Marketing') || title.contains('Farm Produce')) &&
             produceMarketingWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: produceMarketingWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: produceMarketingWidget,
             ),
           );
           continue;
@@ -370,10 +537,12 @@ class SurveyReviewWidget extends StatelessWidget {
         // Section N / O: render the combined scheme matrix widget (Govt Schemes)
         if ((code == 'N' || code == 'SEC-N' || (code == 'O' && title.contains('Scheme')) || title.contains('Schemes')) && schemeMatrixWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: schemeMatrixWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: schemeMatrixWidget,
             ),
           );
           continue;
@@ -382,10 +551,12 @@ class SurveyReviewWidget extends StatelessWidget {
         // Section U: render the training needs widget
         if ((code == 'U' || code == 'SEC-U' || code == 'P2' || code == 'SEC-P2' || title.contains('Training') || title.contains('Need Assessment')) && p2TrainingNeedsWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: p2TrainingNeedsWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: p2TrainingNeedsWidget,
             ),
           );
           continue;
@@ -396,18 +567,20 @@ class SurveyReviewWidget extends StatelessWidget {
             (genderParticipationWidget != null || genderDecisionMakingWidget != null || genderWorkDistributionWidget != null)) {
           handledTitles.add(title);
           if (genderParticipationWidget != null) {
-            sectionSlivers.add(
+            addToGroup(
+              code,
+              title,
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: genderParticipationWidget!,
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: genderParticipationWidget,
               ),
             );
           } else {
             if (genderDecisionMakingWidget != null) {
-              sectionSlivers.add(genderDecisionMakingWidget!);
+              addToGroup(code, title, genderDecisionMakingWidget);
             }
             if (genderWorkDistributionWidget != null) {
-              sectionSlivers.add(genderWorkDistributionWidget!);
+              addToGroup(code, title, genderWorkDistributionWidget);
             }
           }
           continue;
@@ -418,10 +591,12 @@ class SurveyReviewWidget extends StatelessWidget {
             !title.toLowerCase().contains('scheme') &&
             extensionServicesWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: extensionServicesWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: extensionServicesWidget,
             ),
           );
           continue;
@@ -433,10 +608,12 @@ class SurveyReviewWidget extends StatelessWidget {
             !title.toLowerCase().contains('skill') &&
             financialInclusionWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: financialInclusionWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: financialInclusionWidget,
             ),
           );
           continue;
@@ -447,10 +624,12 @@ class SurveyReviewWidget extends StatelessWidget {
             !title.toLowerCase().contains('expenditure') &&
             operationalGapWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: operationalGapWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: operationalGapWidget,
             ),
           );
           continue;
@@ -460,17 +639,19 @@ class SurveyReviewWidget extends StatelessWidget {
         if ((code == 'R' || code == 'SEC-R' || title.contains('Expenditure')) &&
             householdExpenditureWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(householdExpenditureWidget!);
+          addToGroup(code, title, householdExpenditureWidget);
           continue;
         }
 
         // Section T: render Food Security & Nutrition widget
         if ((code == 'T' || code == 'SEC-T' || title.contains('Food Security')) && foodSecurityWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(
+          addToGroup(
+            code,
+            title,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: foodSecurityWidget!,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: foodSecurityWidget,
             ),
           );
           continue;
@@ -479,26 +660,25 @@ class SurveyReviewWidget extends StatelessWidget {
         // Section V: render the border-specific constraints widget
         if ((code == 'V' || code == 'SEC-V' || title.contains('Border')) && borderSpecificConstraintsWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(borderSpecificConstraintsWidget!);
+          addToGroup(code, title, borderSpecificConstraintsWidget);
           continue;
         }
 
         // Section W / Y: render the household priority needs widget
         if ((code == 'W' || code == 'SEC-W' || code == 'Y' || code == 'SEC-Y' || title.contains('Priority Needs')) && householdPriorityNeedsWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(householdPriorityNeedsWidget!);
+          addToGroup(code, title, householdPriorityNeedsWidget);
           continue;
         }
 
         // Section X / Z: render the enumerator observation widget
         if ((code == 'X' || code == 'SEC-X' || code == 'Z' || code == 'SEC-Z' || title.contains('Enumerator Observation')) && enumeratorObservationWidget != null) {
           handledTitles.add(title);
-          sectionSlivers.add(enumeratorObservationWidget!);
+          addToGroup(code, title, enumeratorObservationWidget);
           continue;
         }
 
         if (sections.containsKey(title)) {
-          // For Section O, filter out O-01 and O-02 if schemeMatrixWidget handles them
           final sectionQs = sections[title]!;
           final filteredQs =
               (code == 'O' || code == 'SEC-O') && schemeMatrixWidget != null
@@ -512,7 +692,9 @@ class SurveyReviewWidget extends StatelessWidget {
               : sectionQs;
           if (filteredQs.isNotEmpty) {
             handledTitles.add(title);
-            sectionSlivers.add(
+            addToGroup(
+              code,
+              title,
               _buildSectionSliver(
                 context,
                 theme,
@@ -530,7 +712,9 @@ class SurveyReviewWidget extends StatelessWidget {
       // Fallback: emit any section titles not covered by orderedSections
       for (final entry in sections.entries) {
         if (!handledTitles.contains(entry.key)) {
-          sectionSlivers.add(
+          addToGroup(
+            '',
+            entry.key,
             _buildSectionSliver(
               context,
               theme,
@@ -542,10 +726,10 @@ class SurveyReviewWidget extends StatelessWidget {
         }
       }
     } else {
-      // No orderedSections provided — fall back to original behaviour:
-      // render question sections in the order they appear, then pestWidget last.
       for (final entry in sections.entries) {
-        sectionSlivers.add(
+        addToGroup(
+          '',
+          entry.key,
           _buildSectionSliver(
             context,
             theme,
@@ -556,82 +740,373 @@ class SurveyReviewWidget extends StatelessWidget {
         );
       }
       if (pestWidget != null) {
-        sectionSlivers.add(pestWidget!);
+        addToGroup('D', 'Agriculture', pestWidget);
       }
       if (livestockWidget != null) {
-        sectionSlivers.add(livestockWidget!);
+        addToGroup('E', 'Livestock', livestockWidget);
       }
     }
+
+    const groupDefs = <Map<String, String>>[
+      {'id': 'A-C', 'label': 'A–C: Household profile and assets'},
+      {'id': 'D-E', 'label': 'D–E: Agriculture, crops and livestock'},
+      {'id': 'F-G', 'label': 'F–G: Climate, natural farming and soil'},
+      {'id': 'H-I', 'label': 'H–I: Other livelihood and processing'},
+      {'id': 'J-L', 'label': 'J–L: Income, seasonality and markets'},
+      {'id': 'M-P', 'label': 'M–P: Seed, schemes, extension and finance'},
+      {'id': 'Q', 'label': 'Q: Gender, women and youth'},
+      {'id': 'R', 'label': 'R: Major household expenditure'},
+      {'id': 'S', 'label': 'S: Operational gaps'},
+      {'id': 'T', 'label': 'T: Food security and nutrition'},
+      {'id': 'U', 'label': 'U: Skill and training needs'},
+      {'id': 'V', 'label': 'V: Border-specific constraints'},
+      {'id': 'W', 'label': 'W: Household priority needs'},
+      {'id': 'X', 'label': 'X: Enumerator observation and closure'},
+      {'id': 'OTHER', 'label': 'Additional survey questions'},
+    ];
+
+    final reviewGroups = <_ReviewGroup>[
+      for (final def in groupDefs)
+        if ((groupedChildren[def['id']!] ?? const []).isNotEmpty)
+          _ReviewGroup(
+            id: def['id']!,
+            label: def['label']!,
+            children: groupedChildren[def['id']!]!,
+          ),
+    ];
+
+    final hhIdDisplay = (widget.householdId?.isNotEmpty == true)
+        ? widget.householdId!
+        : '—';
+    final statusDisplay = (widget.surveyStatus?.isNotEmpty == true)
+        ? widget.surveyStatus!
+        : (widget.isReadOnly ? 'Submitted' : 'Draft');
+    final enumeratorDisplay = (widget.enumeratorName?.isNotEmpty == true)
+        ? widget.enumeratorName!
+        : 'Assigned ID';
+    final clusterDisplay = (widget.clusterLocation?.isNotEmpty == true)
+        ? widget.clusterLocation!
+        : 'Assigned location';
 
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!isReadOnly)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: unansweredRequired > 0
-                          ? AppTheme.warningContainer
-                          : AppTheme.successContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          unansweredRequired > 0
-                              ? Icons.warning_amber_rounded
-                              : Icons.check_circle_rounded,
+                // ── HOUSEHOLD SURVEY SUMMARY Card ──────────────────────────
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'HOUSEHOLD SURVEY SUMMARY',
+                              style: GoogleFonts.manrope(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F0FE),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Review before submit',
+                              style: GoogleFonts.manrope(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1A73E8),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _summaryMetaCell(
+                              'Household ID',
+                              hhIdDisplay,
+                              theme,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _summaryMetaCell(
+                              'Survey status',
+                              statusDisplay,
+                              theme,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _summaryMetaCell(
+                              'Enumerator ID',
+                              enumeratorDisplay,
+                              theme,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _summaryMetaCell(
+                              'Cluster / Village',
+                              clusterDisplay,
+                              theme,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 28),
+
+                      // ── Section-wise review header ───────────────────────
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Section-wise review',
+                              style: GoogleFonts.manrope(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _expandAll = !_expandAll;
+                                if (_expandAll) {
+                                  _expandedGroupIds
+                                      .addAll(reviewGroups.map((g) => g.id));
+                                } else {
+                                  _expandedGroupIds.clear();
+                                }
+                              });
+                            },
+                            child: Text(
+                              _expandAll ? 'Collapse all' : 'Expand all',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ...reviewGroups.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final grp = entry.value;
+                        final isExpanded = _expandedGroupIds.contains(grp.id);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  if (isExpanded) {
+                                    _expandedGroupIds.remove(grp.id);
+                                  } else {
+                                    _expandedGroupIds.add(grp.id);
+                                  }
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        grp.label,
+                                        style: GoogleFonts.manrope(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE8F5E9),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            isExpanded ? 'Hide' : 'Review',
+                                            style: GoogleFonts.manrope(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF2E7D32),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Icon(
+                                            isExpanded
+                                                ? Icons.keyboard_arrow_up
+                                                : Icons.keyboard_arrow_down,
+                                            size: 14,
+                                            color: const Color(0xFF2E7D32),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (isExpanded) ...[
+                              const SizedBox(height: 6),
+                              ...grp.children,
+                            ],
+                            if (idx < reviewGroups.length - 1)
+                              Divider(
+                                height: 1,
+                                color: theme.colorScheme.outlineVariant
+                                    .withAlpha(120),
+                              ),
+                          ],
+                        );
+                      }),
+
+                      const Divider(height: 28),
+
+                      // ── Completeness check & Live validation ─────────────
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Completeness check',
+                              style: GoogleFonts.manrope(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: unansweredRequired > 0
+                                  ? AppTheme.warningContainer
+                                  : const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Live validation',
+                              style: GoogleFonts.manrope(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: unansweredRequired > 0
+                                    ? AppTheme.warning
+                                    : const Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        unansweredRequired > 0
+                            ? '$unansweredRequired required question(s) unanswered. Please review and complete missing items before submitting.'
+                            : 'All required questions answered across ${reviewGroups.length} section groups. Ready for confirmation.',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
                           color: unansweredRequired > 0
                               ? AppTheme.warning
-                              : AppTheme.success,
-                          size: 22,
+                              : theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                unansweredRequired > 0
-                                    ? '$unansweredRequired required question(s) unanswered'
-                                    : 'All required questions answered',
-                                style: GoogleFonts.manrope(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: unansweredRequired > 0
-                                      ? AppTheme.warning
-                                      : AppTheme.success,
-                                ),
+                      ),
+                      if (!widget.isReadOnly) ...[
+                        const SizedBox(height: 12),
+                        Material(
+                          color: Colors.transparent,
+                          child: CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: widget.isConfirmed,
+                            onChanged: (val) =>
+                                widget.onConfirmationChanged?.call(val ?? false),
+                            title: Text(
+                              'I have reviewed the complete household report and confirm that the information is correctly recorded to the best of my knowledge.',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
                               ),
-                              Text(
-                                unansweredRequired > 0
-                                    ? 'Please go back and complete the required fields'
-                                    : 'Review your answers and submit when ready',
-                                style: GoogleFonts.manrope(
-                                  fontSize: 11,
-                                  color: unansweredRequired > 0
-                                      ? AppTheme.warning.withAlpha(204)
-                                      : AppTheme.success.withAlpha(204),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                if (!isReadOnly) const SizedBox(height: 16),
+                ),
               ],
             ),
           ),
         ),
-        ...sectionSlivers.map((w) => SliverToBoxAdapter(child: w)),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    );
+  }
+
+  Widget _summaryMetaCell(String label, String value, ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.manrope(
+            fontSize: 11,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.manrope(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
       ],
     );
   }
@@ -689,7 +1164,7 @@ class SurveyReviewWidget extends StatelessWidget {
                 final idx = e.key;
                 final q = e.value;
                 final globalIndex = visibleQuestions.indexOf(q);
-                final ans = answers[q.id];
+                final ans = widget.answers[q.id];
                 final isAnswered =
                     ans != null &&
                     (ans is! String || (ans).isNotEmpty) &&
@@ -698,8 +1173,8 @@ class SurveyReviewWidget extends StatelessWidget {
                 return Column(
                   children: [
                     InkWell(
-                      onTap: onEditQuestion != null && !isReadOnly
-                          ? () => onEditQuestion!(globalIndex)
+                      onTap: widget.onEditQuestion != null && !widget.isReadOnly
+                          ? () => widget.onEditQuestion!(globalIndex)
                           : null,
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
@@ -760,7 +1235,7 @@ class SurveyReviewWidget extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            if (!isReadOnly)
+                            if (!widget.isReadOnly)
                               Icon(
                                 Icons.edit_rounded,
                                 size: 14,

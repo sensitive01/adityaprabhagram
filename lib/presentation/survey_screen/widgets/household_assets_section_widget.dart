@@ -1728,29 +1728,6 @@ class HouseholdAssetsSectionWidgetState
     );
   }
 
-  Widget _choiceChip(String label, bool isSelected, VoidCallback onSelected) {
-    return FilterChip(
-      label: Text(
-        label,
-        style: GoogleFonts.manrope(
-          fontSize: 13,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-          color: isSelected ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
-        ),
-      ),
-      selected: isSelected,
-      selectedColor: const Color(0xFFD8F3DC),
-      backgroundColor: Colors.white,
-      checkmarkColor: const Color(0xFF1B4332),
-      side: BorderSide(
-        color: isSelected ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
-        width: isSelected ? 1.5 : 1.0,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      onSelected: widget.isReadOnly ? null : (_) => onSelected(),
-    );
-  }
-
   InputDecoration _inputDecoration(ThemeData theme, String hint) {
     return InputDecoration(
       hintText: hint,

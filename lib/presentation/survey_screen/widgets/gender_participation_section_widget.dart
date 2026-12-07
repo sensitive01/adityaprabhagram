@@ -9,49 +9,114 @@ import './gender_decision_making_section_widget.dart';
 const String kGenderParticipationKey = 'Q-GENDER-PARTICIPATION';
 const String kGenderWomenYouthKey = 'Q3-WOMEN-YOUTH';
 
-const List<String> _kPreferredActivities = [
-  'Kitchen gardening / Vegetable cultivation',
-  'Horticulture / Fruit processing',
-  'Dairy / Livestock rearing',
-  'Piggery / Goatry',
-  'Poultry farming',
+const List<String> _kWomenActivities = [
+  'Nursery / seed production',
+  'Horticulture',
+  'Livestock/Poultry',
   'Fishery',
-  'Beekeeping / Apiculture',
+  'Food processing ',
   'Mushroom cultivation',
-  'Handloom / Weaving / Handicrafts',
-  'Food processing / Value addition',
-  'Tailoring / Beauty / Service enterprise',
-  'Digital / E-commerce / Agri-services',
+  'Beekeeping',
+  'Digital agriculture'
+  'Drone/GIS Services'
+  'Farm Machinery/custom hiring',
+  'E-commerce'
+  'Agro-tourism',
+  'Agri-Culture',
   'Other',
 ];
 
-const List<String> _kSupportNeeded = [
-  'Skill & technical training',
-  'Seed / starter capital or micro-credit',
-  'Equipment / machinery support',
-  'Market linkage & branding',
-  'SHG / FPO formation & handholding',
-  'Childcare / time-saving drudgery tools',
-  'Digital literacy & smartphone access',
+const List<String> _kWomenSupport = [
+  'Training / skill development',
+  'Financial support / credit',
+  'Equipment / machinery',
+  'Raw materials',
+  'Processing facilities',
+  'Packaging / branding',
+  'Market linkage',
+  'Digital skills',
+  'Mentoring / business guidance',
   'Other',
 ];
 
-const List<String> _kParticipationBarriers = [
-  'Lack of capital / credit',
-  'Lack of technical skills / training',
-  'Household & childcare workload',
-  'Limited mobility / transport issues',
-  'Lack of market access',
-  'Social / cultural restrictions',
-  'Lack of land / collateral',
+const List<String> _kWomenBarriers = [
+  'Lack of capital',
+  'Lack of training / skills',
+  'Time constraints',
+  'Household responsibilities',
+  'Limited mobility',
+  'Lack of equipment',
+  'Limited market access',
+  'Digital access gap',
+  'Social / family constraints',
+  'Lack of land / assets',
+  'Other',
+];
+
+const List<String> _kYouthActivities = [
+  'Nursery / seed production',
+  'Horticulture',
+  'Livestock / poultry',
+  'Fishery',
+  'Food processing',
+  'Mushroom cultivation',
+  'Beekeeping',
+  'Digital agriculture',
+  'Drone / GIS services',
+  'Farm machinery / custom hiring',
+  'E-commerce',
+  'Agro-tourism',
+  'Agri-business',
+  'Other',
+];
+
+const List<String> _kYouthSupport = [
+  'Skill training',
+  'Startup / enterprise finance',
+  'Machinery / equipment',
+  'Digital technology',
+  'Business planning',
+  'Mentoring',
+  'Market linkage',
+  'Processing facilities',
+  'Credit / subsidy guidance',
+  'Other',
+];
+
+const List<String> _kYouthBarriers = [
+  'Lack of capital',
+  'Lack of technical skills',
+  'Limited market opportunities',
+  'Low profitability',
+  'Lack of land / assets',
+  'Lack of equipment',
+  'Poor digital connectivity',
+  'Lack of mentoring',
+  'Limited credit access',
+  'Preference for non-farm employment',
   'Other',
 ];
 
 const List<String> _kMobilityLevels = [
-  'Independently without restriction',
-  'With family accompaniment',
-  'Rarely / Only in emergencies',
-  'Not permitted / Not able to travel',
+  'Yes – independently',
+  'Yes – with permission / accompaniment',
+  'No',
+];
+
+const List<String> _kProductiveResources = [
+  'Agricultural land',
+  'Livestock',
+  'Farm machinery',
+  'Bank account',
+  'Credit',
+  'Agricultural income',
+  'Enterprise assets',
+];
+
+const List<String> _kResourceControlOptions = [
+  'Individual control',
+  'Joint control',
+  'Access without control',
 ];
 
 class GenderParticipationSectionWidget extends StatefulWidget {
@@ -88,26 +153,53 @@ class GenderParticipationSectionWidgetState
   // Q2 extensions: mobility & resource control
   String? _marketMobility;
   String? _trainingMobility;
-  String? _resourceControl;
+  final Map<String, String> _resourceControls = {};
 
   // Q3 Women & Youth state
-  bool? _womenInterested;
+  String? _womenInterested; // Yes / No / Maybe
+  String? _womenCurrentlyInvolved; // Q3.3: Yes / No
   final Set<String> _womenActivities = {};
   final Set<String> _womenSupport = {};
   final Set<String> _womenBarriers = {};
   final Set<String> _womenMemberIds = {};
 
-  bool? _youthInterested;
+  String? _youthInterested; // Yes / No / Maybe
+  String? _youthCurrentlyInvolved; // Q3.7: Yes / No
   final Set<String> _youthActivities = {};
   final Set<String> _youthSupport = {};
   final Set<String> _youthBarriers = {};
   final Set<String> _youthMemberIds = {};
+
+  final TextEditingController _womenActOtherCtrl = TextEditingController();
+  final TextEditingController _womenSupOtherCtrl = TextEditingController();
+  final TextEditingController _womenBarOtherCtrl = TextEditingController();
+  final TextEditingController _youthActOtherCtrl = TextEditingController();
+  final TextEditingController _youthSupOtherCtrl = TextEditingController();
+  final TextEditingController _youthBarOtherCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _activeTab = widget.initialPage.clamp(0, 2);
     _loadQ3Data();
+  }
+
+  @override
+  void dispose() {
+    _womenActOtherCtrl.dispose();
+    _womenSupOtherCtrl.dispose();
+    _womenBarOtherCtrl.dispose();
+    _youthActOtherCtrl.dispose();
+    _youthSupOtherCtrl.dispose();
+    _youthBarOtherCtrl.dispose();
+    super.dispose();
+  }
+
+  String? _parseYesNoMaybe(dynamic val) {
+    if (val == true) return 'Yes';
+    if (val == false) return 'No';
+    if (val is String && val.isNotEmpty) return val;
+    return null;
   }
 
   void _loadQ3Data() {
@@ -125,19 +217,32 @@ class GenderParticipationSectionWidgetState
 
     _marketMobility = raw['women_market_mobility'] as String?;
     _trainingMobility = raw['women_training_mobility'] as String?;
-    _resourceControl = raw['productive_resource_control'] as String?;
+    _resourceControls.clear();
+    if (raw['productive_resource_controls'] is Map) {
+      (raw['productive_resource_controls'] as Map).forEach((k, v) {
+        _resourceControls[k.toString()] = v.toString();
+      });
+    }
 
-    _womenInterested = raw['women_interested'] as bool?;
+    _womenInterested = _parseYesNoMaybe(raw['women_interested']);
+    _womenCurrentlyInvolved = _parseYesNoMaybe(raw['women_currently_involved']);
     _loadSet(raw['women_activities'], _womenActivities);
     _loadSet(raw['women_support'], _womenSupport);
     _loadSet(raw['women_barriers'], _womenBarriers);
     _loadSet(raw['women_member_ids'], _womenMemberIds);
+    _womenActOtherCtrl.text = raw['women_activities_other']?.toString() ?? '';
+    _womenSupOtherCtrl.text = raw['women_support_other']?.toString() ?? '';
+    _womenBarOtherCtrl.text = raw['women_barriers_other']?.toString() ?? '';
 
-    _youthInterested = raw['youth_interested'] as bool?;
+    _youthInterested = _parseYesNoMaybe(raw['youth_interested']);
+    _youthCurrentlyInvolved = _parseYesNoMaybe(raw['youth_currently_involved']);
     _loadSet(raw['youth_activities'], _youthActivities);
     _loadSet(raw['youth_support'], _youthSupport);
     _loadSet(raw['youth_barriers'], _youthBarriers);
     _loadSet(raw['youth_member_ids'], _youthMemberIds);
+    _youthActOtherCtrl.text = raw['youth_activities_other']?.toString() ?? '';
+    _youthSupOtherCtrl.text = raw['youth_support_other']?.toString() ?? '';
+    _youthBarOtherCtrl.text = raw['youth_barriers_other']?.toString() ?? '';
   }
 
   void _loadSet(dynamic source, Set<String> target) {
@@ -152,16 +257,32 @@ class GenderParticipationSectionWidgetState
     final payload = {
       'women_market_mobility': _marketMobility,
       'women_training_mobility': _trainingMobility,
-      'productive_resource_control': _resourceControl,
+      'productive_resource_controls': Map<String, String>.from(_resourceControls),
+      'women_not_applicable': !_hasAdultWoman,
       'women_interested': _womenInterested,
+      'women_currently_involved': _womenCurrentlyInvolved,
       'women_activities': _womenActivities.toList(),
+      if (_womenActivities.contains('Other'))
+        'women_activities_other': _womenActOtherCtrl.text.trim(),
       'women_support': _womenSupport.toList(),
+      if (_womenSupport.contains('Other'))
+        'women_support_other': _womenSupOtherCtrl.text.trim(),
       'women_barriers': _womenBarriers.toList(),
+      if (_womenBarriers.contains('Other'))
+        'women_barriers_other': _womenBarOtherCtrl.text.trim(),
       'women_member_ids': _womenMemberIds.toList(),
+      'youth_not_applicable': !_hasEligibleYouth,
       'youth_interested': _youthInterested,
+      'youth_currently_involved': _youthCurrentlyInvolved,
       'youth_activities': _youthActivities.toList(),
+      if (_youthActivities.contains('Other'))
+        'youth_activities_other': _youthActOtherCtrl.text.trim(),
       'youth_support': _youthSupport.toList(),
+      if (_youthSupport.contains('Other'))
+        'youth_support_other': _youthSupOtherCtrl.text.trim(),
       'youth_barriers': _youthBarriers.toList(),
+      if (_youthBarriers.contains('Other'))
+        'youth_barriers_other': _youthBarOtherCtrl.text.trim(),
       'youth_member_ids': _youthMemberIds.toList(),
     };
     widget.onSaveKey(kGenderParticipationKey, payload);
@@ -276,6 +397,7 @@ class GenderParticipationSectionWidgetState
                     ? (_) {}
                     : (v) => widget.onSaveKey('R-GENDER-DECISION-MAKING', v),
                 isReadOnly: widget.isReadOnly,
+                showLegacySummaryCards: false,
               ),
               const SizedBox(height: 16),
               _buildMobilityAndResourcesCard(),
@@ -316,6 +438,20 @@ class GenderParticipationSectionWidgetState
         ),
       ),
     );
+  }
+
+  bool get _hasEligibleYouth {
+    final raw = widget.allAnswers['b1_members'];
+    if (raw is! List || raw.isEmpty) return true;
+    for (final item in raw) {
+      if (item is Map) {
+        final age = int.tryParse(item['age']?.toString() ?? '') ?? 0;
+        if (age >= 15 && age <= 35) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   bool get _hasAdultWoman {
@@ -375,7 +511,7 @@ class GenderParticipationSectionWidgetState
             ),
             const SizedBox(height: 12),
             Text(
-              'Can women travel to local markets / haats?',
+              'Q2.12. Women\'s independent access to markets',
               style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
@@ -400,7 +536,7 @@ class GenderParticipationSectionWidgetState
             ),
             const SizedBox(height: 14),
             Text(
-              'Can women attend external trainings / exposure visits?',
+              'Q2.13. Women\'s independent access to training',
               style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
@@ -425,30 +561,74 @@ class GenderParticipationSectionWidgetState
             ),
             const SizedBox(height: 14),
             Text(
-              'Primary control over productive household resources (land, livestock, credit):',
+              'Q2.14. Do women have access to or control over productive resources?',
               style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: ['Male members', 'Female members', 'Joint control'].map((c) {
-                return ChoiceChip(
-                  label: Text(c, style: GoogleFonts.manrope(fontSize: 12)),
-                  selected: _resourceControl == c,
-                  selectedColor: AppTheme.primaryContainer,
-                  onSelected: widget.isReadOnly
-                      ? null
-                      : (v) {
-                          setState(() {
-                            _resourceControl = v ? c : null;
-                            _notifyQ3Change();
-                          });
-                        },
-                );
-              }).toList(),
-            ),
+            const SizedBox(height: 8),
+            ..._kProductiveResources.map((res) {
+              final cur = _resourceControls[res];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      res,
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: _kResourceControlOptions.map((opt) {
+                        return ChoiceChip(
+                          label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
+                          selected: cur == opt,
+                          selectedColor: AppTheme.primaryContainer,
+                          onSelected: widget.isReadOnly
+                              ? null
+                              : (v) {
+                                  setState(() {
+                                    if (v) {
+                                      _resourceControls[res] = opt;
+                                    } else {
+                                      _resourceControls.remove(res);
+                                    }
+                                    _notifyQ3Change();
+                                  });
+                                },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              );
+            }),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotApplicableCard(String text) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          text,
+          style: GoogleFonts.manrope(
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+            color: Colors.grey.shade700,
+          ),
         ),
       ),
     );
@@ -460,18 +640,35 @@ class GenderParticipationSectionWidgetState
 
     return Column(
       children: [
-        _buildGroupAspirationCard(
-          title: 'Q3(a). Women\'s Livelihood Aspirations & Barriers',
-          icon: Icons.woman_outlined,
-          interestPrompt: 'Are women in the household interested in starting or expanding an enterprise?',
-          interested: _womenInterested,
-          onInterestedChanged: (val) => _womenInterested = val,
-          members: womenMembers,
-          selectedMembers: _womenMemberIds,
-          activities: _womenActivities,
-          support: _womenSupport,
-          barriers: _womenBarriers,
-        ),
+        if (!_hasAdultWoman)
+          _buildNotApplicableCard(
+            'Q3(a). Women\'s Participation: Not applicable (no adult woman recorded in Section B1).',
+          )
+        else
+          _buildGroupAspirationCard(
+            title: 'Q3(a). Women\'s Livelihood Aspirations & Barriers',
+            icon: Icons.woman_outlined,
+            interestPrompt: 'Q3.1. Are women in the household interested in starting or expanding an agricultural/allied enterprise?',
+            interested: _womenInterested,
+            onInterestedChanged: (val) => _womenInterested = val,
+            involvedPrompt: 'Q3.3. Are women currently involved in any income-generating enterprise?',
+            currentlyInvolved: _womenCurrentlyInvolved,
+            onInvolvedChanged: (val) => _womenCurrentlyInvolved = val,
+            members: womenMembers,
+            selectedMembers: _womenMemberIds,
+            activityLabel: 'Q3.2. Preferred enterprise activities:',
+            activityOptions: _kWomenActivities,
+            activities: _womenActivities,
+            activityOtherCtrl: _womenActOtherCtrl,
+            supportLabel: 'Q3.4. Support required by women (select up to 3):',
+            supportOptions: _kWomenSupport,
+            support: _womenSupport,
+            supportOtherCtrl: _womenSupOtherCtrl,
+            barriersLabel: 'Q3.9. Major barriers limiting women\'s participation (select up to 3):',
+            barrierOptions: _kWomenBarriers,
+            barriers: _womenBarriers,
+            barriersOtherCtrl: _womenBarOtherCtrl,
+          ),
         const SizedBox(height: 16),
         if (widget.allAnswers['D3b_enterprises'] is Map &&
             (widget.allAnswers['D3b_enterprises'] as Map).isNotEmpty) ...[
@@ -514,18 +711,35 @@ class GenderParticipationSectionWidgetState
           ),
           const SizedBox(height: 16),
         ],
-        _buildGroupAspirationCard(
-          title: 'Q3(b). Youth (15–35 yrs) Livelihood Aspirations & Barriers',
-          icon: Icons.school_outlined,
-          interestPrompt: 'Are youth in the household interested in starting or expanding an enterprise?',
-          interested: _youthInterested,
-          onInterestedChanged: (val) => _youthInterested = val,
-          members: youthMembers,
-          selectedMembers: _youthMemberIds,
-          activities: _youthActivities,
-          support: _youthSupport,
-          barriers: _youthBarriers,
-        ),
+        if (!_hasEligibleYouth)
+          _buildNotApplicableCard(
+            'Q3(b). Youth Participation: Not applicable (no eligible youth aged 15–35 recorded in Section B1).',
+          )
+        else
+          _buildGroupAspirationCard(
+            title: 'Q3(b). Youth (15–35 yrs) Livelihood Aspirations & Barriers',
+            icon: Icons.school_outlined,
+            interestPrompt: 'Q3.5. Are youth in the household interested in agriculture/allied enterprises?',
+            interested: _youthInterested,
+            onInterestedChanged: (val) => _youthInterested = val,
+            involvedPrompt: 'Q3.7. Are youth currently involved in agriculture/allied enterprises?',
+            currentlyInvolved: _youthCurrentlyInvolved,
+            onInvolvedChanged: (val) => _youthCurrentlyInvolved = val,
+            members: youthMembers,
+            selectedMembers: _youthMemberIds,
+            activityLabel: 'Q3.6. Preferred enterprise activities:',
+            activityOptions: _kYouthActivities,
+            activities: _youthActivities,
+            activityOtherCtrl: _youthActOtherCtrl,
+            supportLabel: 'Q3.8. Support required by youth (select up to 3):',
+            supportOptions: _kYouthSupport,
+            support: _youthSupport,
+            supportOtherCtrl: _youthSupOtherCtrl,
+            barriersLabel: 'Q3.10. Major barriers limiting youth participation (select up to 3):',
+            barrierOptions: _kYouthBarriers,
+            barriers: _youthBarriers,
+            barriersOtherCtrl: _youthBarOtherCtrl,
+          ),
       ],
     );
   }
@@ -534,13 +748,25 @@ class GenderParticipationSectionWidgetState
     required String title,
     required IconData icon,
     required String interestPrompt,
-    required bool? interested,
-    required void Function(bool) onInterestedChanged,
+    required String? interested,
+    required void Function(String) onInterestedChanged,
+    required String involvedPrompt,
+    required String? currentlyInvolved,
+    required void Function(String) onInvolvedChanged,
     required List<Map<String, String>> members,
     required Set<String> selectedMembers,
+    required String activityLabel,
+    required List<String> activityOptions,
     required Set<String> activities,
+    required TextEditingController activityOtherCtrl,
+    required String supportLabel,
+    required List<String> supportOptions,
     required Set<String> support,
+    required TextEditingController supportOtherCtrl,
+    required String barriersLabel,
+    required List<String> barrierOptions,
     required Set<String> barriers,
+    required TextEditingController barriersOtherCtrl,
   }) {
     return Card(
       elevation: 0,
@@ -575,32 +801,21 @@ class GenderParticipationSectionWidgetState
               style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('Yes'),
-                  selected: interested == true,
+            Wrap(
+              spacing: 8,
+              children: ['Yes', 'No', 'Maybe'].map((opt) {
+                return ChoiceChip(
+                  label: Text(opt),
+                  selected: interested == opt,
                   selectedColor: AppTheme.primaryContainer,
                   onSelected: widget.isReadOnly
                       ? null
                       : (_) => setState(() {
-                            onInterestedChanged(true);
+                            onInterestedChanged(opt);
                             _notifyQ3Change();
                           }),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('No'),
-                  selected: interested == false,
-                  selectedColor: AppTheme.primaryContainer,
-                  onSelected: widget.isReadOnly
-                      ? null
-                      : (_) => setState(() {
-                            onInterestedChanged(false);
-                            _notifyQ3Change();
-                          }),
-                ),
-              ],
+                );
+              }).toList(),
             ),
             if (members.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -632,28 +847,56 @@ class GenderParticipationSectionWidgetState
                 }).toList(),
               ),
             ],
-            if (interested == true) ...[
+            if (interested == 'Yes' || interested == 'Maybe') ...[
               const SizedBox(height: 14),
               _buildLimitedMultiChips(
-                'Preferred livelihood / enterprise activities:',
-                _kPreferredActivities,
+                activityLabel,
+                activityOptions,
                 activities,
                 maxCount: null,
+                otherCtrl: activityOtherCtrl,
+                otherHint: 'Specify other activity',
               ),
               const SizedBox(height: 14),
               _buildLimitedMultiChips(
-                'Support needed (select up to 3):',
-                _kSupportNeeded,
+                supportLabel,
+                supportOptions,
                 support,
                 maxCount: 3,
+                otherCtrl: supportOtherCtrl,
+                otherHint: 'Specify other support',
               ),
             ],
             const SizedBox(height: 14),
+            Text(
+              involvedPrompt,
+              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: ['Yes', 'No'].map((opt) {
+                return ChoiceChip(
+                  label: Text(opt),
+                  selected: currentlyInvolved == opt,
+                  selectedColor: AppTheme.primaryContainer,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (_) => setState(() {
+                            onInvolvedChanged(opt);
+                            _notifyQ3Change();
+                          }),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 14),
             _buildLimitedMultiChips(
-              'Key barriers to participation (select up to 3):',
-              _kParticipationBarriers,
+              barriersLabel,
+              barrierOptions,
               barriers,
               maxCount: 3,
+              otherCtrl: barriersOtherCtrl,
+              otherHint: 'Specify other barrier',
             ),
           ],
         ),
@@ -666,6 +909,8 @@ class GenderParticipationSectionWidgetState
     List<String> options,
     Set<String> target, {
     int? maxCount,
+    TextEditingController? otherCtrl,
+    String otherHint = 'Please specify',
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,6 +946,20 @@ class GenderParticipationSectionWidgetState
             );
           }).toList(),
         ),
+        if (otherCtrl != null && target.contains('Other')) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: otherCtrl,
+            readOnly: widget.isReadOnly,
+            decoration: InputDecoration(
+              hintText: otherHint,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onChanged: (_) => _notifyQ3Change(),
+          ),
+        ],
       ],
     );
   }

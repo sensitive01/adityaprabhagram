@@ -417,7 +417,7 @@ class EmploymentSeasonalitySectionWidgetState
               ),
               const SizedBox(height: 4),
               Text(
-                'Tick the months when each activity is available. Add remarks if needed.',
+                'K1. Employment calendar by activity and month — tick the months when each activity is available and add remarks if needed.',
                 style: GoogleFonts.manrope(
                   fontSize: 12,
                   color: AppTheme.primary.withAlpha(179),
@@ -575,7 +575,9 @@ class EmploymentSeasonalitySectionWidgetState
           active.contains('nursery') ||
           active.contains('marketing_business') ||
           active.contains('agroforestry') ||
-          active.contains('sericulture');
+          active.contains('sericulture') ||
+          active.contains('forest_based') ||
+          active.contains('other_enterprises');
     }
     return false;
   }

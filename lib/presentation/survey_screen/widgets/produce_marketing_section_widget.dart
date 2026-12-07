@@ -11,12 +11,14 @@ class ProduceRecordItem {
   String category;
   String specificProduce;
   List<String> sellingChannels;
+  String otherChannel;
 
   ProduceRecordItem({
     required this.id,
     this.category = 'Cereals',
     this.specificProduce = '',
     List<String>? sellingChannels,
+    this.otherChannel = '',
   }) : sellingChannels = sellingChannels ?? [];
 
   Map<String, dynamic> toJson() => {
@@ -24,6 +26,7 @@ class ProduceRecordItem {
     'category': category,
     'specific_produce': specificProduce,
     'selling_channels': sellingChannels,
+    if (otherChannel.isNotEmpty) 'other_channel': otherChannel,
   };
 
   factory ProduceRecordItem.fromJson(Map<String, dynamic> json) {
@@ -32,6 +35,7 @@ class ProduceRecordItem {
       category: json['category'] as String? ?? 'Cereals',
       specificProduce: json['specific_produce'] as String? ?? '',
       sellingChannels: (json['selling_channels'] as List?)?.cast<String>() ?? [],
+      otherChannel: json['other_channel'] as String? ?? '',
     );
   }
 }
@@ -160,37 +164,56 @@ class _ProduceMarketingSectionWidgetState
     extends State<ProduceMarketingSectionWidget> {
   bool? _sellsProduce;
   final Set<String> _noSaleReasons = {};
+  final TextEditingController _noSaleOtherCtrl = TextEditingController();
   List<ProduceRecordItem> _produceRecords = [];
 
   String? _nearestDistance;
-  final Set<String> _transportModes = {};
+  String? _transportMode;
+  final TextEditingController _transportOtherCtrl = TextEditingController();
   String? _priceDecider;
   String? _priceSatisfaction;
   bool? _storesProduce;
   String? _storageType;
+  final TextEditingController _storageTypeOtherCtrl = TextEditingController();
   final TextEditingController _storageDurationCtrl = TextEditingController();
   final Set<String> _valueAddition = {};
 
   final Set<String> _priceInfoSources = {};
   final Set<String> _marketingConstraints = {};
+  final TextEditingController _constraintsOtherCtrl = TextEditingController();
   bool? _isFpoMember;
   final Set<String> _fpoTypes = {};
+  final TextEditingController _fpoOtherCtrl = TextEditingController();
   String? _fpoImprovedAccess;
 
   bool? _distressSale;
   final Set<String> _distressReasons = {};
+  final TextEditingController _distressOtherCtrl = TextEditingController();
 
   String? _inputPurchasePlace;
+  final TextEditingController _inputPurchaseOtherCtrl = TextEditingController();
   String? _incomeSpendingPlace;
   bool? _moneyStaysInVillage;
   final Set<String> _outsideSpendingReasons = {};
+  final TextEditingController _outsideSpendingOtherCtrl = TextEditingController();
   bool? _localShopsAvailable;
   bool? _localMarketImprovesEconomy;
   bool? _collectivePurchasing;
   String? _collectivePurchasingInterest;
   bool? _groupDecisionMaking;
+  bool? _groupDecisionWillingness;
   String? _communityInterventionsImproveIncome;
   bool? _willingToAggregateProduce;
+  final Map<String, TextEditingController> _produceNameControllers = {};
+  Map<String, dynamic>? _lastEmittedPayload;
+
+  TextEditingController _controllerForRecord(ProduceRecordItem record) {
+    final existing = _produceNameControllers[record.id];
+    if (existing != null) return existing;
+    final ctrl = TextEditingController(text: record.specificProduce);
+    _produceNameControllers[record.id] = ctrl;
+    return ctrl;
+  }
 
   @override
   void initState() {
@@ -201,14 +224,27 @@ class _ProduceMarketingSectionWidgetState
   @override
   void didUpdateWidget(ProduceMarketingSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.answer != widget.answer) {
+    if (oldWidget.answer != widget.answer &&
+        !identical(widget.answer, _lastEmittedPayload)) {
       _loadInitialData();
     }
   }
 
   @override
   void dispose() {
+    for (final ctrl in _produceNameControllers.values) {
+      ctrl.dispose();
+    }
+    _produceNameControllers.clear();
+    _noSaleOtherCtrl.dispose();
+    _transportOtherCtrl.dispose();
+    _storageTypeOtherCtrl.dispose();
     _storageDurationCtrl.dispose();
+    _constraintsOtherCtrl.dispose();
+    _fpoOtherCtrl.dispose();
+    _distressOtherCtrl.dispose();
+    _inputPurchaseOtherCtrl.dispose();
+    _outsideSpendingOtherCtrl.dispose();
     super.dispose();
   }
 
@@ -228,6 +264,7 @@ class _ProduceMarketingSectionWidgetState
     if (raw['no_sale_reasons'] is List) {
       _noSaleReasons.addAll((raw['no_sale_reasons'] as List).map((e) => e.toString()));
     }
+    _noSaleOtherCtrl.text = raw['no_sale_other'] as String? ?? '';
 
     _produceRecords = [];
     if (raw['produce_records'] is List) {
@@ -242,15 +279,20 @@ class _ProduceMarketingSectionWidgetState
     }
 
     _nearestDistance = raw['nearest_market_distance'] as String?;
-    _transportModes.clear();
-    if (raw['transport_modes'] is List) {
-      _transportModes.addAll((raw['transport_modes'] as List).map((e) => e.toString()));
+    _transportMode = raw['transport_mode'] as String?;
+    if (_transportMode == null && raw['transport_modes'] is List) {
+      final list = raw['transport_modes'] as List;
+      if (list.isNotEmpty) {
+        _transportMode = list.first.toString();
+      }
     }
+    _transportOtherCtrl.text = raw['transport_other'] as String? ?? '';
 
     _priceDecider = raw['price_decider'] as String?;
     _priceSatisfaction = raw['price_satisfaction'] as String?;
     _storesProduce = raw['stores_produce'] as bool?;
     _storageType = raw['storage_type'] as String?;
+    _storageTypeOtherCtrl.text = raw['storage_type_other'] as String? ?? '';
     _storageDurationCtrl.text = raw['storage_duration'] as String? ?? '';
     _valueAddition.clear();
     if (raw['value_addition'] is List) {
@@ -266,12 +308,14 @@ class _ProduceMarketingSectionWidgetState
     if (raw['marketing_constraints'] is List) {
       _marketingConstraints.addAll((raw['marketing_constraints'] as List).map((e) => e.toString()));
     }
+    _constraintsOtherCtrl.text = raw['constraints_other'] as String? ?? '';
 
     _isFpoMember = raw['is_fpo_member'] as bool?;
     _fpoTypes.clear();
     if (raw['fpo_types'] is List) {
       _fpoTypes.addAll((raw['fpo_types'] as List).map((e) => e.toString()));
     }
+    _fpoOtherCtrl.text = raw['fpo_other'] as String? ?? '';
     _fpoImprovedAccess = raw['fpo_improved_access'] as String?;
 
     _distressSale = raw['distress_sale'] as bool?;
@@ -279,20 +323,24 @@ class _ProduceMarketingSectionWidgetState
     if (raw['distress_reasons'] is List) {
       _distressReasons.addAll((raw['distress_reasons'] as List).map((e) => e.toString()));
     }
+    _distressOtherCtrl.text = raw['distress_other'] as String? ?? '';
 
     _inputPurchasePlace = raw['input_purchase_place'] as String?;
+    _inputPurchaseOtherCtrl.text = raw['input_purchase_other'] as String? ?? '';
     _incomeSpendingPlace = raw['income_spending_place'] as String?;
     _moneyStaysInVillage = raw['money_stays_in_village'] as bool?;
     _outsideSpendingReasons.clear();
     if (raw['outside_spending_reasons'] is List) {
       _outsideSpendingReasons.addAll((raw['outside_spending_reasons'] as List).map((e) => e.toString()));
     }
+    _outsideSpendingOtherCtrl.text = raw['outside_spending_other'] as String? ?? '';
 
     _localShopsAvailable = raw['local_shops_available'] as bool?;
     _localMarketImprovesEconomy = raw['local_market_improves_economy'] as bool?;
     _collectivePurchasing = raw['collective_purchasing'] as bool?;
     _collectivePurchasingInterest = raw['collective_purchasing_interest'] as String?;
     _groupDecisionMaking = raw['group_decision_making'] as bool?;
+    _groupDecisionWillingness = raw['group_decision_willingness'] as bool?;
     _communityInterventionsImproveIncome = raw['community_interventions_improve_income'] as String?;
     _willingToAggregateProduce = raw['willing_to_aggregate_produce'] as bool?;
   }
@@ -302,34 +350,45 @@ class _ProduceMarketingSectionWidgetState
     final payload = {
       'sells_produce': _sellsProduce,
       'no_sale_reasons': _noSaleReasons.toList(),
+      'no_sale_other': _noSaleOtherCtrl.text.trim(),
       'produce_records': _produceRecords.map((r) => r.toJson()).toList(),
       'nearest_market_distance': _nearestDistance,
-      'transport_modes': _transportModes.toList(),
+      'transport_mode': _transportMode,
+      'transport_modes': _transportMode != null ? [_transportMode] : [],
+      'transport_other': _transportOtherCtrl.text.trim(),
       'price_decider': _priceDecider,
       'price_satisfaction': _priceSatisfaction,
       'stores_produce': _storesProduce,
       'storage_type': _storageType,
+      'storage_type_other': _storageTypeOtherCtrl.text.trim(),
       'storage_duration': _storageDurationCtrl.text.trim(),
       'value_addition': _valueAddition.toList(),
       'price_info_sources': _priceInfoSources.toList(),
       'marketing_constraints': _marketingConstraints.toList(),
+      'constraints_other': _constraintsOtherCtrl.text.trim(),
       'is_fpo_member': _isFpoMember,
       'fpo_types': _fpoTypes.toList(),
+      'fpo_other': _fpoOtherCtrl.text.trim(),
       'fpo_improved_access': _fpoImprovedAccess,
       'distress_sale': _distressSale,
       'distress_reasons': _distressReasons.toList(),
+      'distress_other': _distressOtherCtrl.text.trim(),
       'input_purchase_place': _inputPurchasePlace,
+      'input_purchase_other': _inputPurchaseOtherCtrl.text.trim(),
       'income_spending_place': _incomeSpendingPlace,
       'money_stays_in_village': _moneyStaysInVillage,
       'outside_spending_reasons': _outsideSpendingReasons.toList(),
+      'outside_spending_other': _outsideSpendingOtherCtrl.text.trim(),
       'local_shops_available': _localShopsAvailable,
       'local_market_improves_economy': _localMarketImprovesEconomy,
       'collective_purchasing': _collectivePurchasing,
       'collective_purchasing_interest': _collectivePurchasingInterest,
       'group_decision_making': _groupDecisionMaking,
+      'group_decision_willingness': _groupDecisionWillingness,
       'community_interventions_improve_income': _communityInterventionsImproveIncome,
       'willing_to_aggregate_produce': _willingToAggregateProduce,
     };
+    _lastEmittedPayload = payload;
     widget.onAnswer(payload);
   }
 
@@ -476,6 +535,8 @@ class _ProduceMarketingSectionWidgetState
                       );
                     }).toList(),
                   ),
+                  if (_noSaleReasons.contains('Other'))
+                    _buildOtherSpecifyField(_noSaleOtherCtrl, 'Specify other reason'),
                 ],
               ],
             ),
@@ -628,7 +689,14 @@ class _ProduceMarketingSectionWidgetState
                     label: Text(name, style: GoogleFonts.manrope(fontSize: 11)),
                     visualDensity: VisualDensity.compact,
                     onPressed: () {
-                      setState(() => record.specificProduce = name);
+                      setState(() {
+                        record.specificProduce = name;
+                        final ctrl = _controllerForRecord(record);
+                        ctrl.value = TextEditingValue(
+                          text: name,
+                          selection: TextSelection.collapsed(offset: name.length),
+                        );
+                      });
                       _notifyChange();
                     },
                   );
@@ -637,8 +705,8 @@ class _ProduceMarketingSectionWidgetState
             ],
             const SizedBox(height: 6),
             TextFormField(
-              key: ValueKey('produce_name_${index}_${record.specificProduce}'),
-              initialValue: record.specificProduce,
+              key: ValueKey('produce_name_${record.id}'),
+              controller: _controllerForRecord(record),
               enabled: !widget.isReadOnly,
               decoration: InputDecoration(
                 hintText: 'e.g. Rice, Ginger, Orange, Cardamom, Pig',
@@ -687,14 +755,50 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
+            if (record.sellingChannels.contains('Other')) ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                key: ValueKey('other_channel_${index}_${record.id}'),
+                initialValue: record.otherChannel,
+                enabled: !widget.isReadOnly,
+                decoration: InputDecoration(
+                  hintText: 'Specify other selling channel',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  isDense: true,
+                ),
+                onChanged: (val) {
+                  record.otherChannel = val.trim();
+                  _notifyChange();
+                },
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  Widget _buildOtherSpecifyField(TextEditingController ctrl, String hint) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: TextFormField(
+        controller: ctrl,
+        enabled: !widget.isReadOnly,
+        decoration: InputDecoration(
+          hintText: hint,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          isDense: true,
+        ),
+        onChanged: (_) => _notifyChange(),
+      ),
+    );
+  }
+
   Widget _buildGeneralMarketingCards() {
     final theme = Theme.of(context);
+    final showSalesQuestions = _sellsProduce != false;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -706,6 +810,7 @@ class _ProduceMarketingSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (showSalesQuestions) ...[
           // L4 Market distance
           Text(
             'L4. Distance to the market most frequently visited',
@@ -735,6 +840,7 @@ class _ProduceMarketingSectionWidgetState
           const SizedBox(height: 20),
           const Divider(),
           const SizedBox(height: 12),
+          ],
 
           // L5 Transport Mode
           Text(
@@ -746,8 +852,8 @@ class _ProduceMarketingSectionWidgetState
             spacing: 8,
             runSpacing: 6,
             children: _kTransportModes.map((t) {
-              final isSel = _transportModes.contains(t);
-              return FilterChip(
+              final isSel = _transportMode == t;
+              return ChoiceChip(
                 label: Text(t),
                 selected: isSel,
                 selectedColor: AppTheme.primaryContainer,
@@ -755,17 +861,15 @@ class _ProduceMarketingSectionWidgetState
                     ? null
                     : (val) {
                         setState(() {
-                          if (val) {
-                            _transportModes.add(t);
-                          } else {
-                            _transportModes.remove(t);
-                          }
+                          _transportMode = val ? t : null;
                           _notifyChange();
                         });
                       },
               );
             }).toList(),
           ),
+          if (_transportMode == 'Other')
+            _buildOtherSpecifyField(_transportOtherCtrl, 'Specify other transport mode'),
 
           const SizedBox(height: 20),
           const Divider(),
@@ -891,6 +995,8 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
+            if (_storageType == 'Other')
+              _buildOtherSpecifyField(_storageTypeOtherCtrl, 'Specify other storage type'),
             const SizedBox(height: 10),
             TextFormField(
               controller: _storageDurationCtrl,
@@ -908,9 +1014,9 @@ class _ProduceMarketingSectionWidgetState
           const Divider(),
           const SizedBox(height: 12),
 
-          // Value addition (L10 in spec)
+          // L10 Value addition
           Text(
-            'Do you do any value addition?',
+            'L10. Do you do any value addition?',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -948,9 +1054,9 @@ class _ProduceMarketingSectionWidgetState
 
           const SizedBox(height: 20),
 
-          // L10 Price info sources
+          // L11 Price info sources (Not aware is exclusive)
           Text(
-            'L10. How do you get market price information?',
+            'L11. How do you get market price information?',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -968,7 +1074,14 @@ class _ProduceMarketingSectionWidgetState
                     : (val) {
                         setState(() {
                           if (val) {
-                            _priceInfoSources.add(src);
+                            if (src == 'Not aware') {
+                              _priceInfoSources
+                                ..clear()
+                                ..add('Not aware');
+                            } else {
+                              _priceInfoSources.remove('Not aware');
+                              _priceInfoSources.add(src);
+                            }
                           } else {
                             _priceInfoSources.remove(src);
                           }
@@ -1013,6 +1126,8 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
+          if (_marketingConstraints.contains('Other'))
+            _buildOtherSpecifyField(_constraintsOtherCtrl, 'Specify other marketing constraint'),
 
           const SizedBox(height: 20),
           const Divider(),
@@ -1082,9 +1197,11 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
+            if (_fpoTypes.contains('Other'))
+              _buildOtherSpecifyField(_fpoOtherCtrl, 'Specify other membership type'),
             const SizedBox(height: 12),
             Text(
-              'Has membership improved your market and other access?',
+              'L13.1. Has membership improved your market and other access?',
               style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
@@ -1152,7 +1269,7 @@ class _ProduceMarketingSectionWidgetState
           ),
           if (_distressSale == true) ...[
             const SizedBox(height: 10),
-            Text('Reasons for distress sale:', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('L14.1. Reasons for distress sale:', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -1177,22 +1294,24 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
+            if (_distressReasons.contains('Other'))
+              _buildOtherSpecifyField(_distressOtherCtrl, 'Specify other reason'),
           ],
 
           const SizedBox(height: 20),
           const Divider(),
           const SizedBox(height: 12),
 
-          // L15–L25: Village Economic Retention & Collective Action
+          // L15–L26: Village Economic Retention & Collective Action
           Text(
-            'L15. Where do you mainly purchase agricultural inputs?',
+            'L15. Where do you usually purchase agricultural inputs?',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: ['Within village', 'Outside village', 'Both', 'Other'].map((p) {
+            children: ['Within village', 'Outside village', 'Other'].map((p) {
               return ChoiceChip(
                 label: Text(p),
                 selected: _inputPurchasePlace == p,
@@ -1208,17 +1327,19 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
+          if (_inputPurchasePlace == 'Other')
+            _buildOtherSpecifyField(_inputPurchaseOtherCtrl, 'Specify other input purchase place'),
 
           const SizedBox(height: 16),
           Text(
-            'L16. Where is most of your household income spent?',
+            'L17. Where do you spend most of your household income?',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: ['Mostly within village', 'Equal inside & outside', 'Mostly outside village'].map((p) {
+            children: ['Within village', 'Outside village'].map((p) {
               return ChoiceChip(
                 label: Text(p),
                 selected: _incomeSpendingPlace == p,
@@ -1236,8 +1357,15 @@ class _ProduceMarketingSectionWidgetState
           ),
 
           const SizedBox(height: 16),
+          _buildYesNoQuestion(
+            'L18. Do you think most money earned in the village stays within the village?',
+            _moneyStaysInVillage,
+            (val) => _moneyStaysInVillage = val,
+          ),
+
+          const SizedBox(height: 16),
           Text(
-            'L17. Reasons for spending outside the village (select all that apply):',
+            'L19. Reasons for spending money outside the village (select all that apply):',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -1265,65 +1393,71 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
+          if (_outsideSpendingReasons.contains('Other'))
+            _buildOtherSpecifyField(_outsideSpendingOtherCtrl, 'Specify other reason'),
 
           const SizedBox(height: 16),
           _buildYesNoQuestion(
-            'L18. Do you think most money spent stays within the village economy?',
-            _moneyStaysInVillage,
-            (val) => _moneyStaysInVillage = val,
-          ),
-          const SizedBox(height: 14),
-          _buildYesNoQuestion(
-            'L19. Are local shops / haats adequately available in your village?',
+            'L20. Are there local markets or shops available for your needs?',
             _localShopsAvailable,
             (val) => _localShopsAvailable = val,
           ),
           const SizedBox(height: 14),
           _buildYesNoQuestion(
-            'L20. Would promoting local village markets improve the local economy?',
+            'L21. Do you think promoting local markets can improve the village economy?',
             _localMarketImprovesEconomy,
             (val) => _localMarketImprovesEconomy = val,
           ),
           const SizedBox(height: 14),
           _buildYesNoQuestion(
-            'L21. Does your household currently participate in collective input purchasing?',
+            'L22. Do you purchase agricultural inputs collectively?',
             _collectivePurchasing,
             (val) => _collectivePurchasing = val,
           ),
-          const SizedBox(height: 14),
-          Text(
-            'L22. Interest in collective input purchasing (seeds, fertilizers, tools):',
-            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: ['High', 'Moderate', 'Low', 'Not interested'].map((lvl) {
-              return ChoiceChip(
-                label: Text(lvl),
-                selected: _collectivePurchasingInterest == lvl,
-                selectedColor: AppTheme.primaryContainer,
-                onSelected: widget.isReadOnly
-                    ? null
-                    : (val) {
-                        setState(() {
-                          _collectivePurchasingInterest = val ? lvl : null;
-                          _notifyChange();
-                        });
-                      },
-              );
-            }).toList(),
-          ),
+          if (_collectivePurchasing == false) ...[
+            const SizedBox(height: 10),
+            Text(
+              'If not, would you be interested in collective purchase of inputs?',
+              style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: ['Interested', 'Not interested'].map((lvl) {
+                return ChoiceChip(
+                  label: Text(lvl),
+                  selected: _collectivePurchasingInterest == lvl,
+                  selectedColor: AppTheme.primaryContainer,
+                  onSelected: widget.isReadOnly
+                      ? null
+                      : (val) {
+                          setState(() {
+                            _collectivePurchasingInterest = val ? lvl : null;
+                            _notifyChange();
+                          });
+                        },
+                );
+              }).toList(),
+            ),
+          ],
           const SizedBox(height: 14),
           _buildYesNoQuestion(
-            'L23. Do you participate in farmer group / FPO decision-making?',
+            'L24. Do you participate in group decision-making?',
             _groupDecisionMaking,
             (val) => _groupDecisionMaking = val,
           ),
+          if (_groupDecisionMaking == false) ...[
+            const SizedBox(height: 10),
+            _buildYesNoQuestion(
+              'If not, would you be willing to participate in group decision-making?',
+              _groupDecisionWillingness,
+              (val) => _groupDecisionWillingness = val,
+            ),
+          ],
           const SizedBox(height: 14),
           Text(
-            'L24–L25. Community-level interventions (aggregation, local markets) can improve farm income:',
+            'L25. Do you think community-based interventions will improve your income?',
             style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),

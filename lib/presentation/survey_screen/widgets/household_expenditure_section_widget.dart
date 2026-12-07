@@ -11,59 +11,59 @@ import '../../../theme/app_theme.dart';
 
 const String kHouseholdExpenditureKey = 'S-HOUSEHOLD-EXPENDITURE';
 
-// ─── Stable UUIDs for the 8 expenditure rows ─────────────────────────────────
+// ─── Stable UUIDs for the 11 expenditure rows ────────────────────────────────
 // These are fixed at compile time so edits never create duplicates.
 
 const List<Map<String, String>> _kExpenditureCategories = [
   {
     'uuid': 'e1a00009-s001-4000-8000-000000000009',
     'code': 'food',
-    'label': 'Food & groceries',
+    'label': 'Food and household groceries',
   },
   {
     'uuid': 'e1a00010-s001-4000-8000-000000000010',
     'code': 'education',
-    'label': 'Education (fees, books, hostel)',
+    'label': "Children's education",
   },
   {
     'uuid': 'e1a00001-s001-4000-8000-000000000001',
     'code': 'health',
-    'label': 'Health (medicine, treatment)',
+    'label': 'Health and medical expenses',
   },
   {
     'uuid': 'e1a00002-s001-4000-8000-000000000002',
     'code': 'agriculture_inputs',
-    'label': 'Agriculture inputs\n(seed, fertilizer, labour)',
+    'label': 'Agricultural inputs and farm operations',
   },
   {
     'uuid': 'e1a00003-s001-4000-8000-000000000003',
     'code': 'livestock_expenses',
-    'label': 'Livestock expenses\n(feed, veterinary care)',
-  },
-  {
-    'uuid': 'e1a00011-s001-4000-8000-000000000011',
-    'code': 'fuel_energy',
-    'label': 'Fuel, electricity & gas',
+    'label': 'Livestock purchase and maintenance',
   },
   {
     'uuid': 'e1a00004-s001-4000-8000-000000000004',
     'code': 'household_items',
-    'label': 'Household items\n(clothing, utilities)',
+    'label': 'Household items, clothing, utilities and fuel',
   },
   {
     'uuid': 'e1a00005-s001-4000-8000-000000000005',
     'code': 'social_religious',
-    'label': 'Social & religious\nfunctions/Obligations',
+    'label': 'Social and religious functions',
   },
   {
     'uuid': 'e1a00006-s001-4000-8000-000000000006',
     'code': 'transport_communication',
-    'label': 'Transport & communication',
+    'label': 'Transport and communication',
   },
   {
     'uuid': 'e1a00007-s001-4000-8000-000000000007',
     'code': 'loan_repayment',
     'label': 'Loan repayment',
+  },
+  {
+    'uuid': 'e1a00012-s001-4000-8000-000000000012',
+    'code': 'savings_insurance',
+    'label': 'Savings and insurance contributions',
   },
   {
     'uuid': 'e1a00008-s001-4000-8000-000000000008',
@@ -72,24 +72,13 @@ const List<Map<String, String>> _kExpenditureCategories = [
   },
 ];
 
-// ─── S-02 options ─────────────────────────────────────────────────────────────
-
-const List<Map<String, String>> _kHighestCategoryOptions = [
-  {'value': 'food', 'label': 'Food'},
-  {'value': 'agricultural_activities', 'label': 'Agricultural activities'},
-  {'value': 'health', 'label': 'Health'},
-  {'value': 'education', 'label': 'Education'},
-  {'value': 'social_functions', 'label': 'Social functions'},
-  {'value': 'others', 'label': 'Others'},
-];
-
-// ─── S-03 options ─────────────────────────────────────────────────────────────
+// ─── R3 options ──────────────────────────────────────────────────────────────
 
 const List<Map<String, String>> _kHigherExpenseMonthOptions = [
-  {'value': 'jan_mar', 'label': 'Jan–Mar'},
-  {'value': 'apr_jun', 'label': 'Apr–Jun'},
-  {'value': 'jul_sep', 'label': 'Jul–Sep'},
-  {'value': 'oct_dec', 'label': 'Oct–Dec'},
+  {'value': 'jan_mar', 'label': 'January–March'},
+  {'value': 'apr_jun', 'label': 'April–June'},
+  {'value': 'jul_sep', 'label': 'July–September'},
+  {'value': 'oct_dec', 'label': 'October–December'},
 ];
 
 // ─── S-04 options ─────────────────────────────────────────────────────────────
@@ -188,18 +177,20 @@ class _HouseholdExpenditureSectionWidgetState
   late List<TextEditingController> _rankControllers;
   late List<TextEditingController> _reasonControllers;
 
-  // ── S-02 ──────────────────────────────────────────────────────────────────
+  // ── R2 (auto-derived) ───────────────────────────────────────────────────────
   String _s02 = '';
 
-  // ── S-03 ──────────────────────────────────────────────────────────────────
-  String _s03 = '';
+  // ── R3 (multi-select) ──────────────────────────────────────────────────────
+  List<String> _s03 = [];
 
-  // ── S-04 ──────────────────────────────────────────────────────────────────
+  // ── R4 ──────────────────────────────────────────────────────────────────────
   String _s04 = '';
 
-  // ── S-05 (up to 2 selections) ─────────────────────────────────────────────
+  // ── R5 (multi-select) ──────────────────────────────────────────────────────
   List<String> _s05 = [];
   List<String> _s05BorrowingSources = [];
+  String _s05Other = '';
+  late TextEditingController _s05OtherController;
 
   @override
   void initState() {
@@ -218,6 +209,7 @@ class _HouseholdExpenditureSectionWidgetState
       _rows.length,
       (i) => TextEditingController(text: _rows[i].unusualReason),
     );
+    _s05OtherController = TextEditingController(text: _s05Other);
     _recalculateRanksAndTotal(notify: false);
   }
 
@@ -238,6 +230,9 @@ class _HouseholdExpenditureSectionWidgetState
           _reasonControllers[i].text = _rows[i].unusualReason;
         }
       }
+      if (_s05OtherController.text != _s05Other) {
+        _s05OtherController.text = _s05Other;
+      }
       _recalculateRanksAndTotal(notify: false);
       setState(() {});
     }
@@ -254,6 +249,7 @@ class _HouseholdExpenditureSectionWidgetState
     for (final c in _reasonControllers) {
       c.dispose();
     }
+    _s05OtherController.dispose();
     super.dispose();
   }
 
@@ -283,18 +279,30 @@ class _HouseholdExpenditureSectionWidgetState
     if (data == null) return;
 
     _s02 = (data['s02'] as String?) ?? '';
-    _s03 = (data['s03'] as String?) ?? '';
+    final rawS03 = data['s03'];
+    if (rawS03 is List) {
+      _s03 = rawS03.map((e) => e.toString()).toList();
+    } else if (rawS03 is String && rawS03.isNotEmpty) {
+      _s03 = [rawS03];
+    } else {
+      _s03 = [];
+    }
     _s04 = (data['s04'] as String?) ?? '';
     final rawS05 = data['s05'];
     if (rawS05 is List) {
       _s05 = rawS05.map((e) => e.toString()).toList();
+    } else {
+      _s05 = [];
     }
     final rawBorrow = data['s05_borrowing_sources'];
     if (rawBorrow is List) {
       _s05BorrowingSources = rawBorrow.map((e) => e.toString()).toList();
+    } else {
+      _s05BorrowingSources = [];
     }
+    _s05Other = (data['s05_other'] as String?) ?? '';
 
-    // Restore S-01 rows by code, preserving stable UUIDs
+    // Restore R1 rows by code, preserving stable UUIDs
     final rawRows = data['s01'];
     if (rawRows is List) {
       final loadedRows = rawRows
@@ -307,6 +315,11 @@ class _HouseholdExpenditureSectionWidgetState
           .whereType<_ExpenditureRow>()
           .toList();
 
+      // Legacy migration: fold deprecated 'fuel_energy' into 'household_items'
+      final legacyFuel = loadedRows
+          .where((r) => r.code == 'fuel_energy')
+          .toList();
+
       for (int i = 0; i < _rows.length; i++) {
         final code = _rows[i].code;
         final loaded = loadedRows.firstWhere(
@@ -317,14 +330,32 @@ class _HouseholdExpenditureSectionWidgetState
             label: _rows[i].label,
           ),
         );
+        var amount = loaded.amount;
+        var isUnusual = loaded.isUnusual;
+        var unusualReason = loaded.unusualReason;
+
+        if (code == 'household_items' && legacyFuel.isNotEmpty) {
+          final fuelVal =
+              double.tryParse(stripIndianCommas(legacyFuel.first.amount)) ?? 0;
+          if (fuelVal > 0) {
+            final baseVal =
+                double.tryParse(stripIndianCommas(amount)) ?? 0;
+            amount = (baseVal + fuelVal).toStringAsFixed(0);
+          }
+          if (!isUnusual && legacyFuel.first.isUnusual) {
+            isUnusual = true;
+            unusualReason = legacyFuel.first.unusualReason;
+          }
+        }
+
         _rows[i] = _ExpenditureRow(
           id: _rows[i].id, // always use the compile-time stable UUID
           code: code,
           label: _rows[i].label,
-          amount: loaded.amount,
+          amount: amount,
           rank: loaded.rank,
-          isUnusual: loaded.isUnusual,
-          unusualReason: loaded.unusualReason,
+          isUnusual: isUnusual,
+          unusualReason: unusualReason,
         );
       }
     }
@@ -366,7 +397,12 @@ class _HouseholdExpenditureSectionWidgetState
 
     _totalExpenditure = total;
     if (scored.isNotEmpty) {
-      _s02 = _rows[scored.first.key].code;
+      _s02 = _rows
+          .where((r) => r.rank == '1')
+          .map((r) => r.code)
+          .join(',');
+    } else {
+      _s02 = '';
     }
 
     if (notify) {
@@ -381,7 +417,9 @@ class _HouseholdExpenditureSectionWidgetState
       's03': _s03,
       's04': _s04,
       's05': _s05,
-      's05_borrowing_sources': _s05.contains('borrowing') ? _s05BorrowingSources : <String>[],
+      's05_borrowing_sources':
+          _s05.contains('borrowing') ? _s05BorrowingSources : <String>[],
+      's05_other': _s05.contains('other') ? _s05Other : '',
       'total_annual_expenditure': _totalExpenditure,
     };
     widget.onAnswer(map);
@@ -489,7 +527,7 @@ class _HouseholdExpenditureSectionWidgetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Expenditure Category (Annual Estimate)',
+                        'Annual expenditure by category',
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -498,7 +536,7 @@ class _HouseholdExpenditureSectionWidgetState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Enter the estimated annual expenditure and rank the categories from highest to lowest (1, 2, 3 ...).',
+                        'Enter approximate annual expenditure in ₹ for each category. Enter 0 if there is no expenditure. Leave blank only if the amount is not known or not reported.',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withAlpha(153),
@@ -526,7 +564,7 @@ class _HouseholdExpenditureSectionWidgetState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Rank 1 for the highest expenditure, 2 for the next, and so on.',
+                      'Ranking is automatic: highest expenditure = Rank 1. Equal amounts receive the same rank (competition ranking, e.g. 1, 2, 2, 4).',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: AppTheme.primary,
@@ -555,7 +593,7 @@ class _HouseholdExpenditureSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                row.label,
+                '${i + 1}. ${row.label}',
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -748,23 +786,36 @@ class _HouseholdExpenditureSectionWidgetState
                 bottomRight: Radius.circular(12),
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Total Annual Expenditure',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total annual household expenditure',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    Text(
+                      '₹${formatIndianCommas(_totalExpenditure.toStringAsFixed(0))}',
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 4),
                 Text(
-                  '₹ ${_totalExpenditure.toStringAsFixed(0)}',
+                  'Automatically calculated from entered amounts',
                   style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.primary,
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurface.withAlpha(153),
                   ),
                 ),
               ],
@@ -774,78 +825,196 @@ class _HouseholdExpenditureSectionWidgetState
     );
   }
 
-  // ── R-02 (Auto-derived from Rank 1) ───────────────────────────────────────
+  // ── R2 (Auto-derived from Rank 1; never asked separately) ─────────────────
 
   Widget _buildS02Card(ThemeData theme) {
     final topRow = _rows.where((r) => r.rank == '1').toList();
-    if (topRow.isNotEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.primary.withAlpha(80)),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: topRow.isNotEmpty
+              ? AppTheme.primary.withAlpha(80)
+              : theme.colorScheme.outline.withAlpha(51),
         ),
-        child: Row(
-          children: [
-            _questionBadge('R-02'),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Highest Expenditure Category (Auto-Derived)',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface.withAlpha(160),
-                    ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _questionBadge('R2'),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Highest Expenditure Category (Auto-Derived)',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface.withAlpha(160),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    topRow.map((r) => r.label.replaceAll('\n', ' ')).join(', '),
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primary,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  topRow.isNotEmpty
+                      ? topRow.map((r) => r.label).join(', ')
+                      : 'Derived automatically from R1 once amounts are entered.',
+                  style: GoogleFonts.inter(
+                    fontSize: topRow.isNotEmpty ? 14 : 12,
+                    fontWeight:
+                        topRow.isNotEmpty ? FontWeight.w700 : FontWeight.w400,
+                    color: topRow.isNotEmpty
+                        ? AppTheme.primary
+                        : theme.colorScheme.onSurface.withAlpha(140),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    }
-    return _buildChoiceCard(
-      theme: theme,
-      badge: 'R-02',
-      question: 'Which category takes the highest share of your expenditure?',
-      options: _kHighestCategoryOptions,
-      selected: _s02,
-      onChanged: (v) {
-        setState(() => _s02 = v);
-        _notify();
-      },
-      columns: 3,
+          ),
+        ],
+      ),
     );
   }
 
-  // ── S-03 ──────────────────────────────────────────────────────────────────
+  // ── R3 (Multi-select) ─────────────────────────────────────────────────────
 
   Widget _buildS03Card(ThemeData theme) {
-    return _buildChoiceCard(
-      theme: theme,
-      badge: 'R3',
-      question: 'In which months do you have higher expenses?',
-      options: _kHigherExpenseMonthOptions,
-      selected: _s03,
-      onChanged: (v) {
-        setState(() => _s03 = v);
-        _notify();
-      },
-      columns: 4,
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outline.withAlpha(51)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _questionBadge('R3'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'In which months do you have higher expenses?',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Select all applicable periods.',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurface.withAlpha(153),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _kHigherExpenseMonthOptions.map((opt) {
+                final value = opt['value']!;
+                final label = opt['label']!;
+                final isSelected = _s03.contains(value);
+                return GestureDetector(
+                  onTap: widget.isReadOnly
+                      ? null
+                      : () {
+                          setState(() {
+                            if (isSelected) {
+                              _s03.remove(value);
+                            } else {
+                              _s03.add(value);
+                            }
+                          });
+                          _notify();
+                        },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppTheme.primary.withAlpha(26)
+                          : theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isSelected
+                            ? AppTheme.primary
+                            : theme.colorScheme.outline.withAlpha(77),
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppTheme.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.primary
+                                  : theme.colorScheme.outline.withAlpha(128),
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 12,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          label,
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isSelected
+                                ? AppTheme.primary
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -906,11 +1075,10 @@ class _HouseholdExpenditureSectionWidgetState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '(Select up to 2)',
+                        'Select all applicable.',
                         style: GoogleFonts.inter(
                           fontSize: 12,
-                          fontStyle: FontStyle.italic,
-                          color: AppTheme.primary,
+                          color: theme.colorScheme.onSurface.withAlpha(153),
                         ),
                       ),
                     ],
@@ -933,7 +1101,14 @@ class _HouseholdExpenditureSectionWidgetState
                           setState(() {
                             if (isSelected) {
                               _s05.remove(value);
-                            } else if (_s05.length < 2) {
+                              if (value == 'borrowing') {
+                                _s05BorrowingSources.clear();
+                              }
+                              if (value == 'other') {
+                                _s05Other = '';
+                                _s05OtherController.clear();
+                              }
+                            } else {
                               _s05.add(value);
                             }
                           });
@@ -1037,6 +1212,29 @@ class _HouseholdExpenditureSectionWidgetState
                           },
                   );
                 }).toList(),
+              ),
+            ],
+            if (_s05.contains('other')) ...[
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _s05OtherController,
+                readOnly: widget.isReadOnly,
+                style: GoogleFonts.inter(fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Specify other coping mechanism',
+                  hintText: 'Enter details...',
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onChanged: (v) {
+                  _s05Other = v;
+                  _notify();
+                },
               ),
             ],
           ],
@@ -1231,41 +1429,73 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
     }
 
     final s02 = (data['s02'] as String?) ?? '';
-    final s03 = (data['s03'] as String?) ?? '';
+    final rawS03 = data['s03'];
+    final s03 = rawS03 is List
+        ? rawS03.map((e) => e.toString()).toList()
+        : (rawS03 is String && rawS03.isNotEmpty)
+        ? <String>[rawS03]
+        : <String>[];
     final s04 = (data['s04'] as String?) ?? '';
     final rawS05 = data['s05'];
     final s05 = rawS05 is List
         ? rawS05.map((e) => e.toString()).toList()
         : <String>[];
+    final rawBorrow = data['s05_borrowing_sources'];
+    final s05BorrowingSources = rawBorrow is List
+        ? rawBorrow.map((e) => e.toString()).toList()
+        : <String>[];
+    final s05Other = (data['s05_other'] as String?) ?? '';
 
     // Restore rows
     final rows = <_ExpenditureRow>[];
     final rawRows = data['s01'];
+    double totalExpenditure = 0;
     if (rawRows is List) {
+      final legacyFuel = rawRows
+          .whereType<Map>()
+          .where((e) => e['code'] == 'fuel_energy')
+          .toList();
       for (final cat in _kExpenditureCategories) {
-        final loaded = (rawRows).firstWhere(
-          (e) => e is Map && (e)['code'] == cat['code'],
+        final loaded = rawRows.firstWhere(
+          (e) => e is Map && e['code'] == cat['code'],
           orElse: () => null,
         );
-        if (loaded != null && loaded is Map) {
-          rows.add(
-            _ExpenditureRow(
-              id: cat['uuid']!,
-              code: cat['code']!,
-              label: cat['label']!,
-              amount: (loaded['amount'] as String?) ?? '',
-              rank: (loaded['rank'] as String?) ?? '',
-            ),
-          );
-        } else {
-          rows.add(
-            _ExpenditureRow(
-              id: cat['uuid']!,
-              code: cat['code']!,
-              label: cat['label']!,
-            ),
-          );
+        String amt = (loaded is Map ? loaded['amount'] as String? : null) ?? '';
+        String rank = (loaded is Map ? loaded['rank'] as String? : null) ?? '';
+        bool isUnusual =
+            (loaded is Map ? loaded['is_unusual'] as bool? : null) ?? false;
+        String unusualReason =
+            (loaded is Map ? loaded['unusual_reason'] as String? : null) ?? '';
+
+        if (cat['code'] == 'household_items' && legacyFuel.isNotEmpty) {
+          final fuelAmt =
+              double.tryParse(
+                stripIndianCommas((legacyFuel.first['amount'] as String?) ?? ''),
+              ) ??
+              0;
+          if (fuelAmt > 0) {
+            final baseAmt = double.tryParse(stripIndianCommas(amt)) ?? 0;
+            amt = (baseAmt + fuelAmt).toStringAsFixed(0);
+          }
+          if (!isUnusual && legacyFuel.first['is_unusual'] == true) {
+            isUnusual = true;
+            unusualReason =
+                (legacyFuel.first['unusual_reason'] as String?) ?? '';
+          }
         }
+
+        totalExpenditure += double.tryParse(stripIndianCommas(amt)) ?? 0;
+        rows.add(
+          _ExpenditureRow(
+            id: cat['uuid']!,
+            code: cat['code']!,
+            label: cat['label']!,
+            amount: amt,
+            rank: rank,
+            isUnusual: isUnusual,
+            unusualReason: unusualReason,
+          ),
+        );
       }
     } else {
       for (final cat in _kExpenditureCategories) {
@@ -1285,6 +1515,37 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
         orElse: () => {'label': value},
       )['label']!;
     }
+
+    String categoryLabelForCode(String code) {
+      return _kExpenditureCategories.firstWhere(
+        (c) => c['code'] == code,
+        orElse: () => {'label': code},
+      )['label']!;
+    }
+
+    final rank1Rows = rows.where((r) => r.rank == '1').toList();
+    final r2Display = rank1Rows.isNotEmpty
+        ? rank1Rows.map((r) => r.label).join(', ')
+        : s02.isNotEmpty
+        ? s02
+              .split(',')
+              .where((c) => c.trim().isNotEmpty)
+              .map((c) => categoryLabelForCode(c.trim()))
+              .join(', ')
+        : '—';
+
+    final s05DisplayParts = s05.map((v) {
+      if (v == 'borrowing' && s05BorrowingSources.isNotEmpty) {
+        final sources = s05BorrowingSources
+            .map((s) => labelFor(_kBorrowingSources, s))
+            .join(', ');
+        return '${labelFor(_kManageOptions, v)} ($sources)';
+      }
+      if (v == 'other' && s05Other.isNotEmpty) {
+        return '${labelFor(_kManageOptions, v)}: $s05Other';
+      }
+      return labelFor(_kManageOptions, v);
+    }).toList();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1309,9 +1570,9 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // R-01 table
+          // R1 table
           Text(
-            'R-01. Expenditure Category (Annual Estimate)',
+            'R1. Annual expenditure by category',
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -1327,110 +1588,164 @@ class HouseholdExpenditureReviewWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
-              children: List.generate(rows.length, (i) {
-                final row = rows[i];
-                final hasData = row.amount.isNotEmpty || row.rank.isNotEmpty;
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+              children: [
+                ...List.generate(rows.length, (i) {
+                  final row = rows[i];
+                  final hasData = row.amount.isNotEmpty || row.rank.isNotEmpty;
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: Text(
+                                    '${i + 1}. ${row.label}',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(
+                                    row.amount.isNotEmpty
+                                        ? '₹${formatIndianCommas(row.amount)}'
+                                        : '—',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: hasData
+                                          ? theme.colorScheme.onSurface
+                                          : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 40,
+                                  child: Text(
+                                    row.rank.isNotEmpty ? '#${row.rank}' : '—',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: row.rank.isNotEmpty
+                                          ? AppTheme.primary
+                                          : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.4),
+                                    ),
+                                    textAlign: TextAlign.right,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (row.isUnusual) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                row.unusualReason.isNotEmpty
+                                    ? 'Unusually high: ${row.unusualReason}'
+                                    : 'Flagged as unusually high expenditure',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  fontStyle: FontStyle.italic,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: Text(
-                              row.label,
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              row.amount.isNotEmpty ? 'Rs. ${row.amount}' : '—',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: hasData
-                                    ? theme.colorScheme.onSurface
-                                    : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.4,
-                                      ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 40,
-                            child: Text(
-                              row.rank.isNotEmpty ? '#${row.rank}' : '—',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: row.rank.isNotEmpty
-                                    ? AppTheme.primary
-                                    : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.4,
-                                      ),
-                              ),
-                              textAlign: TextAlign.right,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (i < rows.length - 1)
                       Divider(
                         height: 1,
                         color: theme.colorScheme.outline.withAlpha(26),
                       ),
-                  ],
-                );
-              }),
+                    ],
+                  );
+                }),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withAlpha(15),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(8),
+                      bottomRight: Radius.circular(8),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total annual household expenditure',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                      Text(
+                        '₹${formatIndianCommas(totalExpenditure.toStringAsFixed(0))}',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
 
-          // S-02
+          // R2 (Auto-derived)
           _reviewRow(
             theme,
-            'S-02',
-            'Highest expenditure category',
-            s02.isNotEmpty ? labelFor(_kHighestCategoryOptions, s02) : '—',
+            'R2',
+            'Highest expenditure category (auto-derived)',
+            r2Display,
           ),
           const SizedBox(height: 8),
 
-          // S-03
+          // R3
           _reviewRow(
             theme,
-            'S-03',
+            'R3',
             'Higher-expense months',
-            s03.isNotEmpty ? labelFor(_kHigherExpenseMonthOptions, s03) : '—',
+            s03.isNotEmpty
+                ? s03.map((v) => labelFor(_kHigherExpenseMonthOptions, v)).join(', ')
+                : '—',
           ),
           const SizedBox(height: 8),
 
-          // S-04
+          // R4
           _reviewRow(
             theme,
-            'S-04',
+            'R4',
             'Difficulty meeting expenses',
             s04.isNotEmpty ? labelFor(_kDifficultyOptions, s04) : '—',
           ),
           const SizedBox(height: 8),
 
-          // S-05
+          // R5
           _reviewRow(
             theme,
-            'S-05',
+            'R5',
             'How household manages high-expenditure periods',
-            s05.isNotEmpty
-                ? s05.map((v) => labelFor(_kManageOptions, v)).join(', ')
-                : '—',
+            s05DisplayParts.isNotEmpty ? s05DisplayParts.join(', ') : '—',
           ),
         ],
       ),

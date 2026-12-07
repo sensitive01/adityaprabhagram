@@ -13,8 +13,9 @@ class _EnterpriseItem {
   final String id;
   final String enterpriseCode;
   String enterpriseName; // mutable for "other"
-  String currentlyPracticing; // "yes" | "no" | ""
+  String currentlyPracticing; // "yes" | "no" | "interested" | ""
   String trainingReceived; // "yes" | "no" | ""
+  String trainingReceivedDetails; // topic / crop / livestock when trainingReceived == "yes"
   String skillLevel; // "low" | "medium" | "high" | ""
   String needTraining; // "yes" | "no" | ""
   String priorityLevel; // "high" | "medium" | "low" | ""
@@ -31,6 +32,7 @@ class _EnterpriseItem {
     required this.enterpriseName,
     this.currentlyPracticing = '',
     this.trainingReceived = '',
+    this.trainingReceivedDetails = '',
     this.skillLevel = '',
     this.needTraining = '',
     this.priorityLevel = '',
@@ -48,6 +50,7 @@ class _EnterpriseItem {
     'enterprise_name': enterpriseName,
     'currently_practicing': currentlyPracticing,
     'training_received': trainingReceived,
+    'training_received_details': trainingReceivedDetails,
     'skill_level': skillLevel,
     'need_training': needTraining,
     'priority_level': priorityLevel,
@@ -75,6 +78,8 @@ class _EnterpriseItem {
       enterpriseName: (json['enterprise_name'] as String?) ?? '',
       currentlyPracticing: (json['currently_practicing'] as String?) ?? '',
       trainingReceived: (json['training_received'] as String?) ?? '',
+      trainingReceivedDetails:
+          (json['training_received_details'] as String?) ?? '',
       skillLevel: (json['skill_level'] as String?) ?? '',
       needTraining: (json['need_training'] as String?) ?? '',
       priorityLevel: (json['priority_level'] as String?) ?? '',
@@ -94,101 +99,165 @@ class _EnterpriseItem {
 const List<Map<String, dynamic>> _kFixedEnterprises = [
   {
     'code': 'crop_production',
-    'name': 'Crop Production',
+    'name': 'Agriculture',
     'training_areas': [
-      {'code': 'improved_seeds', 'label': 'Improved seeds'},
-      {'code': 'ipm', 'label': 'IPM'},
+      {'code': 'improved_seeds', 'label': 'Improved varieties'},
+      {'code': 'seed_production', 'label': 'Seed production'},
+      {'code': 'seed_treatment', 'label': 'Seed treatment'},
+      {'code': 'nursery_management', 'label': 'Nursery management'},
+      {'code': 'planting_methods', 'label': 'Planting methods'},
+      {'code': 'spacing_seed_rate', 'label': 'Spacing and seed rate'},
       {'code': 'inm', 'label': 'INM'},
-      {'code': 'water_management', 'label': 'Water management'},
+      {'code': 'ipm', 'label': 'IPM'},
+      {'code': 'weed_management', 'label': 'Weed management'},
+      {'code': 'water_management', 'label': 'Irrigation/water management'},
+      {'code': 'mechanisation', 'label': 'Mechanisation'},
+      {'code': 'harvesting', 'label': 'Harvesting'},
     ],
   },
   {
     'code': 'horticulture',
     'name': 'Horticulture',
     'training_areas': [
-      {'code': 'nursery', 'label': 'Nursery'},
+      {'code': 'nursery', 'label': 'Nursery raising'},
+      {'code': 'propagation_seed', 'label': 'Propagation/seed production'},
+      {'code': 'orchard_establishment', 'label': 'Orchard establishment'},
       {'code': 'pruning', 'label': 'Pruning'},
-      {'code': 'pest_management', 'label': 'Pest management'},
+      {'code': 'canopy_management', 'label': 'Canopy management'},
+      {'code': 'nutrient_management', 'label': 'Nutrient management'},
+      {'code': 'pest_management', 'label': 'Pest and disease management'},
+      {'code': 'protected_cultivation', 'label': 'Protected cultivation'},
+      {'code': 'harvesting', 'label': 'Harvesting'},
     ],
   },
   {
     'code': 'livestock',
-    'name': 'Livestock (Dairy/Meat)',
+    'name': 'Livestock',
     'training_areas': [
-      {'code': 'breed_mgmt', 'label': 'Breed mgmt'},
-      {'code': 'feeding', 'label': 'Feeding'},
-      {'code': 'health_care', 'label': 'Health care'},
+      {'code': 'breed_mgmt', 'label': 'Improved breeds'},
+      {'code': 'feeding', 'label': 'Feeding and nutrition'},
+      {'code': 'fodder_production', 'label': 'Fodder production'},
+      {'code': 'housing', 'label': 'Housing'},
+      {'code': 'breeding', 'label': 'Breeding'},
+      {'code': 'vaccination', 'label': 'Vaccination'},
+      {'code': 'health_care', 'label': 'Disease management'},
+      {'code': 'hygienic_milk', 'label': 'Hygienic milk production'},
     ],
   },
   {
     'code': 'piggery',
     'name': 'Piggery',
     'training_areas': [
-      {'code': 'breed', 'label': 'Breed'},
-      {'code': 'feed', 'label': 'Feed'},
-      {'code': 'disease_control', 'label': 'Disease control'},
+      {'code': 'breed', 'label': 'Breed selection'},
+      {'code': 'housing', 'label': 'Housing'},
+      {'code': 'feed', 'label': 'Feeding'},
+      {'code': 'breeding', 'label': 'Breeding'},
+      {'code': 'piglet_management', 'label': 'Piglet management'},
+      {'code': 'disease_control', 'label': 'Disease prevention'},
+      {'code': 'vaccination', 'label': 'Vaccination'},
+      {'code': 'marketing', 'label': 'Marketing'},
     ],
   },
   {
     'code': 'poultry',
     'name': 'Poultry',
     'training_areas': [
-      {'code': 'backyard', 'label': 'Backyard'},
-      {'code': 'vaccination', 'label': 'Vaccination'},
+      {'code': 'backyard', 'label': 'Improved backyard poultry'},
+      {'code': 'breeds', 'label': 'Breeds'},
       {'code': 'housing', 'label': 'Housing'},
+      {'code': 'feeding', 'label': 'Feeding'},
+      {'code': 'vaccination', 'label': 'Vaccination'},
+      {'code': 'disease_management', 'label': 'Disease management'},
+      {'code': 'egg_production', 'label': 'Egg production'},
+      {'code': 'marketing', 'label': 'Marketing'},
     ],
   },
   {
     'code': 'fishery',
     'name': 'Fishery',
     'training_areas': [
-      {'code': 'pond_mgmt', 'label': 'Pond mgmt'},
+      {'code': 'pond_mgmt', 'label': 'Pond preparation'},
+      {'code': 'species_selection', 'label': 'Species selection'},
+      {'code': 'stocking', 'label': 'Stocking density'},
       {'code': 'feeding_fish', 'label': 'Feeding'},
-      {'code': 'stocking', 'label': 'Stocking'},
+      {'code': 'water_quality', 'label': 'Water quality'},
+      {'code': 'disease_management', 'label': 'Disease management'},
+      {'code': 'harvesting', 'label': 'Harvesting'},
+      {'code': 'marketing', 'label': 'Marketing'},
     ],
   },
   {
     'code': 'beekeeping',
     'name': 'Beekeeping',
     'training_areas': [
-      {'code': 'hive_mgmt', 'label': 'Hive mgmt'},
+      {'code': 'hive_mgmt', 'label': 'Hive management'},
+      {'code': 'colony_management', 'label': 'Colony management'},
+      {'code': 'bee_flora', 'label': 'Bee flora'},
+      {'code': 'seasonal_management', 'label': 'Seasonal management'},
       {'code': 'honey_extraction', 'label': 'Honey extraction'},
+      {'code': 'processing', 'label': 'Processing'},
+      {'code': 'packaging', 'label': 'Packaging'},
     ],
   },
   {
     'code': 'mushroom',
-    'name': 'Mushroom',
+    'name': 'Mushroom cultivation',
     'training_areas': [
-      {'code': 'spawn', 'label': 'Spawn'},
-      {'code': 'cultivation', 'label': 'Cultivation'},
+      {'code': 'spawn', 'label': 'Spawn production'},
+      {'code': 'substrate_prep', 'label': 'Substrate preparation'},
+      {'code': 'cultivation', 'label': 'Cultivation techniques'},
+      {'code': 'env_management', 'label': 'Environmental management'},
+      {'code': 'harvesting', 'label': 'Harvesting'},
+      {'code': 'processing', 'label': 'Processing'},
       {'code': 'marketing_mushroom', 'label': 'Marketing'},
     ],
   },
   {
     'code': 'food_processing',
-    'name': 'Food Processing',
+    'name': 'Food processing / value addition',
     'training_areas': [
-      {'code': 'value_addition', 'label': 'Value addition'},
+      {'code': 'cleaning', 'label': 'Cleaning'},
+      {'code': 'grading', 'label': 'Grading'},
+      {'code': 'drying', 'label': 'Drying'},
+      {'code': 'milling', 'label': 'Milling'},
+      {'code': 'value_addition', 'label': 'Processing'},
       {'code': 'packaging', 'label': 'Packaging'},
+      {'code': 'labelling', 'label': 'Labelling'},
+      {'code': 'food_safety', 'label': 'Food safety'},
+      {'code': 'shelf_life', 'label': 'Shelf-life management'},
     ],
   },
   {
     'code': 'marketing_business',
-    'name': 'Marketing & Business',
+    'name': 'Marketing and agribusiness',
     'training_areas': [
-      {'code': 'pricing', 'label': 'Pricing'},
+      {'code': 'business_planning', 'label': 'Business planning'},
+      {'code': 'cost_profit', 'label': 'Cost and profit calculation'},
+      {'code': 'market_assessment', 'label': 'Market assessment'},
+      {'code': 'fpo_formation', 'label': 'FPO formation'},
       {'code': 'branding', 'label': 'Branding'},
-      {'code': 'digital_sales', 'label': 'Digital sales'},
+      {'code': 'packaging', 'label': 'Packaging'},
+      {'code': 'digital_sales', 'label': 'Digital marketing'},
+      {'code': 'value_chain', 'label': 'Value-chain development'},
+    ],
+  },
+  {
+    'code': 'smart_digital_agriculture',
+    'name': 'Smart / digital agriculture',
+    'training_areas': [
+      {'code': 'mobile_advisory', 'label': 'Mobile advisory applications'},
+      {'code': 'gis', 'label': 'GIS'},
+      {'code': 'gps', 'label': 'GPS'},
+      {'code': 'drone_apps', 'label': 'Drone applications'},
+      {'code': 'iot_sensors', 'label': 'IoT sensors'},
+      {'code': 'precision_farming', 'label': 'Precision farming'},
+      {'code': 'digital_data', 'label': 'Digital data collection'},
+      {'code': 'ai_advisory', 'label': 'AI-based advisory'},
     ],
   },
   {
     'code': 'other',
-    'name': 'Others 1 (specify)',
-    'training_areas': <Map<String, dynamic>>[],
-  },
-  {
-    'code': 'other_2',
-    'name': 'Others 2 (specify)',
+    'name': 'Other (specify)',
     'training_areas': <Map<String, dynamic>>[],
   },
 ];
@@ -239,6 +308,23 @@ class _P2TrainingNeedsSectionWidgetState
     extends State<P2TrainingNeedsSectionWidget> {
   late List<_EnterpriseItem> _items;
   int? _expandedIndex; // null = all collapsed
+  bool _showPracticedOnly = false;
+
+  final GlobalKey _u1Key = GlobalKey();
+  final GlobalKey _u2Key = GlobalKey();
+  final GlobalKey _u3to5Key = GlobalKey();
+  final GlobalKey _u6to11Key = GlobalKey();
+
+  void _scrollToSection(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: 0.05,
+    );
+  }
 
   // Text controllers for free-text fields
   final Map<String, TextEditingController> _controllers = {};
@@ -247,16 +333,26 @@ class _P2TrainingNeedsSectionWidgetState
   bool? _receivedPastTraining;
   final List<Map<String, dynamic>> _pastTrainings = [];
   final Set<String> _preferredTrainingModes = {};
-  final Set<String> _trainingBarriers = {};
-  bool? _householdWillingToTrain;
+  String? _trainingBarrier;
+  String _trainingBarrierOther = '';
+  String? _householdWillingToTrain;
   final Set<String> _willingMemberIds = {};
 
-  bool? _interestedInStartup;
-  String? _preferredStartupActivity;
-  String? _ownershipModel;
+  final _trainingBarrierOtherCtrl = TextEditingController();
+
+  String? _interestedInStartup;
+  final Set<String> _preferredStartupActivities = {};
+  String _preferredStartupOther = '';
+  final Set<String> _ownershipModels = {};
+  String _ownershipOther = '';
   final Set<String> _startupSupportRequired = {};
-  bool? _willingToInvestOwnFunds;
+  String _startupSupportOther = '';
+  String? _willingToInvestOwnFunds;
   String? _investmentBudgetBracket;
+
+  final _preferredStartupOtherCtrl = TextEditingController();
+  final _ownershipOtherCtrl = TextEditingController();
+  final _startupSupportOtherCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -289,23 +385,82 @@ class _P2TrainingNeedsSectionWidgetState
     if (data['preferred_training_modes'] is List) {
       _preferredTrainingModes.addAll((data['preferred_training_modes'] as List).map((e) => e.toString()));
     }
-    _trainingBarriers.clear();
-    if (data['training_barriers'] is List) {
-      _trainingBarriers.addAll((data['training_barriers'] as List).map((e) => e.toString()));
+    final rawBarrier = data['training_barrier'];
+    if (rawBarrier is String && rawBarrier.isNotEmpty) {
+      _trainingBarrier = rawBarrier;
+    } else if (data['training_barriers'] is List &&
+        (data['training_barriers'] as List).isNotEmpty) {
+      _trainingBarrier = (data['training_barriers'] as List).first.toString();
+    } else {
+      _trainingBarrier = null;
     }
-    _householdWillingToTrain = data['household_willing_to_train'] as bool?;
+    _trainingBarrierOther = (data['training_barrier_other'] as String?) ?? '';
+    _trainingBarrierOtherCtrl.text = _trainingBarrierOther;
+    final rawWillingTrain = data['household_willing_to_train'];
+    if (rawWillingTrain is bool) {
+      _householdWillingToTrain = rawWillingTrain ? 'Yes' : 'No';
+    } else if (rawWillingTrain is String && rawWillingTrain.isNotEmpty) {
+      _householdWillingToTrain = rawWillingTrain;
+    } else {
+      _householdWillingToTrain = null;
+    }
     _willingMemberIds.clear();
     if (data['willing_member_ids'] is List) {
       _willingMemberIds.addAll((data['willing_member_ids'] as List).map((e) => e.toString()));
     }
-    _interestedInStartup = data['interested_in_startup'] as bool?;
-    _preferredStartupActivity = data['preferred_startup_activity'] as String?;
-    _ownershipModel = data['ownership_model'] as String?;
+    final rawInterested = data['interested_in_startup'];
+    if (rawInterested is bool) {
+      _interestedInStartup = rawInterested ? 'Yes' : 'No';
+    } else if (rawInterested is String && rawInterested.isNotEmpty) {
+      _interestedInStartup = rawInterested;
+    } else {
+      _interestedInStartup = null;
+    }
+
+    _preferredStartupActivities.clear();
+    if (data['preferred_startup_activities'] is List) {
+      _preferredStartupActivities.addAll(
+        (data['preferred_startup_activities'] as List).map((e) => e.toString()),
+      );
+    } else if (data['preferred_startup_activity'] is String &&
+        (data['preferred_startup_activity'] as String).isNotEmpty) {
+      _preferredStartupActivities
+          .add(data['preferred_startup_activity'] as String);
+    }
+    _preferredStartupOther =
+        (data['preferred_startup_other'] as String?) ?? '';
+    _preferredStartupOtherCtrl.text = _preferredStartupOther;
+
+    _ownershipModels.clear();
+    if (data['ownership_models'] is List) {
+      _ownershipModels.addAll(
+        (data['ownership_models'] as List).map((e) => e.toString()),
+      );
+    } else if (data['ownership_model'] is String &&
+        (data['ownership_model'] as String).isNotEmpty) {
+      final legacy = data['ownership_model'] as String;
+      _ownershipModels.add(legacy == 'SHG' ? 'Women SHG' : legacy);
+    }
+    _ownershipOther = (data['ownership_other'] as String?) ?? '';
+    _ownershipOtherCtrl.text = _ownershipOther;
+
     _startupSupportRequired.clear();
     if (data['startup_support_required'] is List) {
-      _startupSupportRequired.addAll((data['startup_support_required'] as List).map((e) => e.toString()));
+      _startupSupportRequired.addAll(
+        (data['startup_support_required'] as List).map((e) => e.toString()),
+      );
     }
-    _willingToInvestOwnFunds = data['willing_to_invest_own_funds'] as bool?;
+    _startupSupportOther = (data['startup_support_other'] as String?) ?? '';
+    _startupSupportOtherCtrl.text = _startupSupportOther;
+
+    final rawWillingInvest = data['willing_to_invest_own_funds'];
+    if (rawWillingInvest is bool) {
+      _willingToInvestOwnFunds = rawWillingInvest ? 'Yes' : 'No';
+    } else if (rawWillingInvest is String && rawWillingInvest.isNotEmpty) {
+      _willingToInvestOwnFunds = rawWillingInvest;
+    } else {
+      _willingToInvestOwnFunds = null;
+    }
     _investmentBudgetBracket = data['investment_budget_bracket'] as String?;
   }
 
@@ -315,13 +470,25 @@ class _P2TrainingNeedsSectionWidgetState
       'received_past_training': _receivedPastTraining,
       'past_trainings': _pastTrainings,
       'preferred_training_modes': _preferredTrainingModes.toList(),
-      'training_barriers': _trainingBarriers.toList(),
+      'training_barrier': _trainingBarrier,
+      'training_barriers':
+          _trainingBarrier != null ? [_trainingBarrier!] : <String>[],
+      'training_barrier_other':
+          _trainingBarrier == 'Other' ? _trainingBarrierOther : '',
       'household_willing_to_train': _householdWillingToTrain,
       'willing_member_ids': _willingMemberIds.toList(),
       'interested_in_startup': _interestedInStartup,
-      'preferred_startup_activity': _preferredStartupActivity,
-      'ownership_model': _ownershipModel,
+      'preferred_startup_activities': _preferredStartupActivities.toList(),
+      'preferred_startup_other': _preferredStartupActivities.contains('Other')
+          ? _preferredStartupOther
+          : '',
+      'ownership_models': _ownershipModels.toList(),
+      'ownership_other':
+          _ownershipModels.contains('Other') ? _ownershipOther : '',
       'startup_support_required': _startupSupportRequired.toList(),
+      'startup_support_other': _startupSupportRequired.contains('Other')
+          ? _startupSupportOther
+          : '',
       'willing_to_invest_own_funds': _willingToInvestOwnFunds,
       'investment_budget_bracket': _investmentBudgetBracket,
     };
@@ -332,13 +499,19 @@ class _P2TrainingNeedsSectionWidgetState
   }
 
   List<Map<String, String>> _getHouseholdMembers() {
-    final raw = widget.allAnswers?['b1_members'];
+    final raw =
+        widget.allAnswers?['b1_members'] ??
+        widget.allAnswers?['B8_members'] ??
+        widget.allAnswers?['household_members'];
     final list = <Map<String, String>>[];
     if (raw is List) {
       for (final item in raw) {
         if (item is Map) {
-          final id = item['member_id']?.toString() ?? '';
-          final name = item['member_name']?.toString() ?? '';
+          final id = (item['member_id'] ?? item['id'])?.toString() ?? '';
+          final name =
+              (item['member_name'] ?? item['name'] ?? item['full_name'])
+                  ?.toString() ??
+              '';
           if (id.isNotEmpty) {
             list.add({'id': id, 'label': name.isNotEmpty ? '$id – $name' : id});
           }
@@ -442,7 +615,7 @@ class _P2TrainingNeedsSectionWidgetState
     if (item.enterpriseCode.startsWith('other')) {
       final nameKey = '${item.enterpriseCode}_enterprise_name';
       _controllers.putIfAbsent(nameKey, () => TextEditingController());
-      final displayName = item.enterpriseName.startsWith('Others')
+      final displayName = item.enterpriseName.startsWith('Other')
           ? ''
           : item.enterpriseName;
       if (_controllers[nameKey]!.text != displayName) {
@@ -457,6 +630,11 @@ class _P2TrainingNeedsSectionWidgetState
         _controllers[specKey]!.text = item.specificDetails;
       }
     }
+    final trKey = '${item.enterpriseCode}_training_received_details';
+    _controllers.putIfAbsent(trKey, () => TextEditingController());
+    if (_controllers[trKey]!.text != item.trainingReceivedDetails) {
+      _controllers[trKey]!.text = item.trainingReceivedDetails;
+    }
   }
 
   @override
@@ -464,6 +642,10 @@ class _P2TrainingNeedsSectionWidgetState
     for (final c in _controllers.values) {
       c.dispose();
     }
+    _trainingBarrierOtherCtrl.dispose();
+    _preferredStartupOtherCtrl.dispose();
+    _ownershipOtherCtrl.dispose();
+    _startupSupportOtherCtrl.dispose();
     super.dispose();
   }
 
@@ -485,7 +667,7 @@ class _P2TrainingNeedsSectionWidgetState
       children: [
         // Header
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -508,27 +690,92 @@ class _P2TrainingNeedsSectionWidgetState
             ],
           ),
         ),
+        // Quick-jump pills for U1 / U2 / U3-U5 / U6-U11
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              _quickJumpPill('U1 Past Training', _u1Key),
+              const SizedBox(width: 8),
+              _quickJumpPill('U2 Matrix (${_items.length})', _u2Key),
+              const SizedBox(width: 8),
+              _quickJumpPill('U3–U5 Preferences', _u3to5Key),
+              const SizedBox(width: 8),
+              _quickJumpPill('U6–U11 Enterprise', _u6to11Key),
+            ],
+          ),
+        ),
         // U1: Past Training History (Last 5 Years)
-        _buildU1PastTrainingCard(),
+        KeyedSubtree(key: _u1Key, child: _buildU1PastTrainingCard()),
         const SizedBox(height: 14),
         // U2: Enterprise cards
-        Text(
-          'U2. Enterprise-Wise Skill & Training Needs Matrix',
-          style: GoogleFonts.manrope(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF1A2B4A),
+        KeyedSubtree(
+          key: _u2Key,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'U2. Enterprise-Wise Skill & Training Needs Matrix',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1A2B4A),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: Text(
+                  'Practiced only',
+                  style: GoogleFonts.manrope(fontSize: 11),
+                ),
+                selected: _showPracticedOnly,
+                selectedColor: AppTheme.primaryContainer,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (v) => setState(() => _showPracticedOnly = v),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
-        ...List.generate(_items.length, (i) => _buildEnterpriseCard(i)),
+        ...List.generate(_items.length, (i) {
+          final item = _items[i];
+          if (_showPracticedOnly) {
+            final isPracticed =
+                widget.practicingEnterprises?.contains(item.enterpriseCode) ==
+                    true ||
+                item.currentlyPracticing == 'yes' ||
+                item.currentlyPracticing == 'interested' ||
+                item.needTraining == 'yes';
+            if (!isPracticed) return const SizedBox.shrink();
+          }
+          return _buildEnterpriseCard(i);
+        }),
         const SizedBox(height: 14),
         // U3–U5: Training Preferences & Barriers
-        _buildU3toU5Card(),
+        KeyedSubtree(key: _u3to5Key, child: _buildU3toU5Card()),
         const SizedBox(height: 14),
         // U6–U11: Enterprise Startup & Investment
-        _buildU6toU11Card(),
+        KeyedSubtree(key: _u6to11Key, child: _buildU6toU11Card()),
       ],
+    );
+  }
+
+  Widget _quickJumpPill(String label, GlobalKey targetKey) {
+    return ActionChip(
+      label: Text(
+        label,
+        style: GoogleFonts.manrope(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.primary,
+        ),
+      ),
+      backgroundColor: AppTheme.primaryContainer.withAlpha(70),
+      side: BorderSide(color: AppTheme.primary.withAlpha(60)),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      onPressed: () => _scrollToSection(targetKey),
     );
   }
 
@@ -544,7 +791,7 @@ class _P2TrainingNeedsSectionWidgetState
     final displayName =
         isOther &&
             item.enterpriseName.isNotEmpty &&
-            !item.enterpriseName.startsWith('Others')
+            !item.enterpriseName.startsWith('Other')
         ? item.enterpriseName
         : def['name'] as String;
 
@@ -723,7 +970,7 @@ class _P2TrainingNeedsSectionWidgetState
                       onChanged: (v) {
                         _updateItem(index, (it) {
                           it.enterpriseName = v.trim().isEmpty
-                              ? 'Others (specify)'
+                              ? 'Other (specify)'
                               : v.trim();
                         });
                       },
@@ -731,21 +978,25 @@ class _P2TrainingNeedsSectionWidgetState
                     const SizedBox(height: 14),
                   ],
                   // Currently practicing
-                  _buildLabel('Currently practicing this enterprise?'),
+                  _buildLabel('Currently practising?'),
                   const SizedBox(height: 8),
-                  _buildYesNoRow(
-                    value: item.currentlyPracticing,
+                  _buildThreeOptionRow(
+                    options: const ['Yes', 'No','Interested in Starting'],
+                    values: const ['yes', 'no', 'interested'],
+                    selected: item.currentlyPracticing,
                     onChanged: (v) =>
                         _updateItem(index, (it) => it.currentlyPracticing = v),
                   ),
                   if (const ['crop_production', 'horticulture', 'livestock']
                           .contains(item.enterpriseCode) &&
-                      item.currentlyPracticing == 'yes') ...[
+                      (item.currentlyPracticing == 'yes' ||
+                          item.currentlyPracticing == 'interested' ||
+                          item.needTraining == 'yes')) ...[
                     const SizedBox(height: 12),
                     _buildLabel(
                       item.enterpriseCode == 'livestock'
                           ? 'Specific livestock species / breed(s)'
-                          : 'Specific crop(s) grown',
+                          : 'Specific crop(s) / activity',
                     ),
                     const SizedBox(height: 6),
                     _buildTextField(
@@ -762,13 +1013,35 @@ class _P2TrainingNeedsSectionWidgetState
                   ],
                   const SizedBox(height: 14),
                   // Training received
-                  _buildLabel('Have you received any training?'),
+                  _buildLabel('Training received?'),
                   const SizedBox(height: 8),
                   _buildYesNoRow(
                     value: item.trainingReceived,
-                    onChanged: (v) =>
-                        _updateItem(index, (it) => it.trainingReceived = v),
+                    onChanged: (v) => _updateItem(index, (it) {
+                      it.trainingReceived = v;
+                      if (v != 'yes') {
+                        it.trainingReceivedDetails = '';
+                        _controllers['${item.enterpriseCode}_training_received_details']
+                            ?.clear();
+                      }
+                    }),
                   ),
+                  if (item.trainingReceived == 'yes') ...[
+                    const SizedBox(height: 10),
+                    _buildLabel(
+                      'Specify training area (including crop / livestock)',
+                    ),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _controllers[
+                          '${item.enterpriseCode}_training_received_details']!,
+                      hint: 'e.g. SRI paddy cultivation, poultry vaccination...',
+                      onChanged: (v) => _updateItem(
+                        index,
+                        (it) => it.trainingReceivedDetails = v.trim(),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   // Skill level
                   _buildLabel('Your skill level'),
@@ -927,15 +1200,14 @@ class _P2TrainingNeedsSectionWidgetState
     required String selected,
     required ValueChanged<String> onChanged,
   }) {
-    return Row(
+    return Wrap(
+      spacing: 16,
+      runSpacing: 8,
       children: List.generate(options.length, (i) {
-        return Padding(
-          padding: EdgeInsets.only(right: i < options.length - 1 ? 16 : 0),
-          child: _buildRadioOption(
-            label: options[i],
-            selected: selected == values[i],
-            onTap: widget.isReadOnly ? null : () => onChanged(values[i]),
-          ),
+        return _buildRadioOption(
+          label: options[i],
+          selected: selected == values[i],
+          onTap: widget.isReadOnly ? null : () => onChanged(values[i]),
         );
       }),
     );
@@ -1087,37 +1359,27 @@ class _P2TrainingNeedsSectionWidgetState
                   'member_id': members.isNotEmpty ? members.first['id'] : '',
                   'topic': '',
                   'year': '',
-                  'agency': 'KVK',
+                  'agency': '',
                 });
               }
             },
           ),
           if (_receivedPastTraining == true) ...[
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Training Records:',
-                  style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                if (!widget.isReadOnly)
-                  TextButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _pastTrainings.add({
-                          'member_id': members.isNotEmpty ? members.first['id'] : '',
-                          'topic': '',
-                          'year': '',
-                          'agency': 'KVK',
-                        });
-                        _notifyExtras();
-                      });
-                    },
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add Training'),
-                  ),
-              ],
+            Text(
+              'Training record',
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Repeatable record – link to household member ID.',
+              style: GoogleFonts.manrope(
+                fontSize: 11,
+                color: Colors.grey.shade600,
+              ),
             ),
             ...List.generate(_pastTrainings.length, (idx) {
               final rec = _pastTrainings[idx];
@@ -1134,28 +1396,61 @@ class _P2TrainingNeedsSectionWidgetState
                   children: [
                     Row(
                       children: [
-                        if (members.isNotEmpty)
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: members.any((m) => m['id'] == rec['member_id'])
-                                  ? rec['member_id'] as String?
-                                  : members.first['id'],
-                              decoration: const InputDecoration(labelText: 'Member', isDense: true, border: OutlineInputBorder()),
-                              items: members
-                                  .map((m) => DropdownMenuItem(value: m['id'], child: Text(m['label']!, style: const TextStyle(fontSize: 12))))
-                                  .toList(),
-                              onChanged: widget.isReadOnly
-                                  ? null
-                                  : (v) {
-                                      setState(() => rec['member_id'] = v);
-                                      _notifyExtras();
-                                    },
-                            ),
-                          ),
+                        Expanded(
+                          child: members.isNotEmpty
+                              ? DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: members.any(
+                                        (m) => m['id'] == rec['member_id'],
+                                      )
+                                      ? rec['member_id'] as String?
+                                      : members.first['id'],
+                                  decoration: const InputDecoration(
+                                    labelText: 'Select member ID',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: members
+                                      .map(
+                                        (m) => DropdownMenuItem(
+                                          value: m['id'],
+                                          child: Text(
+                                            m['label']!,
+                                            style: const TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: widget.isReadOnly
+                                      ? null
+                                      : (v) {
+                                          setState(() => rec['member_id'] = v);
+                                          _notifyExtras();
+                                        },
+                                )
+                              : TextFormField(
+                                  initialValue:
+                                      rec['member_id']?.toString() ?? '',
+                                  readOnly: widget.isReadOnly,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Select member ID',
+                                    hintText: 'Enter household member ID / name',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (v) {
+                                    rec['member_id'] = v;
+                                    _notifyExtras();
+                                  },
+                                ),
+                        ),
                         if (!widget.isReadOnly && _pastTrainings.length > 1)
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.red,
+                              size: 18,
+                            ),
                             onPressed: () => setState(() {
                               _pastTrainings.removeAt(idx);
                               _notifyExtras();
@@ -1167,7 +1462,11 @@ class _P2TrainingNeedsSectionWidgetState
                     TextFormField(
                       initialValue: rec['topic']?.toString() ?? '',
                       readOnly: widget.isReadOnly,
-                      decoration: const InputDecoration(labelText: 'Training Topic / Skill', isDense: true, border: OutlineInputBorder()),
+                      decoration: const InputDecoration(
+                        labelText: 'Training area / topic',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
                       onChanged: (v) {
                         rec['topic'] = v;
                         _notifyExtras();
@@ -1181,7 +1480,11 @@ class _P2TrainingNeedsSectionWidgetState
                             initialValue: rec['year']?.toString() ?? '',
                             readOnly: widget.isReadOnly,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Year', isDense: true, border: OutlineInputBorder()),
+                            decoration: const InputDecoration(
+                              labelText: 'Year of training',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
                             onChanged: (v) {
                               rec['year'] = v;
                               _notifyExtras();
@@ -1190,21 +1493,18 @@ class _P2TrainingNeedsSectionWidgetState
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: ['KVK', 'Agri/Horti Dept', 'NGO', 'FPO / SHG', 'Other'].contains(rec['agency'])
-                                ? rec['agency'] as String?
-                                : 'KVK',
-                            decoration: const InputDecoration(labelText: 'Agency', isDense: true, border: OutlineInputBorder()),
-                            items: ['KVK', 'Agri/Horti Dept', 'NGO', 'FPO / SHG', 'Other']
-                                .map((a) => DropdownMenuItem(value: a, child: Text(a, style: const TextStyle(fontSize: 12))))
-                                .toList(),
-                            onChanged: widget.isReadOnly
-                                ? null
-                                : (v) {
-                                    setState(() => rec['agency'] = v);
-                                    _notifyExtras();
-                                  },
+                          child: TextFormField(
+                            initialValue: rec['agency']?.toString() ?? '',
+                            readOnly: widget.isReadOnly,
+                            decoration: const InputDecoration(
+                              labelText: 'Organising institution',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged: (v) {
+                              rec['agency'] = v;
+                              _notifyExtras();
+                            },
                           ),
                         ),
                       ],
@@ -1213,6 +1513,29 @@ class _P2TrainingNeedsSectionWidgetState
                 ),
               );
             }),
+            if (!widget.isReadOnly) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _pastTrainings.add({
+                        'member_id': members.isNotEmpty
+                            ? members.first['id']
+                            : '',
+                        'topic': '',
+                        'year': '',
+                        'agency': '',
+                      });
+                      _notifyExtras();
+                    });
+                  },
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Add another training record'),
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -1221,6 +1544,10 @@ class _P2TrainingNeedsSectionWidgetState
 
   Widget _buildU3toU5Card() {
     final members = _getHouseholdMembers();
+    final showMemberSelect =
+        (_householdWillingToTrain == 'Yes' ||
+            _householdWillingToTrain == 'Maybe') &&
+        members.isNotEmpty;
     return _uCard(
       'U3–U5. Training Preferences, Barriers & Willingness',
       Icons.school_outlined,
@@ -1228,23 +1555,57 @@ class _P2TrainingNeedsSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _uMultiChips(
-            'U3. Preferred training delivery mode:',
-            ['Hands-on field demonstration', 'Village-level camp', 'KVK / residential training', 'Video / WhatsApp advisory', 'Exposure visit'],
+            'U3. Preferred mode of training:',
+            const [
+              'Online/offline',
+              'Off-campus at cluster level',
+              'Oncampus',
+            ],
             _preferredTrainingModes,
           ),
           const SizedBox(height: 12),
-          _uMultiChips(
-            'U4. Barriers to attending training:',
-            ['Distance to training center', 'Timing / peak farm season', 'Household / childcare duties', 'Language barrier', 'Travel / opportunity cost', 'Lack of information'],
-            _trainingBarriers,
+          _uChoiceChips(
+            'U4. What prevents household members from attending training programmes?',
+            const [
+              'Time constraint',
+              'Distance',
+              'Lack of awareness',
+              'Financial issues',
+              'Other',
+            ],
+            _trainingBarrier,
+            (val) {
+              _trainingBarrier = val;
+              if (val != 'Other') {
+                _trainingBarrierOther = '';
+                _trainingBarrierOtherCtrl.clear();
+              }
+            },
           ),
+          if (_trainingBarrier == 'Other') ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _trainingBarrierOtherCtrl,
+              readOnly: widget.isReadOnly,
+              decoration: const InputDecoration(
+                labelText: 'Specify other barrier',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              onChanged: (v) {
+                _trainingBarrierOther = v;
+                _notifyExtras();
+              },
+            ),
+          ],
           const SizedBox(height: 12),
-          _uYesNo(
-            'U5. Is the household willing to participate in upcoming skill trainings?',
+          _uChoiceChips(
+            'U5. Is the household willing to participate in skill-development programmes?',
+            const ['Yes', 'No', 'Maybe'],
             _householdWillingToTrain,
             (val) => _householdWillingToTrain = val,
           ),
-          if (_householdWillingToTrain == true && members.isNotEmpty) ...[
+          if (showMemberSelect) ...[
             const SizedBox(height: 10),
             Text(
               'Select participating household members:',
@@ -1282,49 +1643,150 @@ class _P2TrainingNeedsSectionWidgetState
   }
 
   Widget _buildU6toU11Card() {
+    final showStartupDetails =
+        _interestedInStartup == 'Yes' || _interestedInStartup == 'Maybe';
+    final showInvestmentBracket =
+        _willingToInvestOwnFunds == 'Yes' ||
+        _willingToInvestOwnFunds == 'Maybe';
     return _uCard(
-      'U6–U11. Enterprise Startup / Expansion & Investment',
+      'U6–U11. Enterprise / Livelihood Interest & Investment',
       Icons.rocket_launch_outlined,
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _uYesNo(
-            'U6. Is the household interested in starting or expanding a micro-enterprise?',
+          _uChoiceChips(
+            'U6. Interested in starting/expanding an income-generating activity?',
+            const ['Yes', 'No', 'Maybe'],
             _interestedInStartup,
             (val) => _interestedInStartup = val,
           ),
-          if (_interestedInStartup == true) ...[
-            const SizedBox(height: 12),
-            _uChoiceChips(
-              'U7. Preferred enterprise activity:',
-              ['Horticulture / Nursery', 'Piggery / Goatry', 'Poultry', 'Fishery', 'Beekeeping', 'Mushroom', 'Food Processing / Value Addition', 'Handloom / Handicrafts', 'Other'],
-              _preferredStartupActivity,
-              (v) => _preferredStartupActivity = v,
-            ),
-            const SizedBox(height: 12),
-            _uChoiceChips(
-              'U8. Preferred ownership / management model:',
-              ['Individual', 'Family', 'SHG', 'Youth group', 'FPO', 'Cooperative'],
-              _ownershipModel,
-              (v) => _ownershipModel = v,
-            ),
+          if (showStartupDetails) ...[
             const SizedBox(height: 12),
             _uMultiChips(
-              'U9. Support required for enterprise:',
-              ['Technical training', 'Machinery / equipment', 'Credit / working capital', 'Certification / licensing', 'Market linkage & branding'],
+              'U7. Preferred enterprise/activity:',
+              const [
+                'Food processing',
+                'Millet processing',
+                'Horticulture',
+                'Nursery',
+                'Livestock',
+                'Poultry',
+                'Fishery',
+                'Mushroom',
+                'Honey/beekeeping',
+                'MAPs',
+                'NTFP processing',
+                'Handicraft',
+                'Weaving',
+                'Tourism/homestay',
+                'Digital service',
+                'Machinery/custom hiring',
+                'Transport',
+                'Other',
+              ],
+              _preferredStartupActivities,
+            ),
+            if (_preferredStartupActivities.contains('Other')) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _preferredStartupOtherCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(
+                  labelText: 'Specify other enterprise/activity',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) {
+                  _preferredStartupOther = v;
+                  _notifyExtras();
+                },
+              ),
+            ],
+            const SizedBox(height: 12),
+            _uMultiChips(
+              'U8. Preferred ownership model:',
+              const [
+                'Individual',
+                'Family',
+                'Women SHG',
+                'Youth group',
+                'FPO',
+                'Cooperative',
+                'Other',
+              ],
+              _ownershipModels,
+            ),
+            if (_ownershipModels.contains('Other')) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _ownershipOtherCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(
+                  labelText: 'Specify other ownership model',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) {
+                  _ownershipOther = v;
+                  _notifyExtras();
+                },
+              ),
+            ],
+            const SizedBox(height: 12),
+            _uMultiChips(
+              'U9. Support required:',
+              const [
+                'Training',
+                'Capital',
+                'Machinery',
+                'Land/workspace',
+                'Raw material',
+                'Market linkage',
+                'Packaging',
+                'Branding',
+                'Certification',
+                'Digital marketing',
+                'Business plan',
+                'Loan/credit',
+                'Other',
+              ],
               _startupSupportRequired,
             ),
+            if (_startupSupportRequired.contains('Other')) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _startupSupportOtherCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(
+                  labelText: 'Specify other support required',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) {
+                  _startupSupportOther = v;
+                  _notifyExtras();
+                },
+              ),
+            ],
             const SizedBox(height: 12),
-            _uYesNo(
-              'U10. Willing to invest own funds as margin / contribution?',
+            _uChoiceChips(
+              'U10. Can household make some own investment?',
+              const ['Yes', 'No', 'Maybe'],
               _willingToInvestOwnFunds,
               (val) => _willingToInvestOwnFunds = val,
             ),
-            if (_willingToInvestOwnFunds == true) ...[
+            if (showInvestmentBracket) ...[
               const SizedBox(height: 12),
               _uChoiceChips(
-                'U11. Own investment budget bracket:',
-                ['< ₹10,000', '₹10,000 – ₹25,000', '₹25,000 – ₹50,000', '₹50,000 – ₹1,00,000', '> ₹1,00,000'],
+                'U11. Approximate own investment possible:',
+                const [
+                  '<₹10,000',
+                  '₹10,000–50,000',
+                  '₹50,001–1 lakh',
+                  '₹1–3 lakh',
+                  '>₹3 lakh',
+                  'Not known',
+                ],
                 _investmentBudgetBracket,
                 (v) => _investmentBudgetBracket = v,
               ),

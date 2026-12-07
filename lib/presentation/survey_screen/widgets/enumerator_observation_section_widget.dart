@@ -29,12 +29,30 @@ class EnumeratorObservationSectionWidget extends StatefulWidget {
       _EnumeratorObservationSectionWidgetState();
 }
 
+const List<String> _kObservedNeedCategories = [
+  'Agriculture and allied inputs',
+  'Irrigation / water facilities',
+  'Market access and connectivity',
+  'Processing / value addition',
+  'Credit / financial support',
+  'Skill development',
+  'Roads / transport',
+  'Digital connectivity',
+  'Health / education',
+  'Livelihood diversification',
+  'Other (specify)',
+];
+
 class _EnumeratorObservationSectionWidgetState
     extends State<EnumeratorObservationSectionWidget> {
   late TextEditingController _rank1Controller;
   late TextEditingController _rank2Controller;
   late TextEditingController _rank3Controller;
   late TextEditingController _remarksController;
+
+  String? _selected1;
+  String? _selected2;
+  String? _selected3;
 
   bool _respondentDeclaration = false;
   bool _enumeratorDeclaration = false;
@@ -65,7 +83,18 @@ class _EnumeratorObservationSectionWidgetState
     );
     _respondentDeclaration = data['respondent_declaration'] as bool? ?? false;
     _enumeratorDeclaration = data['enumerator_declaration'] as bool? ?? false;
-    _completionStatus = data['completion_status'] as String? ?? 'Completed';
+    final rawStatus = data['completion_status'] as String? ?? 'Completed';
+    _completionStatus =
+        rawStatus == 'Unavailable' ? 'Respondent unavailable' : rawStatus;
+    _selected1 = _matchCategory(
+      data['rank1_category'] as String? ?? _rank1Controller.text,
+    );
+    _selected2 = _matchCategory(
+      data['rank2_category'] as String? ?? _rank2Controller.text,
+    );
+    _selected3 = _matchCategory(
+      data['rank3_category'] as String? ?? _rank3Controller.text,
+    );
     _gpsLatController = TextEditingController(
       text: data['gps_latitude']?.toString() ?? '',
     );
@@ -80,6 +109,13 @@ class _EnumeratorObservationSectionWidgetState
     _photoRef = data['photo_ref']?.toString() ?? '';
   }
 
+  String? _matchCategory(String raw) {
+    if (raw.isEmpty) return null;
+    if (_kObservedNeedCategories.contains(raw)) return raw;
+    if (raw == 'Other') return 'Other (specify)';
+    return 'Other (specify)';
+  }
+
   @override
   void didUpdateWidget(EnumeratorObservationSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -91,6 +127,15 @@ class _EnumeratorObservationSectionWidgetState
       if (_rank1Controller.text != r1) _rank1Controller.text = r1;
       if (_rank2Controller.text != r2) _rank2Controller.text = r2;
       if (_rank3Controller.text != r3) _rank3Controller.text = r3;
+      _selected1 = _matchCategory(data['rank1_category'] as String? ?? r1);
+      _selected2 = _matchCategory(data['rank2_category'] as String? ?? r2);
+      _selected3 = _matchCategory(data['rank3_category'] as String? ?? r3);
+      final rawStatus = data['completion_status'] as String? ?? 'Completed';
+      _completionStatus =
+          rawStatus == 'Unavailable' ? 'Respondent unavailable' : rawStatus;
+      final rem = data['remarks'] as String? ?? '';
+      if (_remarksController.text != rem) _remarksController.text = rem;
+      setState(() {});
     }
   }
 
@@ -120,9 +165,18 @@ class _EnumeratorObservationSectionWidgetState
 
   void _emitAnswer() {
     widget.onAnswer({
-      'rank1': _rank1Controller.text,
-      'rank2': _rank2Controller.text,
-      'rank3': _rank3Controller.text,
+      'rank1': _selected1 != null && _selected1 != 'Other (specify)'
+          ? _selected1
+          : _rank1Controller.text,
+      'rank2': _selected2 != null && _selected2 != 'Other (specify)'
+          ? _selected2
+          : _rank2Controller.text,
+      'rank3': _selected3 != null && _selected3 != 'Other (specify)'
+          ? _selected3
+          : _rank3Controller.text,
+      'rank1_category': _selected1,
+      'rank2_category': _selected2,
+      'rank3_category': _selected3,
       'gps_latitude': _gpsLatController.text,
       'gps_longitude': _gpsLngController.text,
       'gps_accuracy': _gpsAccuracyController.text,
@@ -250,30 +304,69 @@ class _EnumeratorObservationSectionWidgetState
         ),
         const SizedBox(height: 20),
 
-        // Rank 1
-        _buildRankField(
+        // X1: Observed Priority 1
+        _buildObservedCategoryField(
           theme: theme,
           rank: 1,
+          selectedValue: _selected1,
+          otherValues: [_selected2, _selected3],
           controller: _rank1Controller,
-          hint: 'Enter first observation',
+          hint: 'Specify first observed need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected1 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank1Controller.text = v;
+              } else if (v == 'Other (specify)') {
+                _rank1Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 16),
 
-        // Rank 2
-        _buildRankField(
+        // X1: Observed Priority 2
+        _buildObservedCategoryField(
           theme: theme,
           rank: 2,
+          selectedValue: _selected2,
+          otherValues: [_selected1, _selected3],
           controller: _rank2Controller,
-          hint: 'Enter second observation',
+          hint: 'Specify second observed need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected2 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank2Controller.text = v;
+              } else {
+                _rank2Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 16),
 
-        // Rank 3
-        _buildRankField(
+        // X1: Observed Priority 3
+        _buildObservedCategoryField(
           theme: theme,
           rank: 3,
+          selectedValue: _selected3,
+          otherValues: [_selected1, _selected2],
           controller: _rank3Controller,
-          hint: 'Enter third observation',
+          hint: 'Specify third observed need',
+          onCategoryChanged: (v) {
+            setState(() {
+              _selected3 = v;
+              if (v != null && v != 'Other (specify)') {
+                _rank3Controller.text = v;
+              } else {
+                _rank3Controller.clear();
+              }
+            });
+            _emitAnswer();
+          },
         ),
         const SizedBox(height: 16),
 
@@ -561,7 +654,12 @@ class _EnumeratorObservationSectionWidgetState
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
-                children: ['Completed', 'Partially completed', 'Requires revisit', 'Unavailable'].map((st) {
+                children: [
+                  'Completed',
+                  'Partially completed',
+                  'Requires revisit',
+                  'Respondent unavailable',
+                ].map((st) {
                   return ChoiceChip(
                     label: Text(st, style: GoogleFonts.manrope(fontSize: 12)),
                     selected: _completionStatus == st,
@@ -593,6 +691,89 @@ class _EnumeratorObservationSectionWidgetState
           ),
         ),
         const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildObservedCategoryField({
+    required ThemeData theme,
+    required int rank,
+    required String? selectedValue,
+    required List<String?> otherValues,
+    required TextEditingController controller,
+    required String hint,
+    required ValueChanged<String?> onCategoryChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          rank == 1
+              ? 'X1. Observed priority $rank *'
+              : 'Observed priority $rank (Optional)',
+          style: GoogleFonts.manrope(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          initialValue: selectedValue,
+          hint: Text(
+            'Select observed need',
+            style: GoogleFonts.manrope(fontSize: 13),
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          items: [
+            if (rank > 1)
+              DropdownMenuItem<String>(
+                value: null,
+                child: Text(
+                  '— None / Clear —',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ..._kObservedNeedCategories.map((cat) {
+              final isDuplicate =
+                  cat != 'Other (specify)' && otherValues.contains(cat);
+              return DropdownMenuItem<String>(
+                value: cat,
+                enabled: !isDuplicate,
+                child: Text(
+                  isDuplicate ? '$cat (Already selected)' : cat,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: isDuplicate ? Colors.grey : theme.colorScheme.onSurface,
+                  ),
+                ),
+              );
+            }),
+          ],
+          onChanged: widget.isReadOnly ? null : onCategoryChanged,
+        ),
+        if (selectedValue == 'Other (specify)') ...[
+          const SizedBox(height: 8),
+          _buildRankField(
+            theme: theme,
+            rank: rank,
+            controller: controller,
+            hint: hint,
+          ),
+        ],
       ],
     );
   }

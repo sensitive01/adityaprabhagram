@@ -302,26 +302,20 @@ const List<_LivestockDef> _kLivestockDefs = [
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Buffalo',
-    label: 'Buffalo',
+    type: 'Cattle/Buffalo',
+    label: 'Cattle/Buffalo',
     purposes: ['Milk', 'Draught', 'Meat'],
     marketValueKeys: ['Adult', 'Calf', 'Milk yield (L/day)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Goat',
-    label: 'Goat',
+    type: 'Goat/sheep',
+    label: 'Goat/sheep',
     purposes: ['Milk', 'Meat'],
     marketValueKeys: ['Adult', 'Lamb', 'Milk yield (L/day)', 'Meat yield (kg/yr)'],
     feedSources: _kStandardFeed,
   ),
-  _LivestockDef(
-    type: 'Sheep',
-    label: 'Sheep',
-    purposes: ['Milk', 'Meat'],
-    marketValueKeys: ['Adult', 'Kid', 'Milk yield (L/day)', 'Meat yield (kg/yr)'],
-    feedSources: _kStandardFeed,
-  ),
+  
   _LivestockDef(
     type: 'Pig',
     label: 'Pig',
@@ -344,8 +338,8 @@ const List<_LivestockDef> _kLivestockDefs = [
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Fishery',
-    label: 'Fishery',
+    type: 'Fish Farming',
+    label: 'Fish Farming',
     isFishery: true,
     purposes: ['Meat', 'Fingerlings'],
     marketValueKeys: ['Meat (Rs/kg)', 'Fingerlings (Rs/kg)', 'Cycle yield (kg)'],

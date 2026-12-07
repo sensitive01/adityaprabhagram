@@ -45,6 +45,7 @@ class _ExtensionServicesSectionWidgetState
   final _o4OtherCtrl = TextEditingController();
   final _o51OtherCtrl = TextEditingController();
   final _o54LocalCtrl = TextEditingController();
+  Map<String, dynamic>? _lastEmittedPayload;
 
   static const _o4Options = [
     'Extension staff',
@@ -109,7 +110,8 @@ class _ExtensionServicesSectionWidgetState
   @override
   void didUpdateWidget(covariant ExtensionServicesSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.answer != widget.answer) {
+    if (oldWidget.answer != widget.answer &&
+        !identical(widget.answer, _lastEmittedPayload)) {
       _loadFromAnswer(widget.answer);
     }
   }
@@ -154,7 +156,7 @@ class _ExtensionServicesSectionWidgetState
   }
 
   void _emit() {
-    widget.onAnswer({
+    final payload = {
       'o1_access': _o1Access,
       'o2_frequency': _o1Access == 'No' ? 'Not applicable' : _o2Frequency,
       'o3_training': _o3Training,
@@ -170,7 +172,9 @@ class _ExtensionServicesSectionWidgetState
       if (_o54Languages.contains('Local language'))
         'o5_4_local_specify': _o54LocalText,
       'o5_5_formats': List<String>.from(_o55Formats),
-    });
+    };
+    _lastEmittedPayload = payload;
+    widget.onAnswer(payload);
   }
 
   Widget _singleChips(
@@ -233,6 +237,20 @@ class _ExtensionServicesSectionWidgetState
                 },
         );
       }).toList(),
+    );
+  }
+
+  Widget _blockHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 8),
+      child: Text(
+        title,
+        style: GoogleFonts.manrope(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
+          color: AppTheme.primary,
+        ),
+      ),
     );
   }
 
@@ -331,6 +349,7 @@ class _ExtensionServicesSectionWidgetState
             ],
           ),
         ),
+        _blockHeader('A. Access to extension services'),
         _questionCard(
           'O1',
           'Do you have access to agricultural extension services?',
@@ -382,6 +401,7 @@ class _ExtensionServicesSectionWidgetState
           ),
           hint: 'Select all applicable sources.',
         ),
+        _blockHeader('B. Mobile and digital information use'),
         _questionCard(
           'O5',
           'Do you use mobile / WhatsApp to obtain agricultural information?',
@@ -414,6 +434,7 @@ class _ExtensionServicesSectionWidgetState
               ],
             ),
           ),
+        _blockHeader('C. Household digital connectivity'),
         _questionCard(
           'O5.2',
           'Who primarily uses a smartphone for agriculture / business?',
@@ -429,6 +450,7 @@ class _ExtensionServicesSectionWidgetState
             (v) => _o53NetworkQuality = v,
           ),
         ),
+        _blockHeader('D. Preferred advisory services'),
         _questionCard(
           'O5.4',
           'Preferred advisory language',

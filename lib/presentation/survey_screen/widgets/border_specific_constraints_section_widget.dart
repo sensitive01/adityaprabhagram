@@ -14,15 +14,15 @@ const String kBorderSpecificConstraintsKey = 'X-BORDER-SPECIFIC-CONSTRAINTS';
 
 const List<Map<String, String>> _kConstraints = [
   {'code': 'X-C01', 'label': 'Security restrictions'},
-  {'code': 'X-C02', 'label': 'Market access (Inputs/Products)'},
+  {'code': 'X-C02', 'label': 'Market access (inputs / products)'},
   {'code': 'X-C03', 'label': 'Mobility issues'},
-  {'code': 'X-C04', 'label': 'Poor connectivity (Transportation)'},
-  {'code': 'X-C05', 'label': 'Poor connectivity (Communication)'},
-  {'code': 'X-C06', 'label': 'Financial Constraints / Source of finance'},
-  {'code': 'X-C07', 'label': 'Health Facilities'},
-  {'code': 'X-C08', 'label': 'Availing Govt. Scheme'},
-  {'code': 'X-C09', 'label': 'Lack of Extension advisory services'},
-  {'code': 'X-C10', 'label': 'Others'},
+  {'code': 'X-C04', 'label': 'Poor transport connectivity'},
+  {'code': 'X-C05', 'label': 'Poor communication connectivity'},
+  {'code': 'X-C06', 'label': 'Financial constraints / source of finance'},
+  {'code': 'X-C07', 'label': 'Health facilities'},
+  {'code': 'X-C08', 'label': 'Availing government schemes'},
+  {'code': 'X-C09', 'label': 'Lack of extension advisory services'},
+  {'code': 'X-C10', 'label': 'Other'},
 ];
 
 const List<String> _kSeriousnessOptions = [
@@ -37,6 +37,7 @@ class _ConstraintRow {
   final String code;
   final String label;
   final bool isOthers;
+  bool isSelected = false;
   String seriousness = ''; // one of _kSeriousnessOptions or ''
   int? priorityRank; // 1..10, unique across rows
   String othersText = ''; // only used when isOthers == true
@@ -50,6 +51,7 @@ class _ConstraintRow {
   Map<String, dynamic> toJson() => {
     'code': code,
     'label': label,
+    'selected': isSelected,
     'seriousness': seriousness,
     if (priorityRank != null) 'priority_rank': priorityRank,
     if (isOthers) 'othersText': othersText,
@@ -156,6 +158,11 @@ class _BorderSpecificConstraintsSectionWidgetState
         if (_rows[rowIdx].isOthers) {
           _rows[rowIdx].othersText = (itemMap['othersText'] as String?) ?? '';
         }
+        _rows[rowIdx].isSelected =
+            (itemMap['selected'] == true) ||
+            _rows[rowIdx].seriousness.isNotEmpty ||
+            _rows[rowIdx].priorityRank != null ||
+            _rows[rowIdx].othersText.isNotEmpty;
       }
     }
   }
@@ -163,7 +170,7 @@ class _BorderSpecificConstraintsSectionWidgetState
   void _emitAnswer() {
     // Only include constraint data when q2 == 'Yes'
     final constraintsPayload = _q2 == 'Yes'
-        ? _rows.map((r) => r.toJson()).toList()
+        ? _rows.where((r) => r.isSelected).map((r) => r.toJson()).toList()
         : <Map<String, dynamic>>[];
 
     final payload = {
@@ -307,24 +314,79 @@ class _BorderSpecificConstraintsSectionWidgetState
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: Border.all(
+          color: row.isSelected
+              ? AppTheme.primary
+              : theme.colorScheme.outlineVariant,
+          width: row.isSelected ? 1.3 : 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Constraint label
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Text(
-              row.label,
-              style: GoogleFonts.manrope(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurface,
+          // Constraint checkbox header
+          InkWell(
+            onTap: widget.isReadOnly
+                ? null
+                : () {
+                    setState(() {
+                      row.isSelected = !row.isSelected;
+                      if (!row.isSelected) {
+                        row.seriousness = '';
+                        row.priorityRank = null;
+                        if (row.isOthers) {
+                          row.othersText = '';
+                          _othersTextController.clear();
+                        }
+                      }
+                    });
+                    _emitAnswer();
+                  },
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: row.isSelected
+                          ? AppTheme.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: row.isSelected
+                            ? AppTheme.primary
+                            : theme.colorScheme.outline,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: row.isSelected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      row.label,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
 
+          if (row.isSelected) ...[
           // "Others" text field
           if (row.isOthers)
             Padding(
@@ -469,7 +531,7 @@ class _BorderSpecificConstraintsSectionWidgetState
                       ...List.generate(_kConstraints.length, (rIdx) {
                         final rankVal = rIdx + 1;
                         final usedElsewhere = _rows.any(
-                          (other) => other.code != row.code && other.priorityRank == rankVal,
+                          (other) => other.code != row.code && other.isSelected && other.priorityRank == rankVal,
                         );
                         return DropdownMenuItem<int?>(
                           value: rankVal,
@@ -497,6 +559,7 @@ class _BorderSpecificConstraintsSectionWidgetState
               ],
             ),
           ),
+          ],
         ],
       ),
     );
@@ -567,19 +630,20 @@ class _BorderSpecificConstraintsSectionWidgetState
         ),
         const SizedBox(height: 16),
 
-        // ── Q1: Does border location affect livelihood? ─────────────────────
+        // ── V1: Does border location affect livelihood? ─────────────────────
         _buildYesNoCard(
           theme: theme,
-          questionText: 'Does border location affect livelihood?',
+          questionText:
+              "V1. Does the border location affect your household's livelihood?",
           currentValue: _q1,
           onChanged: _setQ1,
         ),
 
-        // ── Q2: Has agricultural income been affected? ──────────────────────
+        // ── V2: Has agricultural income been affected? ──────────────────────
         _buildYesNoCard(
           theme: theme,
           questionText:
-              'Has your agricultural income been affected due to border-related issues?',
+              'V2. Has your agricultural income been affected due to border-related issues?',
           currentValue: _q2,
           onChanged: _setQ2,
         ),
@@ -634,11 +698,19 @@ class _BorderSpecificConstraintsSectionWidgetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'If Yes, indicate the seriousness of the following constraints',
+                  'V3. Major border-related constraints',
                   style: GoogleFonts.manrope(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Select all applicable. Then assign severity and rank to each selected constraint.',
+                  style: GoogleFonts.manrope(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 12),
