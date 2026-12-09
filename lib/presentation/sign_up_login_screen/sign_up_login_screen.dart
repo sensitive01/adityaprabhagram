@@ -166,7 +166,7 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Welcome Back',
+            'Welcome to APG',
             style: GoogleFonts.manrope(
               fontSize: 22,
               fontWeight: FontWeight.w700,

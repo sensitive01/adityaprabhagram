@@ -427,6 +427,31 @@ class HouseholdAssetsSectionWidgetState
         _showToast('Please specify C1: Land Availability');
         return false;
       }
+      if (_selectedFallowReasons.contains('Others (specify)') &&
+          _fallowReasonOtherCtrl.text.trim().isEmpty) {
+        _showToast('Please specify C5: Fallow land reason');
+        return false;
+      }
+    } else if (_currentPage == 1) {
+      if (_selectedIrrigationSources.contains('Other (specify)') &&
+          _irrigationOtherCtrl.text.trim().isEmpty) {
+        _showToast('Please specify C11: Irrigation source');
+        return false;
+      }
+      if (_selectedWaterConstraints.contains('Other (specify)') &&
+          _waterConstraintOtherCtrl.text.trim().isEmpty) {
+        _showToast('Please specify C13: Water constraint');
+        return false;
+      }
+    } else if (_currentPage == 2) {
+      for (final asset in _assets) {
+        if (asset.isHired &&
+            asset.hiringSource == 'Other (specify)' &&
+            asset.hiringSourceOther.trim().isEmpty) {
+          _showToast('Please specify hiring source for ${asset.name}');
+          return false;
+        }
+      }
     }
     return true;
   }
@@ -1440,7 +1465,7 @@ class HouseholdAssetsSectionWidgetState
                 'Which of the following agricultural tools, machinery and household assets are available with your household?',
                 style: GoogleFonts.manrope(
                   fontSize: 13,
-                  color: Colors.grey.shade700,
+                  color: const Color(0xFF334155),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1539,9 +1564,7 @@ class HouseholdAssetsSectionWidgetState
                               fontWeight: isSel
                                   ? FontWeight.w700
                                   : FontWeight.w500,
-                              color: isSel
-                                  ? AppTheme.primary
-                                  : Colors.grey.shade800,
+                              color: isSel ? AppTheme.primary : _neutralDark,
                             ),
                           ),
                           selected: isSel,
@@ -1550,7 +1573,7 @@ class HouseholdAssetsSectionWidgetState
                           side: BorderSide(
                             color: isSel
                                 ? AppTheme.primary
-                                : Colors.grey.shade300,
+                                : Colors.grey.shade400,
                             width: isSel ? 1.4 : 1.0,
                           ),
                           shape: RoundedRectangleBorder(
@@ -1580,6 +1603,11 @@ class HouseholdAssetsSectionWidgetState
                         TextFormField(
                           initialValue: asset.quantityOwned?.toString(),
                           readOnly: widget.isReadOnly,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: _neutralDark,
+                          ),
                           keyboardType: TextInputType.number,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
@@ -1619,6 +1647,11 @@ class HouseholdAssetsSectionWidgetState
                               TextFormField(
                                 initialValue: asset.quantityHired?.toString(),
                                 readOnly: widget.isReadOnly,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: _neutralDark,
+                                ),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [
                                   FilteringTextInputFormatter.digitsOnly,
@@ -1639,6 +1672,11 @@ class HouseholdAssetsSectionWidgetState
                               TextFormField(
                                 initialValue: asset.hiringCharge?.toString(),
                                 readOnly: widget.isReadOnly,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: _neutralDark,
+                                ),
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -1653,75 +1691,80 @@ class HouseholdAssetsSectionWidgetState
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Rate Unit', theme),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: asset.hiringRateUnit,
-                                decoration: _inputDecoration(theme, 'Unit'),
-                                items: ['Per hour', 'Per day'].map((u) {
-                                  return DropdownMenuItem(
-                                    value: u,
-                                    child: Text(
-                                      u,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  );
-                                }).toList(),
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (val) => setState(
-                                        () => asset.hiringRateUnit = val!,
-                                      ),
-                              ),
-                            ],
+                    _label('Rate Unit', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: asset.hiringRateUnit,
+                      dropdownColor: Colors.white,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: _neutralDark,
+                      ),
+                      decoration: _inputDecoration(theme, 'Unit'),
+                      items: ['Per hour', 'Per day'].map((u) {
+                        return DropdownMenuItem(
+                          value: u,
+                          child: Text(
+                            u,
+                            style: GoogleFonts.manrope(
+                              fontSize: 13.5,
+                              color: _neutralDark,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _label('Source of Hiring', theme),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue:
-                                    _kHiringSourcesAsset.contains(
-                                      asset.hiringSource,
-                                    )
-                                    ? asset.hiringSource
-                                    : 'Other (specify)',
-                                decoration: _inputDecoration(theme, 'Source'),
-                                items: _kHiringSourcesAsset.map((s) {
-                                  return DropdownMenuItem(
-                                    value: s,
-                                    child: Text(
-                                      s,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  );
-                                }).toList(),
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (val) => setState(
-                                        () => asset.hiringSource = val!,
-                                      ),
-                              ),
-                            ],
+                        );
+                      }).toList(),
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) => setState(
+                              () => asset.hiringRateUnit = val!,
+                            ),
+                    ),
+                    const SizedBox(height: 8),
+                    _label('Source of Hiring', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue:
+                          _kHiringSourcesAsset.contains(asset.hiringSource)
+                          ? asset.hiringSource
+                          : 'Other (specify)',
+                      dropdownColor: Colors.white,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: _neutralDark,
+                      ),
+                      decoration: _inputDecoration(theme, 'Source'),
+                      items: _kHiringSourcesAsset.map((s) {
+                        return DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            s,
+                            style: GoogleFonts.manrope(
+                              fontSize: 13.5,
+                              color: _neutralDark,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        );
+                      }).toList(),
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (val) => setState(
+                              () => asset.hiringSource = val!,
+                            ),
                     ),
                     if (asset.hiringSource == 'Other (specify)') ...[
                       const SizedBox(height: 8),
                       TextFormField(
                         initialValue: asset.hiringSourceOther,
                         readOnly: widget.isReadOnly,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: _neutralDark,
+                        ),
                         decoration: _inputDecoration(
                           theme,
                           'Specify hiring source',
@@ -1943,17 +1986,17 @@ class HouseholdAssetsSectionWidgetState
   InputDecoration _inputDecoration(ThemeData theme, String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade400),
+      hintStyle: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade600),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       filled: true,
       fillColor: Colors.grey.shade50,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: Colors.grey.shade400),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: Colors.grey.shade400),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

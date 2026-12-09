@@ -491,6 +491,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final GlobalKey<SeedProductionSectionWidgetState> _seedProductionKey =
       GlobalKey<SeedProductionSectionWidgetState>();
 
+  /// Scroll controller shared by the active survey body SingleChildScrollView.
+  final ScrollController _bodyScrollController = ScrollController();
+
   /// Live sync state shown in the survey AppBar: Pending | Synchronised | Failed.
   String _syncStatus = 'Synchronised';
 
@@ -2407,18 +2410,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final q = _questions[_currentQuestionIndex];
     // Hidden conditional questions are always passable
     if (!_isQuestionVisible(q)) return true;
-    if (!q.isRequired) return true;
     final ans = _answers[q.id];
-    if (ans == null) return false;
-    if (ans is String) return ans.isNotEmpty;
-    if (ans is List) return (ans).isNotEmpty;
-    // Map format used by multipleChoice questions with an "Other" option
+
+    // Map format used by multipleChoice questions with an "Other" option:
+    // even on optional questions, selecting "Other" requires non-empty specifyText.
     if (ans is Map && ans.containsKey('selections')) {
       final selections = (ans['selections'] as List?) ?? [];
-      if (selections.isEmpty) return false;
-      // If "Other" is selected, specifyText must also be non-empty
+      if (selections.isEmpty) return !q.isRequired;
       final otherSelected = selections.any(
-        (s) => (s as String).trim().toLowerCase().startsWith('other'),
+        (s) => s.toString().trim().toLowerCase().contains('other'),
       );
       if (otherSelected) {
         final specifyText = (ans['specifyText'] as String?) ?? '';
@@ -2426,6 +2426,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
       return true;
     }
+
+    if (!q.isRequired) return true;
+    if (ans == null) return false;
+    if (ans is String) return ans.isNotEmpty;
+    if (ans is List) return (ans).isNotEmpty;
     return true;
   }
 
@@ -2816,6 +2821,28 @@ class _SurveyScreenState extends State<SurveyScreen> {
     _refreshSyncStatus();
     // Load questions from DB, then load existing answers if needed
     _loadQuestionsFromDb();
+  }
+
+  @override
+  void dispose() {
+    _bodyScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _bodyScrollController.hasClients) {
+        _bodyScrollController.jumpTo(0);
+      }
+    });
+  }
+
+  String _currentNavSignature() {
+    return '$_currentQuestionIndex|$_cSectionPageIndex|$_dSectionPageIndex|$_eSectionPageIndex|$_qSectionPageIndex|'
+        '$_isReviewMode|$_isPestSectionMode|$_isFSectionMode|$_isLivestockSectionMode|'
+        '$_isKSectionMode|$_isLSectionMode|$_isOSectionMode|$_isPSectionMode|'
+        '$_isQSectionModeFlag|$_isRSectionMode|$_isSSectionMode|$_isTSectionMode|'
+        '$_isXSectionMode|$_isYSectionMode|$_isZSectionMode';
   }
 
   /// Loads active survey questions from the database.
@@ -3449,7 +3476,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   void _goNext() {
     if (_isReviewMode) return;
+    final before = _currentNavSignature();
     _goNextInternal();
+    if (_currentNavSignature() != before) {
+      _scrollToTop();
+    }
     if (!_isReadOnly) {
       _performSaveDraft(silent: true);
     }
@@ -4919,6 +4950,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   void _goPrev() {
+    final before = _currentNavSignature();
+    _goPrevInternal();
+    if (_currentNavSignature() != before) {
+      _scrollToTop();
+    }
+  }
+
+  void _goPrevInternal() {
     if (_isReviewMode) {
       // Going back from review: find the last logical screen before review.
       // Walk _orderedSections in reverse display_order to find the last
@@ -6994,10 +7033,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
 
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     return PopScope(
-      canPop: true,
+      canPop: !isKeyboardOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop && !_isReadOnly && !_exitedViaAppBar) {
+        if (!didPop) {
+          if (isKeyboardOpen) {
+            FocusManager.instance.primaryFocus?.unfocus();
+          }
+          return;
+        }
+        if (!_isReadOnly && !_exitedViaAppBar) {
           _performSaveDraft(silent: true);
         }
       },
@@ -7322,6 +7369,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isPestSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7351,6 +7399,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isFSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7379,6 +7428,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isKSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7387,6 +7437,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isLSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7411,6 +7462,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isOSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7469,6 +7521,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isPSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7491,6 +7544,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isExtSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7505,6 +7559,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isFinSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7519,6 +7574,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isOpGapSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7535,6 +7591,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isQSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7545,6 +7602,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         initialPage: _qSectionPageIndex,
                         onPageChanged: (page) {
                           setState(() => _qSectionPageIndex = page);
+                          _scrollToTop();
                         },
                         onSaveKey: _isReadOnly
                             ? (_, __) {}
@@ -7557,6 +7615,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isRSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7582,6 +7641,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isSSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7597,6 +7657,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isTSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7626,6 +7687,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isXSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7643,6 +7705,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isYSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7660,6 +7723,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isZSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7675,6 +7739,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isMarketingSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7693,6 +7758,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isDSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_d_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7707,6 +7773,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         initialPage: _dSectionPageIndex,
                         onPageChanged: (page) {
                           setState(() => _dSectionPageIndex = page);
+                          _scrollToTop();
                         },
                         onDataChanged: (updated) {
                           setState(() {
@@ -7717,6 +7784,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isCSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_c_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7731,6 +7799,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         initialPage: _cSectionPageIndex,
                         onPageChanged: (page) {
                           setState(() => _cSectionPageIndex = page);
+                          _scrollToTop();
                         },
                         onDataChanged: (updated) {
                           setState(() {
@@ -7741,6 +7810,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isAssetMatrixMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7764,6 +7834,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isLivestockSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('livestock_section_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7779,6 +7850,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               initialPage: _eSectionPageIndex,
                               onPageChanged: (page) {
                                 setState(() => _eSectionPageIndex = page);
+                                _scrollToTop();
                               },
                               onDataChanged: (updated) {
                                 if (!identical(updated, _answers)) {
@@ -7798,6 +7870,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isCroppingPatternMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7821,6 +7894,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isASectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7844,6 +7918,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isBSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
@@ -7862,6 +7937,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isClimateSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_f_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7880,6 +7956,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isOrganicSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_g_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7898,6 +7975,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isItkSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_h_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7916,6 +7994,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isProcessingSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_i_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7934,6 +8013,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     )
                   : _isSeedProductionSectionMode
                   ? SingleChildScrollView(
+                      controller: _bodyScrollController,
                       key: const PageStorageKey('section_m_scroll'),
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
@@ -7951,6 +8031,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       ),
                     )
                   : SingleChildScrollView(
+                      controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,

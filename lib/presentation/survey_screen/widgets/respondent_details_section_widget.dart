@@ -44,9 +44,6 @@ class RespondentDetailsSectionWidgetState
     'Smt.',
   ];
 
-  // A1: Household Type
-  String _householdType = 'Existing household';
-
   // A3: Respondent Name
   late TextEditingController _nameController;
 
@@ -117,8 +114,6 @@ class RespondentDetailsSectionWidgetState
     super.initState();
     final ans = widget.initialAnswers;
 
-    _householdType =
-        ans['A1_household_type'] as String? ?? 'Existing household';
     _salutation = ans['A2_salutation'] as String? ?? 'Mr.';
     _nameController = TextEditingController(
       text:
@@ -310,7 +305,6 @@ class RespondentDetailsSectionWidgetState
         "${_surveyDate.year.toString().padLeft(4, '0')}-${_surveyDate.month.toString().padLeft(2, '0')}-${_surveyDate.day.toString().padLeft(2, '0')}";
 
     final map = <String, dynamic>{
-      'A1_household_type': _householdType,
       'A1_household_id': widget.householdId,
       'A2_salutation': _salutation,
       'A3_respondent_name': _nameController.text.trim().toUpperCase(),
@@ -512,34 +506,14 @@ class RespondentDetailsSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // A1: Household ID (Existing vs New)
+          // A1: Household ID (Retained)
           Text(
-            'A1. Household ID (Retained)',
+            'A1. Household ID',
             style: GoogleFonts.manrope(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: theme.colorScheme.onSurface,
             ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            children: ['Existing household', 'New household'].map((opt) {
-              final sel = _householdType == opt;
-              return ChoiceChip(
-                label: Text(opt, style: GoogleFonts.manrope(fontSize: 12)),
-                selected: sel,
-                selectedColor: AppTheme.primaryContainer,
-                onSelected: widget.isReadOnly
-                    ? null
-                    : (v) {
-                        if (v) {
-                          setState(() => _householdType = opt);
-                          _notifyParent();
-                        }
-                      },
-              );
-            }).toList(),
           ),
           const SizedBox(height: 8),
           Container(
@@ -569,7 +543,7 @@ class RespondentDetailsSectionWidgetState
                 ),
                 const Spacer(),
                 Text(
-                  'System Sequence ID',
+                  'Retained Existing ID',
                   style: GoogleFonts.manrope(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
