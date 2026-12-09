@@ -121,11 +121,12 @@ class RespondentDetailsSectionWidgetState
         ans['A1_household_type'] as String? ?? 'Existing household';
     _salutation = ans['A2_salutation'] as String? ?? 'Mr.';
     _nameController = TextEditingController(
-      text: (ans['A3_respondent_name'] as String? ??
-              ans['A-01'] as String? ??
-              ans['respondent_name'] as String? ??
-              widget.initialHouseholdName)
-          .toUpperCase(),
+      text:
+          (ans['A3_respondent_name'] as String? ??
+                  ans['A-01'] as String? ??
+                  ans['respondent_name'] as String? ??
+                  widget.initialHouseholdName)
+              .toUpperCase(),
     );
 
     _relationshipToHead = ans['A4_relationship_to_head'] as String? ?? 'Head';
@@ -176,7 +177,8 @@ class RespondentDetailsSectionWidgetState
 
     // Mobile & Aadhaar
     _mobileController = TextEditingController(
-      text: ans['A6_mobile_number'] as String? ??
+      text:
+          ans['A6_mobile_number'] as String? ??
           ans['A-02'] as String? ??
           ans['contact_number'] as String? ??
           '',
@@ -227,14 +229,21 @@ class RespondentDetailsSectionWidgetState
       });
 
       if (_selectedDistrict != null) {
-        final blks = await LocationMasterData.fetchCitiesOrBlocks(_selectedState!, _selectedDistrict!);
+        final blks = await LocationMasterData.fetchCitiesOrBlocks(
+          _selectedState!,
+          _selectedDistrict!,
+        );
         if (!mounted) return;
         setState(() {
           _blocks = blks;
         });
 
         if (_selectedBlock != null) {
-          final vills = await LocationMasterData.fetchVillages(_selectedState!, _selectedDistrict!, _selectedBlock!);
+          final vills = await LocationMasterData.fetchVillages(
+            _selectedState!,
+            _selectedDistrict!,
+            _selectedBlock!,
+          );
           if (!mounted) return;
           setState(() {
             _villages = vills;
@@ -251,12 +260,19 @@ class RespondentDetailsSectionWidgetState
     }
     final record = _villages.firstWhere(
       (v) => v.villageName.toLowerCase() == villageName.toLowerCase(),
-      orElse: () => LocationMasterData.findVillage(
-        _selectedState ?? '',
-        _selectedDistrict ?? '',
-        _selectedBlock ?? '',
-        villageName,
-      ) ?? const VillageRecord(villageName: '', lgdCode: '', gramPanchayat: '', policeStationPostOffice: ''),
+      orElse: () =>
+          LocationMasterData.findVillage(
+            _selectedState ?? '',
+            _selectedDistrict ?? '',
+            _selectedBlock ?? '',
+            villageName,
+          ) ??
+          const VillageRecord(
+            villageName: '',
+            lgdCode: '',
+            gramPanchayat: '',
+            policeStationPostOffice: '',
+          ),
     );
     if (record.lgdCode.isNotEmpty) {
       _circleController.text = record.circle;
@@ -327,9 +343,10 @@ class RespondentDetailsSectionWidgetState
       'A5_post_office': _postOfficeController.text.trim(),
       'A5_police_station_post_office': _psPoController.text.trim().isNotEmpty
           ? _psPoController.text.trim()
-          : [_policeStationController.text.trim(), _postOfficeController.text.trim()]
-              .where((s) => s.isNotEmpty)
-              .join(' / '),
+          : [
+              _policeStationController.text.trim(),
+              _postOfficeController.text.trim(),
+            ].where((s) => s.isNotEmpty).join(' / '),
       'A5_lgd_code': _lgdCodeController.text.trim(),
       'A6_mobile_number': _mobileController.text.trim(),
       'A7_aadhaar_number': _aadhaarController.text.trim(),
@@ -337,8 +354,8 @@ class RespondentDetailsSectionWidgetState
       'A9_preferred_language': _preferredLanguage,
       'A9_local_language_specify':
           _preferredLanguage == 'Local language (specify)'
-              ? _localLanguageController.text.trim()
-              : null,
+          ? _localLanguageController.text.trim()
+          : null,
       'A10_enumerator_name': _enumeratorController.text.trim(),
       'A10_enumerator_id':
           widget.initialAnswers['A10_enumerator_id']?.toString() ??
@@ -380,9 +397,9 @@ class RespondentDetailsSectionWidgetState
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppTheme.primary,
-                  onPrimary: Colors.white,
-                ),
+              primary: AppTheme.primary,
+              onPrimary: Colors.white,
+            ),
           ),
           child: child!,
         );
@@ -536,7 +553,11 @@ class RespondentDetailsSectionWidgetState
             ),
             child: Row(
               children: [
-                const Icon(Icons.lock_outline_rounded, size: 16, color: Colors.grey),
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: Colors.grey,
+                ),
                 const SizedBox(width: 10),
                 Text(
                   widget.householdId,
@@ -607,8 +628,14 @@ class RespondentDetailsSectionWidgetState
               FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]')),
               _UpperCaseTextFormatter(),
             ],
-            style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w600),
-            decoration: _inputDecoration(theme, 'ENTER FULL NAME IN CAPITAL LETTERS'),
+            style: GoogleFonts.manrope(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+            decoration: _inputDecoration(
+              theme,
+              'ENTER FULL NAME IN CAPITAL LETTERS',
+            ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
                 return 'Respondent name is required';
@@ -678,7 +705,11 @@ class RespondentDetailsSectionWidgetState
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.person_outline, size: 18, color: AppTheme.primary),
+                      Icon(
+                        Icons.person_outline,
+                        size: 18,
+                        color: AppTheme.primary,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'Head of Household Details',
@@ -704,7 +735,10 @@ class RespondentDetailsSectionWidgetState
                     controller: _headNameController,
                     readOnly: widget.isReadOnly,
                     textCapitalization: TextCapitalization.characters,
-                    decoration: _inputDecoration(theme, 'Enter head of household name'),
+                    decoration: _inputDecoration(
+                      theme,
+                      'Enter head of household name',
+                    ),
                     onChanged: (_) => _notifyParent(),
                   ),
                   const SizedBox(height: 10),
@@ -727,7 +761,9 @@ class RespondentDetailsSectionWidgetState
                               controller: _headAgeController,
                               readOnly: widget.isReadOnly,
                               keyboardType: TextInputType.number,
-                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
                               decoration: _inputDecoration(theme, 'Age'),
                               onChanged: (_) => _notifyParent(),
                             ),
@@ -753,7 +789,12 @@ class RespondentDetailsSectionWidgetState
                               initialValue: _headSex,
                               decoration: _inputDecoration(theme, 'Gender'),
                               items: ['Male', 'Female', 'Other']
-                                  .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                                  .map(
+                                    (s) => DropdownMenuItem(
+                                      value: s,
+                                      child: Text(s),
+                                    ),
+                                  )
                                   .toList(),
                               onChanged: widget.isReadOnly
                                   ? null
@@ -783,8 +824,10 @@ class RespondentDetailsSectionWidgetState
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
                     inputFormatters: [_IndianMobileInputFormatter()],
-                    decoration: _inputDecoration(theme, '10-digit mobile number')
-                        .copyWith(counterText: ''),
+                    decoration: _inputDecoration(
+                      theme,
+                      '10-digit mobile number',
+                    ).copyWith(counterText: ''),
                     onChanged: (_) => _notifyParent(),
                   ),
                 ],
@@ -797,30 +840,46 @@ class RespondentDetailsSectionWidgetState
   }
 
   Widget _buildLocationCard(ThemeData theme) {
-    final states = _states.isNotEmpty ? _states : LocationMasterData.getStates();
+    final states = _states.isNotEmpty
+        ? _states
+        : LocationMasterData.getStates();
     final districts = _districts.isNotEmpty
         ? _districts
-        : (_selectedState != null ? LocationMasterData.getDistricts(_selectedState!) : <String>[]);
+        : (_selectedState != null
+              ? LocationMasterData.getDistricts(_selectedState!)
+              : <String>[]);
     final blocks = _blocks.isNotEmpty
         ? _blocks
         : (_selectedState != null && _selectedDistrict != null
-            ? LocationMasterData.getBlocks(_selectedState!, _selectedDistrict!)
-            : <String>[]);
+              ? LocationMasterData.getBlocks(
+                  _selectedState!,
+                  _selectedDistrict!,
+                )
+              : <String>[]);
     final villages = _villages.isNotEmpty
         ? _villages
-        : (_selectedState != null && _selectedDistrict != null && _selectedBlock != null
-            ? LocationMasterData.getVillages(_selectedState!, _selectedDistrict!, _selectedBlock!)
-            : <VillageRecord>[]);
+        : (_selectedState != null &&
+                  _selectedDistrict != null &&
+                  _selectedBlock != null
+              ? LocationMasterData.getVillages(
+                  _selectedState!,
+                  _selectedDistrict!,
+                  _selectedBlock!,
+                )
+              : <VillageRecord>[]);
 
     return _cardContainer(
       theme: theme,
-      title: 'A5: Location Hierarchy (Master Lookup)',
+      title: 'A5: Location Hierarchy',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Cascading dynamic dropdowns powered by India LGD Index API (State -> District -> City / Block -> Village).',
-            style: GoogleFonts.manrope(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -829,13 +888,17 @@ class RespondentDetailsSectionWidgetState
           DropdownButtonFormField<String>(
             isExpanded: true,
             key: ValueKey('state_$_selectedState'),
-            initialValue: states.contains(_selectedState) ? _selectedState : null,
+            initialValue: states.contains(_selectedState)
+                ? _selectedState
+                : null,
             decoration: _inputDecoration(theme, 'Select State'),
             items: states
-                .map((s) => DropdownMenuItem(
-                      value: s,
-                      child: Text(s, overflow: TextOverflow.ellipsis),
-                    ))
+                .map(
+                  (s) => DropdownMenuItem(
+                    value: s,
+                    child: Text(s, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: widget.isReadOnly
                 ? null
@@ -856,7 +919,9 @@ class RespondentDetailsSectionWidgetState
                     });
                     _notifyParent();
                     if (val != null) {
-                      final dists = await LocationMasterData.fetchDistricts(val);
+                      final dists = await LocationMasterData.fetchDistricts(
+                        val,
+                      );
                       if (mounted && _selectedState == val) {
                         setState(() {
                           _districts = dists;
@@ -873,16 +938,22 @@ class RespondentDetailsSectionWidgetState
           DropdownButtonFormField<String>(
             isExpanded: true,
             key: ValueKey('district_${_selectedState}_$_selectedDistrict'),
-            initialValue: districts.contains(_selectedDistrict) ? _selectedDistrict : null,
+            initialValue: districts.contains(_selectedDistrict)
+                ? _selectedDistrict
+                : null,
             decoration: _inputDecoration(
               theme,
-              _isLoadingDistricts ? 'Loading districts from LGD API...' : 'Select District',
+              _isLoadingDistricts
+                  ? 'Loading districts from LGD API...'
+                  : 'Select District',
             ),
             items: districts
-                .map((d) => DropdownMenuItem(
-                      value: d,
-                      child: Text(d, overflow: TextOverflow.ellipsis),
-                    ))
+                .map(
+                  (d) => DropdownMenuItem(
+                    value: d,
+                    child: Text(d, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: widget.isReadOnly
                 ? null
@@ -901,7 +972,10 @@ class RespondentDetailsSectionWidgetState
                     });
                     _notifyParent();
                     if (_selectedState != null && val != null) {
-                      final blks = await LocationMasterData.fetchCitiesOrBlocks(_selectedState!, val);
+                      final blks = await LocationMasterData.fetchCitiesOrBlocks(
+                        _selectedState!,
+                        val,
+                      );
                       if (mounted && _selectedDistrict == val) {
                         setState(() {
                           _blocks = blks;
@@ -918,16 +992,22 @@ class RespondentDetailsSectionWidgetState
           DropdownButtonFormField<String>(
             isExpanded: true,
             key: ValueKey('block_${_selectedDistrict}_$_selectedBlock'),
-            initialValue: blocks.contains(_selectedBlock) ? _selectedBlock : null,
+            initialValue: blocks.contains(_selectedBlock)
+                ? _selectedBlock
+                : null,
             decoration: _inputDecoration(
               theme,
-              _isLoadingBlocks ? 'Loading cities/blocks from LGD API...' : 'Select City / Block',
+              _isLoadingBlocks
+                  ? 'Loading cities/blocks from LGD API...'
+                  : 'Select City / Block',
             ),
             items: blocks
-                .map((b) => DropdownMenuItem(
-                      value: b,
-                      child: Text(b, overflow: TextOverflow.ellipsis),
-                    ))
+                .map(
+                  (b) => DropdownMenuItem(
+                    value: b,
+                    child: Text(b, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: widget.isReadOnly
                 ? null
@@ -943,8 +1023,14 @@ class RespondentDetailsSectionWidgetState
                       _lgdCodeController.clear();
                     });
                     _notifyParent();
-                    if (_selectedState != null && _selectedDistrict != null && val != null) {
-                      final vills = await LocationMasterData.fetchVillages(_selectedState!, _selectedDistrict!, val);
+                    if (_selectedState != null &&
+                        _selectedDistrict != null &&
+                        val != null) {
+                      final vills = await LocationMasterData.fetchVillages(
+                        _selectedState!,
+                        _selectedDistrict!,
+                        val,
+                      );
                       if (mounted && _selectedBlock == val) {
                         setState(() {
                           _villages = vills;
@@ -964,20 +1050,27 @@ class RespondentDetailsSectionWidgetState
             initialValue: _isOtherVillage
                 ? 'Other / Not Listed'
                 : (villages.any((v) => v.villageName == _selectedVillage)
-                    ? _selectedVillage
-                    : null),
+                      ? _selectedVillage
+                      : null),
             decoration: _inputDecoration(
               theme,
-              _isLoadingVillages ? 'Loading villages from LGD API...' : 'Select Village from Master',
+              _isLoadingVillages
+                  ? 'Loading villages from LGD API...'
+                  : 'Select Village from Master',
             ),
             items: [
-              ...villages.map((v) => DropdownMenuItem(
-                    value: v.villageName,
-                    child: Text(v.villageName, overflow: TextOverflow.ellipsis),
-                  )),
+              ...villages.map(
+                (v) => DropdownMenuItem(
+                  value: v.villageName,
+                  child: Text(v.villageName, overflow: TextOverflow.ellipsis),
+                ),
+              ),
               const DropdownMenuItem(
                 value: 'Other / Not Listed',
-                child: Text('Other / Not Listed (Manual entry)', overflow: TextOverflow.ellipsis),
+                child: Text(
+                  'Other / Not Listed (Manual entry)',
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
             onChanged: widget.isReadOnly
@@ -1005,7 +1098,10 @@ class RespondentDetailsSectionWidgetState
             TextFormField(
               controller: _otherVillageController,
               readOnly: widget.isReadOnly,
-              decoration: _inputDecoration(theme, 'Enter Village Name (Not listed in master)'),
+              decoration: _inputDecoration(
+                theme,
+                'Enter Village Name (Not listed in master)',
+              ),
               onChanged: (_) => _notifyParent(),
             ),
           ],
@@ -1040,10 +1136,20 @@ class RespondentDetailsSectionWidgetState
                     TextFormField(
                       controller: _lgdCodeController,
                       readOnly: true,
-                      decoration: _inputDecoration(theme, 'LGD Code (Auto-populated)').copyWith(
-                        fillColor: theme.colorScheme.onSurface.withAlpha(12),
-                        suffixIcon: const Icon(Icons.lock_outline, size: 16, color: Colors.grey),
-                      ),
+                      decoration:
+                          _inputDecoration(
+                            theme,
+                            'LGD Code (Auto-populated)',
+                          ).copyWith(
+                            fillColor: theme.colorScheme.onSurface.withAlpha(
+                              12,
+                            ),
+                            suffixIcon: const Icon(
+                              Icons.lock_outline,
+                              size: 16,
+                              color: Colors.grey,
+                            ),
+                          ),
                       onChanged: (_) => _notifyParent(),
                     ),
                   ],
@@ -1106,17 +1212,17 @@ class RespondentDetailsSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // A6: Mobile
-          _label('A6. Mobile Number (Optional, 10 digits starting 6/7/8/9)', theme),
+          _label('A6. Mobile Number *', theme),
           TextFormField(
             controller: _mobileController,
             readOnly: widget.isReadOnly,
             keyboardType: TextInputType.phone,
             maxLength: 10,
-            inputFormatters: [
-              _IndianMobileInputFormatter(),
-            ],
-            decoration: _inputDecoration(theme, 'Enter 10-digit mobile number')
-                .copyWith(counterText: ''),
+            inputFormatters: [_IndianMobileInputFormatter()],
+            decoration: _inputDecoration(
+              theme,
+              'Enter 10-digit mobile number',
+            ).copyWith(counterText: ''),
             validator: (v) {
               if (v != null && v.isNotEmpty) {
                 if (!RegExp(r'^[6-9]\d{9}$').hasMatch(v)) {
@@ -1132,7 +1238,7 @@ class RespondentDetailsSectionWidgetState
           // A7: Aadhaar
           Row(
             children: [
-              _label('A7. Aadhaar Number (12 digits, Optional)', theme),
+              _label('A7. Aadhaar Number *', theme),
               const Spacer(),
               if (!widget.isReadOnly && _aadhaarController.text.isNotEmpty)
                 GestureDetector(
@@ -1189,8 +1295,10 @@ class RespondentDetailsSectionWidgetState
               keyboardType: TextInputType.number,
               maxLength: 12,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _inputDecoration(theme, 'Enter 12-digit Aadhaar number')
-                  .copyWith(counterText: ''),
+              decoration: _inputDecoration(
+                theme,
+                'Enter 12-digit Aadhaar number',
+              ).copyWith(counterText: ''),
               validator: (v) {
                 if (v != null && v.isNotEmpty && v.length != 12) {
                   return 'Aadhaar must be exactly 12 digits';
@@ -1233,11 +1341,17 @@ class RespondentDetailsSectionWidgetState
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: theme.colorScheme.outline.withAlpha(80)),
+                border: Border.all(
+                  color: theme.colorScheme.outline.withAlpha(80),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_month_rounded, size: 18, color: AppTheme.primary),
+                  const Icon(
+                    Icons.calendar_month_rounded,
+                    size: 18,
+                    color: AppTheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     _formatDateDisplay(_surveyDate),
@@ -1270,10 +1384,12 @@ class RespondentDetailsSectionWidgetState
             initialValue: _preferredLanguage,
             decoration: _inputDecoration(theme, 'Select Language'),
             items: _languages
-                .map((l) => DropdownMenuItem(
-                      value: l,
-                      child: Text(l, overflow: TextOverflow.ellipsis),
-                    ))
+                .map(
+                  (l) => DropdownMenuItem(
+                    value: l,
+                    child: Text(l, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: widget.isReadOnly
                 ? null
@@ -1287,7 +1403,10 @@ class RespondentDetailsSectionWidgetState
             TextFormField(
               controller: _localLanguageController,
               readOnly: widget.isReadOnly,
-              decoration: _inputDecoration(theme, 'Specify local language (e.g. Meiteilon, Paite)'),
+              decoration: _inputDecoration(
+                theme,
+                'Specify local language (e.g. Meiteilon, Paite)',
+              ),
               onChanged: (_) => _notifyParent(),
             ),
           ],
@@ -1368,7 +1487,10 @@ class RespondentDetailsSectionWidgetState
   InputDecoration _inputDecoration(ThemeData theme, String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.manrope(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+      hintStyle: GoogleFonts.manrope(
+        fontSize: 12,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       filled: true,
       fillColor: theme.colorScheme.surface,

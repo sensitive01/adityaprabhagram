@@ -24,7 +24,8 @@ class AssetItem {
   String name;
   String category; // 'Agricultural' or 'Household'
   bool isCustom;
-  String status; // 'Owned', 'Hired / Rented', 'Both owned and hired', 'Not available'
+  String
+  status; // 'Owned', 'Hired / Rented', 'Both owned and hired', 'Not available'
   int? quantityOwned;
   int? quantityHired;
   double? hiringCharge;
@@ -47,7 +48,8 @@ class AssetItem {
   });
 
   bool get isOwned => status == 'Owned' || status == 'Both owned and hired';
-  bool get isHired => status == 'Hired / Rented' || status == 'Both owned and hired';
+  bool get isHired =>
+      status == 'Hired / Rented' || status == 'Both owned and hired';
   bool get isNotAvailable => status == 'Not available';
 
   Map<String, dynamic> toJson() => {
@@ -76,7 +78,8 @@ class AssetItem {
         ? double.tryParse(json['hiringCharge'].toString())
         : null,
     hiringRateUnit: json['hiringRateUnit'] as String? ?? 'Per day',
-    hiringSource: json['hiringSource'] as String? ?? 'Private agency or individual',
+    hiringSource:
+        json['hiringSource'] as String? ?? 'Private agency or individual',
     hiringSourceOther: json['hiringSourceOther'] as String? ?? '',
   );
 }
@@ -138,11 +141,7 @@ const List<String> _kIrrigationSources = [
   'Other (specify)',
 ];
 
-const List<String> _kWaterAvailabilityOptions = [
-  'Year-round',
-  'Seasonal',
-  
-];
+const List<String> _kWaterAvailabilityOptions = ['Year-round', 'Seasonal'];
 
 const List<String> _kWaterConstraints = [
   'Low discharge or Runoff Loss',
@@ -250,67 +249,80 @@ class HouseholdAssetsSectionWidgetState
     // 1. Load Land & Water from initialAnswers['C-LAND-WATER'] or individual keys
     final landWaterData =
         widget.initialAnswers[kSectionCLandWaterKey] as Map<String, dynamic>? ??
-            {};
+        {};
 
-    final c1Val = landWaterData['C1_land_availability'] ??
+    final c1Val =
+        landWaterData['C1_land_availability'] ??
         widget.initialAnswers['C1_land_availability'];
     if (c1Val != null) {
       _hasLand = c1Val == true || c1Val == 'Yes' || c1Val == 'true';
     }
 
-    _totalLandOwnedCtrl.text = (landWaterData['C2_total_land_owned'] ??
-            widget.initialAnswers['C2_total_land_owned'] ??
-            '')
-        .toString();
-    _cultivatedLandCtrl.text = (landWaterData['C3_cultivated_land'] ??
-            widget.initialAnswers['C3_cultivated_land'] ??
-            '')
-        .toString();
-    _fallowLandCtrl.text = (landWaterData['C4_fallow_land'] ??
-            widget.initialAnswers['C4_fallow_land'] ??
-            '')
-        .toString();
+    _totalLandOwnedCtrl.text =
+        (landWaterData['C2_total_land_owned'] ??
+                widget.initialAnswers['C2_total_land_owned'] ??
+                '')
+            .toString();
+    _cultivatedLandCtrl.text =
+        (landWaterData['C3_cultivated_land'] ??
+                widget.initialAnswers['C3_cultivated_land'] ??
+                '')
+            .toString();
+    _fallowLandCtrl.text =
+        (landWaterData['C4_fallow_land'] ??
+                widget.initialAnswers['C4_fallow_land'] ??
+                '')
+            .toString();
 
-    final fallowReasons = (landWaterData['C5_fallow_reasons'] ??
+    final fallowReasons =
+        (landWaterData['C5_fallow_reasons'] ??
         widget.initialAnswers['C5_fallow_reasons']);
     if (fallowReasons is List) {
       _selectedFallowReasons.addAll(fallowReasons.map((e) => e.toString()));
     }
-    _fallowReasonOtherCtrl.text = (landWaterData['C5_fallow_other'] ??
-            widget.initialAnswers['C5_fallow_other'] ??
-            '')
-        .toString();
+    _fallowReasonOtherCtrl.text =
+        (landWaterData['C5_fallow_other'] ??
+                widget.initialAnswers['C5_fallow_other'] ??
+                '')
+            .toString();
 
-    _leasedOutAreaCtrl.text = (landWaterData['C6_leased_out_area'] ??
-            widget.initialAnswers['C6_leased_out_area'] ??
-            '')
-        .toString();
-    _leasedOutReceiptCtrl.text = formatIndianCommas((landWaterData['C6_leased_out_receipt'] ??
-            widget.initialAnswers['C6_leased_out_receipt'] ??
-            '')
-        .toString());
+    _leasedOutAreaCtrl.text =
+        (landWaterData['C6_leased_out_area'] ??
+                widget.initialAnswers['C6_leased_out_area'] ??
+                '')
+            .toString();
+    _leasedOutReceiptCtrl.text = formatIndianCommas(
+      (landWaterData['C6_leased_out_receipt'] ??
+              widget.initialAnswers['C6_leased_out_receipt'] ??
+              '')
+          .toString(),
+    );
 
-    final tenureData = landWaterData['C6_tenure_origin'] as Map<String, dynamic>?;
+    final tenureData =
+        landWaterData['C6_tenure_origin'] as Map<String, dynamic>?;
     if (tenureData != null) {
       _tenurePurchase = tenureData['purchase'] == true;
-      _tenurePurchaseAreaCtrl.text =
-          (tenureData['purchase_area'] ?? '').toString();
+      _tenurePurchaseAreaCtrl.text = (tenureData['purchase_area'] ?? '')
+          .toString();
       _tenureInherited = tenureData['inherited'] == true;
-      _tenureInheritedAreaCtrl.text =
-          (tenureData['inherited_area'] ?? '').toString();
+      _tenureInheritedAreaCtrl.text = (tenureData['inherited_area'] ?? '')
+          .toString();
       _tenureCustomary = tenureData['customary'] == true;
-      _tenureCustomaryAreaCtrl.text =
-          (tenureData['customary_area'] ?? '').toString();
+      _tenureCustomaryAreaCtrl.text = (tenureData['customary_area'] ?? '')
+          .toString();
     }
 
-    _leasedInAreaCtrl.text = (landWaterData['C7_leased_in_area'] ??
-            widget.initialAnswers['C7_leased_in_area'] ??
-            '')
-        .toString();
-    _leasedInPaymentCtrl.text = formatIndianCommas((landWaterData['C7_leased_in_payment'] ??
-            widget.initialAnswers['C7_leased_in_payment'] ??
-            '')
-        .toString());
+    _leasedInAreaCtrl.text =
+        (landWaterData['C7_leased_in_area'] ??
+                widget.initialAnswers['C7_leased_in_area'] ??
+                '')
+            .toString();
+    _leasedInPaymentCtrl.text = formatIndianCommas(
+      (landWaterData['C7_leased_in_payment'] ??
+              widget.initialAnswers['C7_leased_in_payment'] ??
+              '')
+          .toString(),
+    );
 
     final terrainData =
         landWaterData['C10_terrain_breakdown'] as Map<String, dynamic>?;
@@ -322,34 +334,41 @@ class HouseholdAssetsSectionWidgetState
           _terrainOtherAreaCtrl.text = v.toString();
         }
       });
-      _terrainOtherNameCtrl.text =
-          (terrainData['Other_specify'] ?? '').toString();
+      _terrainOtherNameCtrl.text = (terrainData['Other_specify'] ?? '')
+          .toString();
     }
 
     // Water data
-    final irriSources = (landWaterData['C11_irrigation_sources'] ??
+    final irriSources =
+        (landWaterData['C11_irrigation_sources'] ??
         widget.initialAnswers['C11_irrigation_sources']);
     if (irriSources is List) {
       _selectedIrrigationSources.addAll(irriSources.map((e) => e.toString()));
     }
-    _irrigationOtherCtrl.text = (landWaterData['C11_irrigation_other'] ??
-            widget.initialAnswers['C11_irrigation_other'] ??
-            '')
-        .toString();
+    _irrigationOtherCtrl.text =
+        (landWaterData['C11_irrigation_other'] ??
+                widget.initialAnswers['C11_irrigation_other'] ??
+                '')
+            .toString();
 
-    _waterAvailability = (landWaterData['C12_water_availability'] ??
-            widget.initialAnswers['C12_water_availability'])
-        ?.toString();
+    _waterAvailability =
+        (landWaterData['C12_water_availability'] ??
+                widget.initialAnswers['C12_water_availability'])
+            ?.toString();
 
-    final waterConstraints = (landWaterData['C13_water_constraints'] ??
+    final waterConstraints =
+        (landWaterData['C13_water_constraints'] ??
         widget.initialAnswers['C13_water_constraints']);
     if (waterConstraints is List) {
-      _selectedWaterConstraints.addAll(waterConstraints.map((e) => e.toString()));
+      _selectedWaterConstraints.addAll(
+        waterConstraints.map((e) => e.toString()),
+      );
     }
-    _waterConstraintOtherCtrl.text = (landWaterData['C13_water_constraint_other'] ??
-            widget.initialAnswers['C13_water_constraint_other'] ??
-            '')
-        .toString();
+    _waterConstraintOtherCtrl.text =
+        (landWaterData['C13_water_constraint_other'] ??
+                widget.initialAnswers['C13_water_constraint_other'] ??
+                '')
+            .toString();
 
     // 2. Load Assets
     final rawAssets = widget.initialAnswers[kSectionCAssetsKey];
@@ -362,11 +381,13 @@ class HouseholdAssetsSectionWidgetState
     } else {
       // Default initial assets
       for (final def in _kDefaultAssets) {
-        _assets.add(AssetItem(
-          id: const Uuid().v4(),
-          name: def['name']!,
-          category: def['category']!,
-        ));
+        _assets.add(
+          AssetItem(
+            id: const Uuid().v4(),
+            name: def['name']!,
+            category: def['category']!,
+          ),
+        );
       }
     }
   }
@@ -425,7 +446,8 @@ class HouseholdAssetsSectionWidgetState
       }
     });
     if (_terrainOtherAreaCtrl.text.trim().isNotEmpty) {
-      terrainMap['Other'] = double.tryParse(_terrainOtherAreaCtrl.text.trim()) ??
+      terrainMap['Other'] =
+          double.tryParse(_terrainOtherAreaCtrl.text.trim()) ??
           _terrainOtherAreaCtrl.text.trim();
       terrainMap['Other_specify'] = _terrainOtherNameCtrl.text.trim();
     }
@@ -435,14 +457,18 @@ class HouseholdAssetsSectionWidgetState
       'C2_total_land_owned': double.tryParse(_totalLandOwnedCtrl.text.trim()),
       'C3_cultivated_land': double.tryParse(_cultivatedLandCtrl.text.trim()),
       'C4_fallow_land': double.tryParse(_fallowLandCtrl.text.trim()),
-      'C5_fallow_reasons': ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) > 0)
+      'C5_fallow_reasons':
+          ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) > 0)
           ? _selectedFallowReasons.toList()
           : <String>[],
-      'C5_fallow_other': ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) > 0)
+      'C5_fallow_other':
+          ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) > 0)
           ? _fallowReasonOtherCtrl.text.trim()
           : '',
       'C6_leased_out_area': double.tryParse(_leasedOutAreaCtrl.text.trim()),
-      'C6_leased_out_receipt': double.tryParse(_leasedOutReceiptCtrl.text.replaceAll(',', '').trim()),
+      'C6_leased_out_receipt': double.tryParse(
+        _leasedOutReceiptCtrl.text.replaceAll(',', '').trim(),
+      ),
       'C6_tenure_origin': {
         'purchase': _tenurePurchase,
         'purchase_area': double.tryParse(_tenurePurchaseAreaCtrl.text.trim()),
@@ -452,7 +478,9 @@ class HouseholdAssetsSectionWidgetState
         'customary_area': double.tryParse(_tenureCustomaryAreaCtrl.text.trim()),
       },
       'C7_leased_in_area': double.tryParse(_leasedInAreaCtrl.text.trim()),
-      'C7_leased_in_payment': double.tryParse(_leasedInPaymentCtrl.text.replaceAll(',', '').trim()),
+      'C7_leased_in_payment': double.tryParse(
+        _leasedInPaymentCtrl.text.replaceAll(',', '').trim(),
+      ),
       'C10_terrain_breakdown': terrainMap,
       'C11_irrigation_sources': _selectedIrrigationSources.toList(),
       'C11_irrigation_other': _irrigationOtherCtrl.text.trim(),
@@ -528,7 +556,11 @@ class HouseholdAssetsSectionWidgetState
                   color: AppTheme.primary.withAlpha(25),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.terrain, color: AppTheme.primary, size: 24),
+                child: const Icon(
+                  Icons.terrain,
+                  color: AppTheme.primary,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -616,11 +648,15 @@ class HouseholdAssetsSectionWidgetState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isCompleted ? Icons.check_circle : (step['icon'] as IconData),
+                      isCompleted
+                          ? Icons.check_circle
+                          : (step['icon'] as IconData),
                       size: 20,
                       color: isSelected
                           ? AppTheme.primary
-                          : (isCompleted ? Colors.green.shade700 : Colors.grey.shade600),
+                          : (isCompleted
+                                ? Colors.green.shade700
+                                : Colors.grey.shade600),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -629,13 +665,14 @@ class HouseholdAssetsSectionWidgetState
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
                         fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: isSelected
                             ? AppTheme.primary
                             : (isCompleted
-                                ? Colors.grey.shade800
-                                : Colors.grey.shade600),
+                                  ? Colors.grey.shade800
+                                  : Colors.grey.shade600),
                       ),
                     ),
                   ],
@@ -667,8 +704,12 @@ class HouseholdAssetsSectionWidgetState
   Widget _buildLandPage(ThemeData theme) {
     final ownedAcres = double.tryParse(_totalLandOwnedCtrl.text.trim()) ?? 0.0;
     final leasedInAcres = double.tryParse(_leasedInAreaCtrl.text.trim()) ?? 0.0;
-    final leasedOutAcres = double.tryParse(_leasedOutAreaCtrl.text.trim()) ?? 0.0;
-    final operatedAcres = (ownedAcres + leasedInAcres - leasedOutAcres).clamp(0.0, 999999.0);
+    final leasedOutAcres =
+        double.tryParse(_leasedOutAreaCtrl.text.trim()) ?? 0.0;
+    final operatedAcres = (ownedAcres + leasedInAcres - leasedOutAcres).clamp(
+      0.0,
+      999999.0,
+    );
 
     return Column(
       key: const ValueKey(0),
@@ -722,7 +763,11 @@ class HouseholdAssetsSectionWidgetState
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, color: Colors.amber.shade800, size: 20),
+                      Icon(
+                        Icons.info_outline,
+                        color: Colors.amber.shade800,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -751,32 +796,47 @@ class HouseholdAssetsSectionWidgetState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _label('C2. Total land owned / possessed by household (acres) *', theme),
+                _label(
+                  'C2. Total land owned / possessed by household (acres) *',
+                  theme,
+                ),
                 TextFormField(
                   controller: _totalLandOwnedCtrl,
                   readOnly: widget.isReadOnly,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: _inputDecoration(theme, 'e.g. 2.5'),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 14),
 
-                _label('C3. Total land currently cultivated / under use (acres) *', theme),
+                _label(
+                  'C3. Total land currently cultivated / under use (acres) *',
+                  theme,
+                ),
                 TextFormField(
                   controller: _cultivatedLandCtrl,
                   readOnly: widget.isReadOnly,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: _inputDecoration(theme, 'e.g. 2.0'),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 14),
 
-                _label('C4. Total fallow / uncultivated land (acres)', theme),
+                _label('C4. Total fallow / uncultivated land (acres) *', theme),
                 TextFormField(
                   controller: _fallowLandCtrl,
                   readOnly: widget.isReadOnly,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: _inputDecoration(theme, 'e.g. 0.5 (or 0 if none)'),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: _inputDecoration(
+                    theme,
+                    'e.g. 0.5 (or 0 if none)',
+                  ),
                   onChanged: (val) {
                     final acres = double.tryParse(val.trim()) ?? 0;
                     if (acres <= 0) {
@@ -786,9 +846,13 @@ class HouseholdAssetsSectionWidgetState
                     setState(() {});
                   },
                 ),
-                if ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) > 0) ...[
+                if ((double.tryParse(_fallowLandCtrl.text.trim()) ?? 0) >
+                    0) ...[
                   const SizedBox(height: 14),
-                  _label('C5. Reason for fallow / uncultivated land (Select all that apply)', theme),
+                  _label(
+                    'C5. Reason for fallow / uncultivated land (Select all that apply) *',
+                    theme,
+                  ),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
@@ -814,11 +878,18 @@ class HouseholdAssetsSectionWidgetState
                         backgroundColor: const Color(0xFFF1F5F9),
                         checkmarkColor: Colors.white,
                         side: BorderSide(
-                          color: sel ? AppTheme.primary : const Color(0xFFCBD5E1),
+                          color: sel
+                              ? AppTheme.primary
+                              : const Color(0xFFCBD5E1),
                           width: sel ? 1.5 : 1.0,
                         ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         onSelected: widget.isReadOnly
                             ? null
                             : (val) {
@@ -838,7 +909,10 @@ class HouseholdAssetsSectionWidgetState
                     TextFormField(
                       controller: _fallowReasonOtherCtrl,
                       readOnly: widget.isReadOnly,
-                      decoration: _inputDecoration(theme, 'Specify reason for fallow land'),
+                      decoration: _inputDecoration(
+                        theme,
+                        'Specify reason for fallow land',
+                      ),
                     ),
                   ],
                 ],
@@ -871,7 +945,10 @@ class HouseholdAssetsSectionWidgetState
                             TextFormField(
                               controller: _leasedOutAreaCtrl,
                               readOnly: widget.isReadOnly,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: _inputDecoration(theme, 'Acres'),
                               onChanged: (_) => setState(() {}),
                             ),
@@ -900,17 +977,35 @@ class HouseholdAssetsSectionWidgetState
 
                   _subHeader('C6b. Land Tenure Origin (Select all that apply)'),
                   const SizedBox(height: 8),
-                  _tenureRow('Purchased', _tenurePurchase, _tenurePurchaseAreaCtrl, (v) {
-                    setState(() => _tenurePurchase = v);
-                  }, theme),
+                  _tenureRow(
+                    'Purchased',
+                    _tenurePurchase,
+                    _tenurePurchaseAreaCtrl,
+                    (v) {
+                      setState(() => _tenurePurchase = v);
+                    },
+                    theme,
+                  ),
                   const SizedBox(height: 8),
-                  _tenureRow('Inherited', _tenureInherited, _tenureInheritedAreaCtrl, (v) {
-                    setState(() => _tenureInherited = v);
-                  }, theme),
+                  _tenureRow(
+                    'Inherited',
+                    _tenureInherited,
+                    _tenureInheritedAreaCtrl,
+                    (v) {
+                      setState(() => _tenureInherited = v);
+                    },
+                    theme,
+                  ),
                   const SizedBox(height: 8),
-                  _tenureRow('Customary / Community tenure', _tenureCustomary, _tenureCustomaryAreaCtrl, (v) {
-                    setState(() => _tenureCustomary = v);
-                  }, theme),
+                  _tenureRow(
+                    'Customary / Community tenure',
+                    _tenureCustomary,
+                    _tenureCustomaryAreaCtrl,
+                    (v) {
+                      setState(() => _tenureCustomary = v);
+                    },
+                    theme,
+                  ),
                   const Divider(height: 28),
                 ],
 
@@ -926,7 +1021,9 @@ class HouseholdAssetsSectionWidgetState
                           TextFormField(
                             controller: _leasedInAreaCtrl,
                             readOnly: widget.isReadOnly,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: _inputDecoration(theme, 'Acres'),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -965,7 +1062,10 @@ class HouseholdAssetsSectionWidgetState
               children: [
                 Text(
                   'Enter the area (acres) corresponding to each terrain type. Total operated area: ${operatedAcres.toStringAsFixed(2)} acres.',
-                  style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: Colors.grey.shade700,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ..._kTerrainTypes.where((t) => t != 'Other').map((terrain) {
@@ -991,7 +1091,9 @@ class HouseholdAssetsSectionWidgetState
                           child: TextFormField(
                             controller: ctrl,
                             readOnly: widget.isReadOnly,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: _inputDecoration(theme, '0.0 acres'),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -1008,7 +1110,10 @@ class HouseholdAssetsSectionWidgetState
                       child: TextFormField(
                         controller: _terrainOtherNameCtrl,
                         readOnly: widget.isReadOnly,
-                        decoration: _inputDecoration(theme, 'Other terrain (specify)'),
+                        decoration: _inputDecoration(
+                          theme,
+                          'Other terrain (specify)',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1017,7 +1122,9 @@ class HouseholdAssetsSectionWidgetState
                       child: TextFormField(
                         controller: _terrainOtherAreaCtrl,
                         readOnly: widget.isReadOnly,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: _inputDecoration(theme, '0.0 acres'),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -1042,10 +1149,14 @@ class HouseholdAssetsSectionWidgetState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: isYes ? AppTheme.primary.withValues(alpha: 0.04) : Colors.grey.shade50,
+        color: isYes
+            ? AppTheme.primary.withValues(alpha: 0.04)
+            : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isYes ? AppTheme.primary.withValues(alpha: 0.3) : Colors.grey.shade200,
+          color: isYes
+              ? AppTheme.primary.withValues(alpha: 0.3)
+              : Colors.grey.shade200,
         ),
       ),
       child: Row(
@@ -1072,7 +1183,9 @@ class HouseholdAssetsSectionWidgetState
               child: TextFormField(
                 controller: areaCtrl,
                 readOnly: widget.isReadOnly,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: _inputDecoration(theme, 'Acres'),
               ),
             ),
@@ -1099,7 +1212,10 @@ class HouseholdAssetsSectionWidgetState
             children: [
               Text(
                 'Select all sources of irrigation available to your household farm parcels:',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1113,7 +1229,9 @@ class HouseholdAssetsSectionWidgetState
                       style: GoogleFonts.manrope(
                         fontSize: 13,
                         fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
-                        color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                        color: sel
+                            ? const Color(0xFF1B4332)
+                            : const Color(0xFF1E293B),
                       ),
                     ),
                     selected: sel,
@@ -1121,10 +1239,14 @@ class HouseholdAssetsSectionWidgetState
                     backgroundColor: Colors.white,
                     checkmarkColor: const Color(0xFF1B4332),
                     side: BorderSide(
-                      color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                      color: sel
+                          ? const Color(0xFF2D6A4F)
+                          : Colors.grey.shade300,
                       width: sel ? 1.5 : 1.0,
                     ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     onSelected: widget.isReadOnly
                         ? null
                         : (val) {
@@ -1144,7 +1266,10 @@ class HouseholdAssetsSectionWidgetState
                 TextFormField(
                   controller: _irrigationOtherCtrl,
                   readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'Specify other irrigation source'),
+                  decoration: _inputDecoration(
+                    theme,
+                    'Specify other irrigation source',
+                  ),
                 ),
               ],
             ],
@@ -1161,7 +1286,10 @@ class HouseholdAssetsSectionWidgetState
             children: [
               Text(
                 'How reliably is water available throughout the year?',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                ),
               ),
               const SizedBox(height: 12),
               ..._kWaterAvailabilityOptions.map((opt) {
@@ -1172,12 +1300,19 @@ class HouseholdAssetsSectionWidgetState
                       : () => setState(() => _waterAvailability = opt),
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 4,
+                    ),
                     child: Row(
                       children: [
                         Icon(
-                          isSel ? Icons.radio_button_checked : Icons.radio_button_off,
-                          color: isSel ? AppTheme.primary : Colors.grey.shade500,
+                          isSel
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          color: isSel
+                              ? AppTheme.primary
+                              : Colors.grey.shade500,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -1186,7 +1321,9 @@ class HouseholdAssetsSectionWidgetState
                             opt,
                             style: GoogleFonts.manrope(
                               fontSize: 14,
-                              fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: isSel
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                               color: isSel ? AppTheme.primary : _neutralDark,
                             ),
                           ),
@@ -1210,7 +1347,10 @@ class HouseholdAssetsSectionWidgetState
             children: [
               Text(
                 'Select any critical water-related constraints faced by the household:',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1224,7 +1364,9 @@ class HouseholdAssetsSectionWidgetState
                       style: GoogleFonts.manrope(
                         fontSize: 13,
                         fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
-                        color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                        color: sel
+                            ? const Color(0xFF1B4332)
+                            : const Color(0xFF1E293B),
                       ),
                     ),
                     selected: sel,
@@ -1232,10 +1374,14 @@ class HouseholdAssetsSectionWidgetState
                     backgroundColor: Colors.white,
                     checkmarkColor: const Color(0xFF1B4332),
                     side: BorderSide(
-                      color: sel ? const Color(0xFF2D6A4F) : Colors.grey.shade300,
+                      color: sel
+                          ? const Color(0xFF2D6A4F)
+                          : Colors.grey.shade300,
                       width: sel ? 1.5 : 1.0,
                     ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     onSelected: widget.isReadOnly
                         ? null
                         : (val) {
@@ -1255,7 +1401,10 @@ class HouseholdAssetsSectionWidgetState
                 TextFormField(
                   controller: _waterConstraintOtherCtrl,
                   readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(theme, 'Specify other water constraint'),
+                  decoration: _inputDecoration(
+                    theme,
+                    'Specify other water constraint',
+                  ),
                 ),
               ],
             ],
@@ -1269,8 +1418,12 @@ class HouseholdAssetsSectionWidgetState
   // PAGE 3: Agricultural Tools and Household Assets (C14)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildAssetsPage(ThemeData theme) {
-    final agriAssets = _assets.where((a) => a.category == 'Agricultural').toList();
-    final houseAssets = _assets.where((a) => a.category == 'Household').toList();
+    final agriAssets = _assets
+        .where((a) => a.category == 'Agricultural')
+        .toList();
+    final houseAssets = _assets
+        .where((a) => a.category == 'Household')
+        .toList();
 
     return Column(
       key: const ValueKey(2),
@@ -1285,7 +1438,10 @@ class HouseholdAssetsSectionWidgetState
             children: [
               Text(
                 'Which of the following agricultural tools, machinery and household assets are available with your household?',
-                style: GoogleFonts.manrope(fontSize: 13, color: Colors.grey.shade700),
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                ),
               ),
               const SizedBox(height: 16),
               _subHeader('Agricultural Tools & Machinery'),
@@ -1300,7 +1456,10 @@ class HouseholdAssetsSectionWidgetState
                 OutlinedButton.icon(
                   onPressed: _showAddAssetDialog,
                   icon: const Icon(Icons.add, size: 18),
-                  label: Text('Add Custom Tool / Asset', style: GoogleFonts.manrope(fontWeight: FontWeight.w600)),
+                  label: Text(
+                    'Add Custom Tool / Asset',
+                    style: GoogleFonts.manrope(fontWeight: FontWeight.w600),
+                  ),
                 ),
             ],
           ),
@@ -1318,7 +1477,9 @@ class HouseholdAssetsSectionWidgetState
         color: isExpanded ? Colors.white : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isExpanded ? AppTheme.primary.withValues(alpha: 0.35) : Colors.grey.shade300,
+          color: isExpanded
+              ? AppTheme.primary.withValues(alpha: 0.35)
+              : Colors.grey.shade300,
         ),
       ),
       child: Padding(
@@ -1340,7 +1501,11 @@ class HouseholdAssetsSectionWidgetState
                 ),
                 if (asset.isCustom && !widget.isReadOnly)
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 18,
+                      color: Colors.red,
+                    ),
                     onPressed: () => setState(() => _assets.remove(asset)),
                   ),
               ],
@@ -1351,45 +1516,56 @@ class HouseholdAssetsSectionWidgetState
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: (asset.category == 'Household'
-                      ? ['Available', 'Not available']
-                      : [
-                          'Owned',
-                          'Hired / Rented',
-                          'Both owned and hired',
-                          'Not available',
-                        ])
-                  .map((opt) {
-                final isSel = asset.status == opt ||
-                    (asset.category == 'Household' &&
-                        opt == 'Available' &&
-                        asset.status == 'Owned');
-                return ChoiceChip(
-                  label: Text(
-                    opt,
-                    style: GoogleFonts.manrope(
-                      fontSize: 12,
-                      fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                      color: isSel ? AppTheme.primary : Colors.grey.shade800,
-                    ),
-                  ),
-                  selected: isSel,
-                  selectedColor: AppTheme.primaryContainer,
-                  backgroundColor: Colors.grey.shade100,
-                  side: BorderSide(
-                    color: isSel ? AppTheme.primary : Colors.grey.shade300,
-                    width: isSel ? 1.4 : 1.0,
-                  ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  onSelected: widget.isReadOnly
-                      ? null
-                      : (val) {
-                          if (val) {
-                            setState(() => asset.status = opt);
-                          }
-                        },
-                );
-              }).toList(),
+              children:
+                  (asset.category == 'Household'
+                          ? ['Available', 'Not available']
+                          : [
+                              'Owned',
+                              'Hired / Rented',
+                              'Both owned and hired',
+                              'Not available',
+                            ])
+                      .map((opt) {
+                        final isSel =
+                            asset.status == opt ||
+                            (asset.category == 'Household' &&
+                                opt == 'Available' &&
+                                asset.status == 'Owned');
+                        return ChoiceChip(
+                          label: Text(
+                            opt,
+                            style: GoogleFonts.manrope(
+                              fontSize: 12,
+                              fontWeight: isSel
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSel
+                                  ? AppTheme.primary
+                                  : Colors.grey.shade800,
+                            ),
+                          ),
+                          selected: isSel,
+                          selectedColor: AppTheme.primaryContainer,
+                          backgroundColor: Colors.grey.shade100,
+                          side: BorderSide(
+                            color: isSel
+                                ? AppTheme.primary
+                                : Colors.grey.shade300,
+                            width: isSel ? 1.4 : 1.0,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          onSelected: widget.isReadOnly
+                              ? null
+                              : (val) {
+                                  if (val) {
+                                    setState(() => asset.status = opt);
+                                  }
+                                },
+                        );
+                      })
+                      .toList(),
             ),
 
             if (asset.isOwned) ...[
@@ -1405,9 +1581,12 @@ class HouseholdAssetsSectionWidgetState
                           initialValue: asset.quantityOwned?.toString(),
                           readOnly: widget.isReadOnly,
                           keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           decoration: _inputDecoration(theme, 'e.g. 1'),
-                          onChanged: (val) => asset.quantityOwned = int.tryParse(val),
+                          onChanged: (val) =>
+                              asset.quantityOwned = int.tryParse(val),
                         ),
                       ],
                     ),
@@ -1441,9 +1620,12 @@ class HouseholdAssetsSectionWidgetState
                                 initialValue: asset.quantityHired?.toString(),
                                 readOnly: widget.isReadOnly,
                                 keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
                                 decoration: _inputDecoration(theme, 'Count'),
-                                onChanged: (val) => asset.quantityHired = int.tryParse(val),
+                                onChanged: (val) =>
+                                    asset.quantityHired = int.tryParse(val),
                               ),
                             ],
                           ),
@@ -1457,9 +1639,13 @@ class HouseholdAssetsSectionWidgetState
                               TextFormField(
                                 initialValue: asset.hiringCharge?.toString(),
                                 readOnly: widget.isReadOnly,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 decoration: _inputDecoration(theme, '₹ Rate'),
-                                onChanged: (val) => asset.hiringCharge = double.tryParse(val),
+                                onChanged: (val) =>
+                                    asset.hiringCharge = double.tryParse(val),
                               ),
                             ],
                           ),
@@ -1481,12 +1667,17 @@ class HouseholdAssetsSectionWidgetState
                                 items: ['Per hour', 'Per day'].map((u) {
                                   return DropdownMenuItem(
                                     value: u,
-                                    child: Text(u, overflow: TextOverflow.ellipsis),
+                                    child: Text(
+                                      u,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   );
                                 }).toList(),
                                 onChanged: widget.isReadOnly
                                     ? null
-                                    : (val) => setState(() => asset.hiringRateUnit = val!),
+                                    : (val) => setState(
+                                        () => asset.hiringRateUnit = val!,
+                                      ),
                               ),
                             ],
                           ),
@@ -1499,19 +1690,27 @@ class HouseholdAssetsSectionWidgetState
                               _label('Source of Hiring', theme),
                               DropdownButtonFormField<String>(
                                 isExpanded: true,
-                                initialValue: _kHiringSourcesAsset.contains(asset.hiringSource)
+                                initialValue:
+                                    _kHiringSourcesAsset.contains(
+                                      asset.hiringSource,
+                                    )
                                     ? asset.hiringSource
                                     : 'Other (specify)',
                                 decoration: _inputDecoration(theme, 'Source'),
                                 items: _kHiringSourcesAsset.map((s) {
                                   return DropdownMenuItem(
                                     value: s,
-                                    child: Text(s, overflow: TextOverflow.ellipsis),
+                                    child: Text(
+                                      s,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   );
                                 }).toList(),
                                 onChanged: widget.isReadOnly
                                     ? null
-                                    : (val) => setState(() => asset.hiringSource = val!),
+                                    : (val) => setState(
+                                        () => asset.hiringSource = val!,
+                                      ),
                               ),
                             ],
                           ),
@@ -1523,7 +1722,10 @@ class HouseholdAssetsSectionWidgetState
                       TextFormField(
                         initialValue: asset.hiringSourceOther,
                         readOnly: widget.isReadOnly,
-                        decoration: _inputDecoration(theme, 'Specify hiring source'),
+                        decoration: _inputDecoration(
+                          theme,
+                          'Specify hiring source',
+                        ),
                         onChanged: (val) => asset.hiringSourceOther = val,
                       ),
                     ],
@@ -1545,13 +1747,19 @@ class HouseholdAssetsSectionWidgetState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          title: Text('Add Custom Tool / Asset', style: GoogleFonts.manrope(fontWeight: FontWeight.w700)),
+          title: Text(
+            'Add Custom Tool / Asset',
+            style: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(
                 controller: nameCtrl,
-                decoration: _inputDecoration(Theme.of(context), 'Asset Name (e.g. Combine)'),
+                decoration: _inputDecoration(
+                  Theme.of(context),
+                  'Asset Name (e.g. Combine)',
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -1559,25 +1767,33 @@ class HouseholdAssetsSectionWidgetState
                 initialValue: category,
                 decoration: _inputDecoration(Theme.of(context), 'Category'),
                 items: ['Agricultural', 'Household'].map((c) {
-                  return DropdownMenuItem(value: c, child: Text(c, overflow: TextOverflow.ellipsis));
+                  return DropdownMenuItem(
+                    value: c,
+                    child: Text(c, overflow: TextOverflow.ellipsis),
+                  );
                 }).toList(),
                 onChanged: (val) => setDlgState(() => category = val!),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () {
                 final name = nameCtrl.text.trim();
                 if (name.isNotEmpty) {
                   setState(() {
-                    _assets.add(AssetItem(
-                      id: const Uuid().v4(),
-                      name: name,
-                      category: category,
-                      isCustom: true,
-                    ));
+                    _assets.add(
+                      AssetItem(
+                        id: const Uuid().v4(),
+                        name: name,
+                        category: category,
+                        isCustom: true,
+                      ),
+                    );
                   });
                   Navigator.pop(ctx);
                 }
@@ -1694,24 +1910,20 @@ class HouseholdAssetsSectionWidgetState
                       color: selectedColor.withValues(alpha: 0.32),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
-                    )
+                    ),
                   ]
                 : [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 2,
                       offset: const Offset(0, 1),
-                    )
+                    ),
                   ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: effectiveIconColor,
-              ),
+              Icon(icon, size: 20, color: effectiveIconColor),
               const SizedBox(width: 8),
               Text(
                 label,
