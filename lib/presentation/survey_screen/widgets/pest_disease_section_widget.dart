@@ -84,10 +84,10 @@ class PestDiseaseRecord {
   Map<String, dynamic> toDbMap(String householdId, String surveyId) {
     final packedControl = (controlMethod != null && controlMethod!.isNotEmpty)
         ? (managementEffectiveness != null &&
-                managementEffectiveness!.isNotEmpty &&
-                controlMethod != 'No control'
-            ? '$controlMethod | Effectiveness: $managementEffectiveness'
-            : controlMethod)
+                  managementEffectiveness!.isNotEmpty &&
+                  controlMethod != 'No control'
+              ? '$controlMethod | Effectiveness: $managementEffectiveness'
+              : controlMethod)
         : null;
     return {
       'household_id': householdId,
@@ -110,14 +110,15 @@ class PestDiseaseRecord {
   factory PestDiseaseRecord.fromDbRow(Map<String, dynamic> row) {
     final type = (row['incident_type'] as String?) ?? 'pest';
     final rawDiseaseType = row['disease_type'] as String?;
-    final parsedInsectTypes = (type == 'pest' &&
+    final parsedInsectTypes =
+        (type == 'pest' &&
             rawDiseaseType != null &&
             rawDiseaseType.trim().isNotEmpty)
         ? rawDiseaseType
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList()
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
         : const <String>[];
     final rawControl = row['control_method'] as String?;
     String? parsedControl = rawControl;
@@ -679,7 +680,9 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? colorScheme.primary : colorScheme.onSurface,
+                    color: selected
+                        ? colorScheme.primary
+                        : colorScheme.onSurface,
                   ),
                 ),
                 selected: selected,
@@ -736,7 +739,9 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? colorScheme.primary : colorScheme.onSurface,
+                    color: selected
+                        ? colorScheme.primary
+                        : colorScheme.onSurface,
                   ),
                 ),
                 selected: selected,
@@ -802,7 +807,9 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
                     style: GoogleFonts.manrope(
                       fontSize: 12.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: selected ? colorScheme.primary : colorScheme.onSurface,
+                      color: selected
+                          ? colorScheme.primary
+                          : colorScheme.onSurface,
                     ),
                   ),
                   selected: selected,
@@ -1097,18 +1104,17 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     'Vegetative',
     'Flowering',
     'Fruiting',
-    'Storage',
   ];
-  static const _insectTypes = [
-    'Larvae',
-    'Adult',
-    'Not Known',
-    'Other',
-  ];
+  static const _insectTypes = ['Larvae', 'Adult', 'Not Known', 'Other'];
   static const _infestationLevels = ['Low', 'Medium', 'High'];
   static const _attackFrequencies = ['Rare', 'Seasonal', 'Frequent'];
   static const _severities = ['Mild', 'Moderate', 'Severe'];
-  static const _diseaseTypes = ['Fungal', 'Bacterial', 'Viral', 'Other / Not known'];
+  static const _diseaseTypes = [
+    'Fungal',
+    'Bacterial',
+    'Viral',
+    'Other / Not known',
+  ];
   static const _controlMethods = [
     'Cultural',
     'Mechanical',
@@ -1134,7 +1140,8 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     final existingCrop = e?.cropName.trim() ?? '';
     _cropNameCtrl = TextEditingController(text: existingCrop);
     if (widget.availableCrops.isNotEmpty) {
-      if (existingCrop.isNotEmpty && widget.availableCrops.contains(existingCrop)) {
+      if (existingCrop.isNotEmpty &&
+          widget.availableCrops.contains(existingCrop)) {
         _selectedCropOption = existingCrop;
       } else if (existingCrop.isNotEmpty) {
         _selectedCropOption = _kOtherCropOption;
@@ -1159,10 +1166,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     _insectTypeOtherCtrl = TextEditingController(text: insectOtherInit);
     if (e?.cropStage != null && e!.cropStage!.trim().isNotEmpty) {
       _selectedCropStages.addAll(
-        e.cropStage!
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty),
+        e.cropStage!.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty),
       );
     }
     final rawCtrl = e?.controlMethod?.trim() ?? '';
@@ -1207,7 +1211,8 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
       return t;
     }).toList();
     String? finalControl = _selectedControlMethod;
-    if (finalControl == 'Other' && _controlMethodOtherCtrl.text.trim().isNotEmpty) {
+    if (finalControl == 'Other' &&
+        _controlMethodOtherCtrl.text.trim().isNotEmpty) {
       finalControl = 'Other: ${_controlMethodOtherCtrl.text.trim()}';
     }
     final record = PestDiseaseRecord(
@@ -1229,8 +1234,8 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
       controlMethod: finalControl,
       managementEffectiveness:
           (finalControl != null && finalControl != 'No control')
-              ? _managementEffectiveness
-              : null,
+          ? _managementEffectiveness
+          : null,
       photoRef: _photoRef,
     );
     widget.onSave(record);
@@ -1239,7 +1244,9 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isPest = widget.incidentType == 'pest';
-    final title = isPest ? 'D33a — Add Pest Record' : 'D33b — Add Disease Record';
+    final title = isPest
+        ? 'D33a — Add Pest Record'
+        : 'D33b — Add Disease Record';
     final editTitle = isPest
         ? 'D33a — Edit Pest Record'
         : 'D33b — Edit Disease Record';
@@ -1316,7 +1323,9 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                               if (v != null && v != _kOtherCropOption) {
                                 _cropNameCtrl.text = v;
                               } else if (v == _kOtherCropOption &&
-                                  widget.availableCrops.contains(_cropNameCtrl.text.trim())) {
+                                  widget.availableCrops.contains(
+                                    _cropNameCtrl.text.trim(),
+                                  )) {
                                 _cropNameCtrl.clear();
                               }
                             });
@@ -1362,7 +1371,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                       // Type of Insect (pest only - 33.1.3 multi-select)
                       if (isPest) ...[
                         Text(
-                          'Type of Insect (Multi-select)',
+                          'Type of Insect',
                           style: GoogleFonts.manrope(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -1375,7 +1384,10 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                           children: _insectTypes.map((t) {
                             final sel = _selectedInsectTypes.contains(t);
                             return FilterChip(
-                              label: Text(t, style: GoogleFonts.manrope(fontSize: 12)),
+                              label: Text(
+                                t,
+                                style: GoogleFonts.manrope(fontSize: 12),
+                              ),
                               selected: sel,
                               selectedColor: const Color(0xFFD8F3DC),
                               onSelected: (v) => setState(() {
@@ -1412,7 +1424,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
 
                       // Crop stage (33.1.4 / 1.4 multi-select)
                       Text(
-                        'Stage of Crop Affected (Multi-select)',
+                        'Stage of Crop Affected',
                         style: GoogleFonts.manrope(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1425,7 +1437,10 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                         children: _cropStages.map((s) {
                           final sel = _selectedCropStages.contains(s);
                           return FilterChip(
-                            label: Text(s, style: GoogleFonts.manrope(fontSize: 12)),
+                            label: Text(
+                              s,
+                              style: GoogleFonts.manrope(fontSize: 12),
+                            ),
                             selected: sel,
                             selectedColor: const Color(0xFFD8F3DC),
                             onSelected: (v) => setState(() {
@@ -1485,7 +1500,8 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                         label: 'Methods Used to Control',
                         value: _selectedControlMethod,
                         items: _controlMethods,
-                        onChanged: (v) => setState(() => _selectedControlMethod = v),
+                        onChanged: (v) =>
+                            setState(() => _selectedControlMethod = v),
                       ),
                       if (_selectedControlMethod == 'Other') ...[
                         const SizedBox(height: 8),
@@ -1515,9 +1531,9 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                             onPressed: () async {
                               final path =
                                   await MediaCaptureHelper.pickImagePath(
-                                context,
-                                fallbackPrefix: 'pest_photo',
-                              );
+                                    context,
+                                    fallbackPrefix: 'pest_photo',
+                                  );
                               if (!mounted || path == null) return;
                               setState(() => _photoRef = path);
                             },
@@ -1541,6 +1557,12 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                             ),
                         ],
                       ),
+                      if (_photoRef != null)
+                        MediaCaptureHelper.buildPhotoPreview(
+                          context,
+                          path: _photoRef,
+                          onRemove: () => setState(() => _photoRef = null),
+                        ),
                     ],
                   ),
                 ),
@@ -1964,24 +1986,43 @@ class _LivestockPestDiseaseSectionWidgetState
         target.addAll((ans[k] as List).map((e) => e.toString()));
       }
     }
+
     loadSet('E5_external_parasites', _e5ExternalParasites);
-    _e5OtherCtrl = TextEditingController(text: ans['E5_external_parasites_other']?.toString() ?? '');
+    _e5OtherCtrl = TextEditingController(
+      text: ans['E5_external_parasites_other']?.toString() ?? '',
+    );
     loadSet('E6_vet_advice', _e6VetAdvice);
-    _e6OtherCtrl = TextEditingController(text: ans['E6_vet_advice_other']?.toString() ?? '');
+    _e6OtherCtrl = TextEditingController(
+      text: ans['E6_vet_advice_other']?.toString() ?? '',
+    );
     _e7VaccinationDeworming = ans['E7_vaccination_deworming']?.toString();
     _e8Mortality12m = ans['E8_mortality_12m']?.toString();
-    _e8SpeciesCtrl = TextEditingController(text: ans['E8_mortality_species']?.toString() ?? '');
-    _e8CountCtrl = TextEditingController(text: ans['E8_mortality_count']?.toString() ?? '');
-    _e8MonthCtrl = TextEditingController(text: ans['E8_mortality_month']?.toString() ?? '');
+    _e8SpeciesCtrl = TextEditingController(
+      text: ans['E8_mortality_species']?.toString() ?? '',
+    );
+    _e8CountCtrl = TextEditingController(
+      text: ans['E8_mortality_count']?.toString() ?? '',
+    );
+    _e8MonthCtrl = TextEditingController(
+      text: ans['E8_mortality_month']?.toString() ?? '',
+    );
     _e9TrainingInterest = ans['E9_training_interest']?.toString();
     loadSet('E10_feeding_fodder', _e10FeedingFodder);
-    _e10OtherCtrl = TextEditingController(text: ans['E10_feeding_fodder_other']?.toString() ?? '');
+    _e10OtherCtrl = TextEditingController(
+      text: ans['E10_feeding_fodder_other']?.toString() ?? '',
+    );
     loadSet('E11_livestock_difficulties', _e11Difficulties);
-    _e11OtherCtrl = TextEditingController(text: ans['E11_livestock_difficulties_other']?.toString() ?? '');
+    _e11OtherCtrl = TextEditingController(
+      text: ans['E11_livestock_difficulties_other']?.toString() ?? '',
+    );
     loadSet('E12_breeding_replacement', _e12Breeding);
-    _e12OtherCtrl = TextEditingController(text: ans['E12_breeding_replacement_other']?.toString() ?? '');
+    _e12OtherCtrl = TextEditingController(
+      text: ans['E12_breeding_replacement_other']?.toString() ?? '',
+    );
     _e13PrimarySupport = ans['E13_primary_support']?.toString();
-    _e13OtherCtrl = TextEditingController(text: ans['E13_primary_support_other']?.toString() ?? '');
+    _e13OtherCtrl = TextEditingController(
+      text: ans['E13_primary_support_other']?.toString() ?? '',
+    );
     _loadRecords();
   }
 
@@ -2038,7 +2079,9 @@ class _LivestockPestDiseaseSectionWidgetState
       final d3b = ans['D3b_enterprises'] as Map;
       for (final cat in ['Livestock', 'Poultry', 'Fishery', 'Apiculture']) {
         final entry = d3b[cat];
-        if (entry is Map && entry['status'] != 'Not practised' && entry['selected'] is List) {
+        if (entry is Map &&
+            entry['status'] != 'Not practised' &&
+            entry['selected'] is List) {
           for (final s in (entry['selected'] as List)) {
             final name = s.toString().trim();
             if (name.isNotEmpty && !list.contains(name)) list.add(name);
@@ -2458,7 +2501,13 @@ class _LivestockPestDiseaseSectionWidgetState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -2471,7 +2520,9 @@ class _LivestockPestDiseaseSectionWidgetState
                   style: GoogleFonts.manrope(
                     fontSize: 12,
                     fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                    color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                    color: sel
+                        ? const Color(0xFF1B4332)
+                        : const Color(0xFF1E293B),
                   ),
                 ),
                 selected: sel,
@@ -2506,7 +2557,9 @@ class _LivestockPestDiseaseSectionWidgetState
               decoration: InputDecoration(
                 hintText: 'Specify other',
                 isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onChanged: (_) => _emitE5ToE13(),
             ),
@@ -2526,7 +2579,13 @@ class _LivestockPestDiseaseSectionWidgetState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -2539,7 +2598,9 @@ class _LivestockPestDiseaseSectionWidgetState
                   style: GoogleFonts.manrope(
                     fontSize: 12,
                     fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                    color: sel ? const Color(0xFF1B4332) : const Color(0xFF1E293B),
+                    color: sel
+                        ? const Color(0xFF1B4332)
+                        : const Color(0xFF1E293B),
                   ),
                 ),
                 selected: sel,
@@ -2561,7 +2622,9 @@ class _LivestockPestDiseaseSectionWidgetState
               decoration: InputDecoration(
                 hintText: 'Specify other',
                 isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onChanged: (_) => _emitE5ToE13(),
             ),
@@ -2618,7 +2681,9 @@ class _LivestockPestDiseaseSectionWidgetState
                     decoration: InputDecoration(
                       labelText: 'Species',
                       isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                     onChanged: (_) => _emitE5ToE13(),
                   ),
@@ -2632,7 +2697,9 @@ class _LivestockPestDiseaseSectionWidgetState
                     decoration: InputDecoration(
                       labelText: 'Number died',
                       isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                     onChanged: (_) => _emitE5ToE13(),
                   ),
@@ -2646,7 +2713,9 @@ class _LivestockPestDiseaseSectionWidgetState
               decoration: InputDecoration(
                 labelText: 'Approximate month',
                 isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onChanged: (_) => _emitE5ToE13(),
             ),
@@ -2968,7 +3037,13 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
   static const _infestationLevels = ['Low', 'Medium', 'High'];
   static const _attackFrequencies = ['Rare', 'Seasonal', 'Frequent'];
   static const _severities = ['Mild', 'Moderate', 'Severe'];
-  static const _diseaseTypes = ['Fungal', 'Bacterial', 'Viral', 'Other', 'Not known'];
+  static const _diseaseTypes = [
+    'Fungal',
+    'Bacterial',
+    'Viral',
+    'Other',
+    'Not known',
+  ];
   static const _diseaseControlOptions = [
     'Veterinary treatment',
     'Vaccination',
@@ -2985,7 +3060,8 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
     final existingName = e.livestockName.trim();
     _livestockNameCtrl = TextEditingController(text: existingName);
     if (widget.availableLivestock.isNotEmpty) {
-      if (existingName.isNotEmpty && widget.availableLivestock.contains(existingName)) {
+      if (existingName.isNotEmpty &&
+          widget.availableLivestock.contains(existingName)) {
         _selectedLivestockOption = existingName;
       } else if (existingName.isNotEmpty) {
         _selectedLivestockOption = _kOtherLivestockOption;
@@ -2998,7 +3074,8 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
     _symptomsCtrl = TextEditingController(text: e.symptoms ?? '');
     final rawCtrl = e.controlMethod ?? '';
     final extraParts = <String>[];
-    for (final part in rawCtrl.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty)) {
+    for (final part
+        in rawCtrl.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty)) {
       if (_diseaseControlOptions.contains(part)) {
         _selectedControlMethods.add(part);
       } else {
@@ -3100,7 +3177,9 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      widget.existing.livestockName.isNotEmpty ? editTitle : title,
+                      widget.existing.livestockName.isNotEmpty
+                          ? editTitle
+                          : title,
                       style: GoogleFonts.manrope(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -3135,20 +3214,26 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                         _buildDropdown(
                           label: 'Name of the livestock *',
                           value: _selectedLivestockOption,
-                          items: [...widget.availableLivestock, _kOtherLivestockOption],
+                          items: [
+                            ...widget.availableLivestock,
+                            _kOtherLivestockOption,
+                          ],
                           onChanged: (v) {
                             setState(() {
                               _selectedLivestockOption = v;
                               if (v != null && v != _kOtherLivestockOption) {
                                 _livestockNameCtrl.text = v;
                               } else if (v == _kOtherLivestockOption &&
-                                  widget.availableLivestock.contains(_livestockNameCtrl.text.trim())) {
+                                  widget.availableLivestock.contains(
+                                    _livestockNameCtrl.text.trim(),
+                                  )) {
                                 _livestockNameCtrl.clear();
                               }
                             });
                           },
                         ),
-                        if (_selectedLivestockOption == _kOtherLivestockOption) ...[
+                        if (_selectedLivestockOption ==
+                            _kOtherLivestockOption) ...[
                           const SizedBox(height: 12),
                           _buildTextField(
                             controller: _livestockNameCtrl,
@@ -3187,7 +3272,7 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
 
                       // Animal stage (multi-select; 'All stages' exclusive)
                       Text(
-                        'Stage when animal affected (Multi-select)',
+                        'Stage when animal affected',
                         style: GoogleFonts.manrope(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -3200,7 +3285,10 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                         children: _animalStages.map((s) {
                           final sel = _selectedAnimalStages.contains(s);
                           return FilterChip(
-                            label: Text(s, style: GoogleFonts.manrope(fontSize: 12)),
+                            label: Text(
+                              s,
+                              style: GoogleFonts.manrope(fontSize: 12),
+                            ),
                             selected: sel,
                             selectedColor: const Color(0xFFD8F3DC),
                             onSelected: (v) => setState(() {
@@ -3274,9 +3362,9 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                             onPressed: () async {
                               final path =
                                   await MediaCaptureHelper.pickImagePath(
-                                context,
-                                fallbackPrefix: 'livestock_pest_photo',
-                              );
+                                    context,
+                                    fallbackPrefix: 'livestock_pest_photo',
+                                  );
                               if (!mounted || path == null) return;
                               setState(() => _photoRef = path);
                             },
@@ -3300,12 +3388,18 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                             ),
                         ],
                       ),
+                      if (_photoRef != null)
+                        MediaCaptureHelper.buildPhotoPreview(
+                          context,
+                          path: _photoRef,
+                          onRemove: () => setState(() => _photoRef = null),
+                        ),
                       const SizedBox(height: 12),
 
                       // Control method (disease only - structured multi-select + open text)
                       if (!isPest) ...[
                         Text(
-                          'Methods used to control (Multi-select)',
+                          'Methods used to control',
                           style: GoogleFonts.manrope(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -3318,7 +3412,10 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                           children: _diseaseControlOptions.map((m) {
                             final sel = _selectedControlMethods.contains(m);
                             return FilterChip(
-                              label: Text(m, style: GoogleFonts.manrope(fontSize: 12)),
+                              label: Text(
+                                m,
+                                style: GoogleFonts.manrope(fontSize: 12),
+                              ),
                               selected: sel,
                               selectedColor: const Color(0xFFD8F3DC),
                               onSelected: (v) => setState(() {

@@ -939,6 +939,10 @@ class AgriculturalInformationSectionWidgetState
       _weedAffectedCropsCtrl.text =
           agroRaw['weed_affected_crops']?.toString() ?? '';
       loadSet('weed_mgmt_methods', _weedMgmtMethods);
+      if (_weedMgmtMethods.any((s) => s.toLowerCase().contains('other'))) {
+        _weedMgmtMethods.removeWhere((s) => s.toLowerCase().contains('other'));
+        _weedMgmtMethods.add('Other(Specify)');
+      }
       _weedMgmtOtherCtrl.text = agroRaw['weed_mgmt_other']?.toString() ?? '';
       _weedManualCount = agroRaw['weed_manual_count'] as String?;
       _weedChemicalCtrl.text = agroRaw['weed_chemical_names']?.toString() ?? '';
@@ -2245,7 +2249,19 @@ class AgriculturalInformationSectionWidgetState
                 ],
                 _weedMgmtMethods,
                 exclusiveOption: 'No control',
+                onOtherUnselected: _weedMgmtOtherCtrl.clear,
               ),
+              if (_hasOtherOption(_weedMgmtMethods)) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _weedMgmtOtherCtrl,
+                  readOnly: widget.isReadOnly,
+                  decoration: _inputDecoration(
+                    theme,
+                    'Specify other weed management method',
+                  ),
+                ),
+              ],
               if (_weedMgmtMethods.contains('Only Manual')) ...[
                 const SizedBox(height: 8),
                 _agroChoiceChips(
@@ -2263,17 +2279,6 @@ class AgriculturalInformationSectionWidgetState
                   decoration: _inputDecoration(
                     theme,
                     'Specify chemical weedicide name(s)',
-                  ),
-                ),
-              ],
-              if (_weedMgmtMethods.contains('Other')) ...[
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _weedMgmtOtherCtrl,
-                  readOnly: widget.isReadOnly,
-                  decoration: _inputDecoration(
-                    theme,
-                    'Specify other weed management method',
                   ),
                 ),
               ],
@@ -2338,7 +2343,7 @@ class AgriculturalInformationSectionWidgetState
                   'Landslide',
                   'Compaction',
                   'None',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _soilProblems,
                 exclusiveOption: 'None',
@@ -2366,7 +2371,7 @@ class AgriculturalInformationSectionWidgetState
                   'Chemical fertilizers',
                   'Combination',
                   'None',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _nutrientInputs,
                 exclusiveOption: 'None',
@@ -2383,14 +2388,18 @@ class AgriculturalInformationSectionWidgetState
                 ),
               ],
               const SizedBox(height: 12),
-              _agroMultiChips('D23. Basis for fertilizer / manure decision:', [
-                'Soil testing',
-                'Soil Health Card',
-                'Agriculture or KVK recommendation',
-                'Input dealer advice',
-                'Previous experience',
-                'Other(Specify)',
-              ], _nutrientBasis),
+              _agroMultiChips(
+                'D23. How do you decide the type and quantity of manure or fertilizer to apply? ',
+                [
+                  'Soil testing',
+                  'Soil Health Card',
+                  'Agriculture or KVK recommendation',
+                  'Input dealer advice',
+                  'Previous experience',
+                  'Other',
+                ],
+                _nutrientBasis,
+              ),
               if (_nutrientBasis.contains('Other')) ...[
                 const SizedBox(height: 8),
                 TextFormField(
@@ -2448,7 +2457,7 @@ class AgriculturalInformationSectionWidgetState
                   'Balanced fertilizer application',
                   'Split application',
                   'Green manuring',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _nutrientPractices,
               ),
@@ -2473,7 +2482,7 @@ class AgriculturalInformationSectionWidgetState
                   'Lack of technical knowledge',
                   'Difficult transportation',
                   'Poor soil fertility',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _nutrientConstraints,
               ),
@@ -2697,7 +2706,7 @@ class AgriculturalInformationSectionWidgetState
                   'Storage shortage',
                   'Transport difficulty',
                   'High post-harvest losses',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _harvestDifficulties,
               ),
@@ -2725,7 +2734,7 @@ class AgriculturalInformationSectionWidgetState
                   'Pest and disease management',
                   'Harvesting',
                   'Drying and storage',
-                  'Other(Specify)',
+                  'Other',
                 ],
                 _productionGapsSupport,
                 maxSelections: 3,
@@ -2814,6 +2823,7 @@ class AgriculturalInformationSectionWidgetState
     List<String> options,
     Set<String> target, {
     String? exclusiveOption,
+    VoidCallback? onOtherUnselected,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2857,6 +2867,7 @@ class AgriculturalInformationSectionWidgetState
                         if (exclusiveOption != null) {
                           if (opt == exclusiveOption) {
                             target.clear();
+                            onOtherUnselected?.call();
                           } else {
                             target.remove(exclusiveOption);
                           }
@@ -2864,6 +2875,12 @@ class AgriculturalInformationSectionWidgetState
                         target.add(opt);
                       } else {
                         target.remove(opt);
+                        if (opt.toLowerCase().contains('other')) {
+                          target.removeWhere(
+                            (s) => s.toLowerCase().contains('other'),
+                          );
+                          onOtherUnselected?.call();
+                        }
                       }
                     }),
             );

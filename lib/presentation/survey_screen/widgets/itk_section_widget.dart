@@ -871,6 +871,16 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                     ],
                   ),
                   if (_h8AttachmentRef.isNotEmpty)
+                    MediaCaptureHelper.buildPhotoPreview(
+                      context,
+                      path: _h8AttachmentRef,
+                      isReadOnly: widget.isReadOnly,
+                      onRemove: () {
+                        setState(() => _h8AttachmentRef = '');
+                        _emitChanged();
+                      },
+                    ),
+                  if (_h8AttachmentRef.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(

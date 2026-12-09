@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/utils/media_capture_helper.dart';
 import '../../../theme/app_theme.dart';
 import '../survey_screen.dart';
 
@@ -872,73 +873,89 @@ class _PhotoInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {
-        onChanged('photo_captured_${DateTime.now().millisecondsSinceEpoch}');
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: 120,
-        decoration: BoxDecoration(
-          color: value != null
-              ? AppTheme.primaryContainer.withAlpha(128)
-              : theme.colorScheme.surfaceContainerHighest,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () async {
+            final path = await MediaCaptureHelper.pickImagePath(
+              context,
+              fallbackPrefix: 'photo_captured',
+            );
+            if (path != null) {
+              onChanged(path);
+            }
+          },
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: value != null
-                ? AppTheme.primary.withAlpha(102)
-                : theme.colorScheme.outline.withAlpha(77),
-            width: 1.5,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 100,
+            decoration: BoxDecoration(
+              color: value != null
+                  ? AppTheme.primaryContainer.withAlpha(128)
+                  : theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: value != null
+                    ? AppTheme.primary.withAlpha(102)
+                    : theme.colorScheme.outline.withAlpha(77),
+                width: 1.5,
+              ),
+            ),
+            child: value != null
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 28,
+                        color: AppTheme.success,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Photo captured',
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.success,
+                        ),
+                      ),
+                      Text(
+                        'Tap to retake',
+                        style: GoogleFonts.manrope(
+                          fontSize: 11,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_a_photo_outlined,
+                        size: 28,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tap to capture photo',
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
-        child: value != null
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    size: 32,
-                    color: AppTheme.success,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Photo captured',
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.success,
-                    ),
-                  ),
-                  Text(
-                    'Tap to retake',
-                    style: GoogleFonts.manrope(
-                      fontSize: 11,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_a_photo_outlined,
-                    size: 32,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tap to capture photo',
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+        if (value != null && value!.isNotEmpty)
+          MediaCaptureHelper.buildPhotoPreview(
+            context,
+            path: value,
+          ),
+      ],
     );
   }
 }

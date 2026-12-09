@@ -281,8 +281,8 @@ const List<String> _kFisheryFeed = ['Farm-produced', 'Purchased'];
 
 const List<_LivestockDef> _kLivestockDefs = [
   _LivestockDef(
-    type: 'Yak',
-    label: 'Yak',
+    type: 'Cattle',
+    label: 'Cattle (Indigenous / Crossbred)',
     purposes: ['Milk', 'Draught', 'Meat'],
     marketValueKeys: ['Adult', 'Calf', 'Milk yield (L/day)'],
     feedSources: _kStandardFeed,
@@ -295,27 +295,43 @@ const List<_LivestockDef> _kLivestockDefs = [
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Cow',
-    label: 'Cow',
+    type: 'Yak',
+    label: 'Yak',
     purposes: ['Milk', 'Draught', 'Meat'],
     marketValueKeys: ['Adult', 'Calf', 'Milk yield (L/day)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Cattle/Buffalo',
-    label: 'Cattle/Buffalo',
+    type: 'Buffalo',
+    label: 'Buffalo',
     purposes: ['Milk', 'Draught', 'Meat'],
     marketValueKeys: ['Adult', 'Calf', 'Milk yield (L/day)'],
     feedSources: _kStandardFeed,
   ),
   _LivestockDef(
-    type: 'Goat/sheep',
-    label: 'Goat/sheep',
+    type: 'Goat',
+    label: 'Goat',
     purposes: ['Milk', 'Meat'],
-    marketValueKeys: ['Adult', 'Lamb', 'Milk yield (L/day)', 'Meat yield (kg/yr)'],
+    marketValueKeys: [
+      'Adult',
+      'Kid',
+      'Milk yield (L/day)',
+      'Meat yield (kg/yr)',
+    ],
     feedSources: _kStandardFeed,
   ),
-  
+  _LivestockDef(
+    type: 'Sheep',
+    label: 'Sheep',
+    purposes: ['Milk', 'Meat'],
+    marketValueKeys: [
+      'Adult',
+      'Lamb',
+      'Milk yield (L/day)',
+      'Meat yield (kg/yr)',
+    ],
+    feedSources: _kStandardFeed,
+  ),
   _LivestockDef(
     type: 'Pig',
     label: 'Pig',
@@ -339,15 +355,19 @@ const List<_LivestockDef> _kLivestockDefs = [
   ),
   _LivestockDef(
     type: 'Fish Farming',
-    label: 'Fish Farming',
+    label: 'Fish farming',
     isFishery: true,
     purposes: ['Meat', 'Fingerlings'],
-    marketValueKeys: ['Meat (Rs/kg)', 'Fingerlings (Rs/kg)', 'Cycle yield (kg)'],
+    marketValueKeys: [
+      'Meat (Rs/kg)',
+      'Fingerlings (Rs/kg)',
+      'Cycle yield (kg)',
+    ],
     feedSources: _kFisheryFeed,
   ),
   _LivestockDef(
     type: 'Bee keeping',
-    label: 'Bee keeping',
+    label: 'Beekeeping',
     isBeeKeeping: true,
     purposes: ['Honey', 'Pollination', 'Others'],
     marketValueKeys: ['Honey (Rs/kg)', 'Others (Rs/kg)', 'Honey yield (kg/yr)'],
@@ -355,7 +375,7 @@ const List<_LivestockDef> _kLivestockDefs = [
   ),
   _LivestockDef(
     type: 'Other',
-    label: 'Other if any',
+    label: 'Other (specify)',
     isOther: true,
     purposes: [],
     marketValueKeys: [],
@@ -471,13 +491,18 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     }
     _parasiteControlMethods.clear();
     if (data['parasite_control_methods'] is List) {
-      _parasiteControlMethods.addAll((data['parasite_control_methods'] as List).map((e) => e.toString()));
+      _parasiteControlMethods.addAll(
+        (data['parasite_control_methods'] as List).map((e) => e.toString()),
+      );
     }
     _e5Other = data['e5_other']?.toString() ?? '';
     _vetServiceProviders.clear();
     if (data['vet_service_providers'] is List) {
-      _vetServiceProviders.addAll((data['vet_service_providers'] as List).map((e) => e.toString()));
-    } else if (data['vet_service_provider'] is String && (data['vet_service_provider'] as String).isNotEmpty) {
+      _vetServiceProviders.addAll(
+        (data['vet_service_providers'] as List).map((e) => e.toString()),
+      );
+    } else if (data['vet_service_provider'] is String &&
+        (data['vet_service_provider'] as String).isNotEmpty) {
       _vetServiceProviders.add(data['vet_service_provider'] as String);
     }
     _e6Other = data['e6_other']?.toString() ?? '';
@@ -498,18 +523,25 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
         (data['interested_training_member_id'] as String?) ?? '';
     _feedingPractices.clear();
     if (data['feeding_practices'] is List) {
-      _feedingPractices.addAll((data['feeding_practices'] as List).map((e) => e.toString()));
+      _feedingPractices.addAll(
+        (data['feeding_practices'] as List).map((e) => e.toString()),
+      );
     }
     _e10Other = data['e10_other']?.toString() ?? '';
     _rearingDifficulties.clear();
     if (data['rearing_difficulties'] is List) {
-      _rearingDifficulties.addAll((data['rearing_difficulties'] as List).map((e) => e.toString()));
+      _rearingDifficulties.addAll(
+        (data['rearing_difficulties'] as List).map((e) => e.toString()),
+      );
     }
     _e11Other = data['e11_other']?.toString() ?? '';
     _breedingMethods.clear();
     if (data['breeding_methods'] is List) {
-      _breedingMethods.addAll((data['breeding_methods'] as List).map((e) => e.toString()));
-    } else if (data['breeding_method'] is String && (data['breeding_method'] as String).isNotEmpty) {
+      _breedingMethods.addAll(
+        (data['breeding_methods'] as List).map((e) => e.toString()),
+      );
+    } else if (data['breeding_method'] is String &&
+        (data['breeding_method'] as String).isNotEmpty) {
       _breedingMethods.add(data['breeding_method'] as String);
     }
     _e12Other = data['e12_other']?.toString() ?? '';
@@ -517,7 +549,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     if (_primarySupportChoice == null &&
         data['primary_support_required'] is List &&
         (data['primary_support_required'] as List).isNotEmpty) {
-      _primarySupportChoice = (data['primary_support_required'] as List).first.toString();
+      _primarySupportChoice = (data['primary_support_required'] as List).first
+          .toString();
     }
     _e13Other = data['e13_other']?.toString() ?? '';
     if (data['e2_hiring'] is Map) {
@@ -537,7 +570,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
       'disease_records': _diseaseRecords,
       'parasite_control_methods': _parasiteControlMethods.toList(),
       'e5_other': _e5Other,
-      'itk_linked': _parasiteControlMethods.contains('Traditional/ITK') ||
+      'itk_linked':
+          _parasiteControlMethods.contains('Traditional/ITK') ||
           _parasiteControlMethods.contains('Traditional herbal / ITK'),
       'vet_service_providers': _vetServiceProviders.toList(),
       'e6_other': _e6Other,
@@ -572,28 +606,103 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     }
   }
 
+  @override
+  void reassemble() {
+    super.reassemble();
+    final existingByType = {for (final r in _rows) r.animalType: r};
+    _rows = _kLivestockDefs.map((def) {
+      final prev = existingByType[def.type];
+      if (prev != null) {
+        return _LivestockRow(
+          dbId: prev.dbId,
+          animalType: def.type,
+          animalLabel: def.label,
+          isOther: def.isOther,
+          isFishery: def.isFishery,
+          isBeeKeeping: def.isBeeKeeping,
+          otherAnimalName: prev.otherAnimalName,
+          fisherySpecies: prev.fisherySpecies,
+          fisheryOtherSpecies: prev.fisheryOtherSpecies,
+          breed: prev.breed,
+          count: prev.count,
+          selectedPurposes: prev.selectedPurposes,
+          marketValues: prev.marketValues,
+          selectedFeedSources: prev.selectedFeedSources,
+          otherFeedSource: prev.otherFeedSource,
+          remarks: prev.remarks,
+        );
+      }
+      return _LivestockRow(
+        animalType: def.type,
+        animalLabel: def.label,
+        isOther: def.isOther,
+        isFishery: def.isFishery,
+        isBeeKeeping: def.isBeeKeeping,
+      );
+    }).toList();
+  }
+
   void _initRows() {
     final d3b = widget.initialAnswers?['D3b_enterprises'];
     final d3bSubs = <String>{};
     if (d3b is Map) {
-      for (final cat in ['Livestock', 'Poultry', 'Fishery', 'Apiculture']) {
-        final entry = d3b[cat];
-        if (entry is Map && entry['status'] != 'Not practised') {
-          if (entry['selected'] is List) {
-            d3bSubs.addAll((entry['selected'] as List).map((e) => e.toString().toLowerCase()));
+      for (final mapEntry in d3b.entries) {
+        final key = mapEntry.key.toString();
+        final entry = mapEntry.value;
+        if (entry is! Map) continue;
+        final status = entry['status']?.toString() ?? '';
+        final isActive =
+            status.isNotEmpty && status != 'None' && status != 'Not practised';
+        if (!isActive) continue;
+
+        // Current flat format: 'Livestock/Cattle', 'Poultry/Duck rearing', etc.
+        final cat = entry['category']?.toString() ?? '';
+        final ent = entry['enterprise']?.toString() ?? '';
+        if (cat == 'Livestock' ||
+            cat == 'Poultry' ||
+            cat == 'Fishery' ||
+            cat == 'Apiculture' ||
+            key.startsWith('Livestock/') ||
+            key.startsWith('Poultry/') ||
+            key.startsWith('Fishery/') ||
+            key.startsWith('Apiculture/')) {
+          if (ent.isNotEmpty) d3bSubs.add(ent.toLowerCase());
+          if (cat == 'Apiculture' || key.startsWith('Apiculture/')) {
+            d3bSubs.add('bee');
           }
-          if (cat == 'Apiculture') d3bSubs.add('bee');
-          if (cat == 'Fishery') d3bSubs.add('fish');
+          if (cat == 'Fishery' || key.startsWith('Fishery/')) {
+            d3bSubs.add('fish');
+          }
+        }
+
+        // Legacy nested format: d3b['Livestock']['selected']
+        if (const [
+              'Livestock',
+              'Poultry',
+              'Fishery',
+              'Apiculture',
+            ].contains(key) &&
+            entry['selected'] is List) {
+          d3bSubs.addAll(
+            (entry['selected'] as List).map((e) => e.toString().toLowerCase()),
+          );
+          if (key == 'Apiculture') d3bSubs.add('bee');
+          if (key == 'Fishery') d3bSubs.add('fish');
         }
       }
     }
     _rows = _kLivestockDefs.map((def) {
       final tLower = def.type.toLowerCase();
-      final linked = d3bSubs.any((s) =>
-          tLower.contains(s) ||
-          s.contains(tLower) ||
-          (def.isFishery && s.contains('fish')) ||
-          (def.isBeeKeeping && (s.contains('bee') || s.contains('honey'))));
+      final linked = d3bSubs.any((s) {
+        if (tLower == 'poultry' && s.contains('duck')) return false;
+        if (tLower == 'other') {
+          return s.contains('other livestock') || s.contains('other poultry');
+        }
+        return tLower.contains(s) ||
+            s.contains(tLower) ||
+            (def.isFishery && s.contains('fish')) ||
+            (def.isBeeKeeping && (s.contains('bee') || s.contains('honey')));
+      });
       return _LivestockRow(
         animalType: def.type,
         animalLabel: def.label,
@@ -605,13 +714,29 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     }).toList();
   }
 
+  Map<String, dynamic>? _findDbRowForType(
+    Map<String, Map<String, dynamic>> dbByType,
+    String animalType,
+  ) {
+    if (dbByType.containsKey(animalType)) return dbByType[animalType];
+    if (animalType == 'Cattle') {
+      return dbByType['Cow'] ?? dbByType['Cattle/Buffalo'];
+    }
+    if (animalType == 'Goat') {
+      return dbByType['Goat/sheep'];
+    }
+    return null;
+  }
+
   /// Returns the set of enterprise codes practiced based on livestock possessed.
   Set<String> get practicedLivestockEnterprises {
     final Set<String> practiced = {};
     for (final r in _rows) {
       final hasCount = r.count != null && r.count! > 0;
       final hasData =
-          hasCount || r.breed.trim().isNotEmpty || r.selectedPurposes.isNotEmpty;
+          hasCount ||
+          r.breed.trim().isNotEmpty ||
+          r.selectedPurposes.isNotEmpty;
       if (hasData) {
         final t = r.animalType.toLowerCase();
         if (t == 'pig') {
@@ -681,7 +806,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
       // Merge DB data into predefined rows
       for (int i = 0; i < _rows.length; i++) {
         final def = _kLivestockDefs[i];
-        final dbRow = dbByType[_rows[i].animalType];
+        final dbRow = _findDbRowForType(dbByType, _rows[i].animalType);
         if (dbRow != null) {
           _rows[i] = _LivestockRow.fromDbRow(
             dbRow,
@@ -721,7 +846,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           }
           for (int i = 0; i < _rows.length; i++) {
             final def = _kLivestockDefs[i];
-            final dbRow = dbByType[_rows[i].animalType];
+            final dbRow = _findDbRowForType(dbByType, _rows[i].animalType);
             if (dbRow != null) {
               _rows[i] = _LivestockRow.fromDbRow(
                 dbRow,
@@ -990,7 +1115,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
-                      color: _currentPage == 0 ? AppTheme.primary : Colors.transparent,
+                      color: _currentPage == 0
+                          ? AppTheme.primary
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
@@ -999,7 +1126,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: _currentPage == 0 ? Colors.white : Colors.grey.shade700,
+                        color: _currentPage == 0
+                            ? Colors.white
+                            : Colors.grey.shade700,
                       ),
                     ),
                   ),
@@ -1016,7 +1145,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
-                      color: _currentPage == 1 ? AppTheme.primary : Colors.transparent,
+                      color: _currentPage == 1
+                          ? AppTheme.primary
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
@@ -1025,7 +1156,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: _currentPage == 1 ? Colors.white : Colors.grey.shade700,
+                        color: _currentPage == 1
+                            ? Colors.white
+                            : Colors.grey.shade700,
                       ),
                     ),
                   ),
@@ -1042,12 +1175,17 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.colorScheme.outline.withAlpha(51)),
+              border: Border.all(
+                color: theme.colorScheme.outline.withAlpha(51),
+              ),
             ),
             child: Column(
               children: [
                 for (int i = 0; i < _rows.length; i++) ...[
-                  _buildLivestockRow(theme, i),
+                  KeyedSubtree(
+                    key: ValueKey(_rows[i].animalType),
+                    child: _buildLivestockRow(theme, i),
+                  ),
                   if (i < _rows.length - 1)
                     Divider(
                       height: 1,
@@ -1071,15 +1209,22 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
 
   Widget _buildLivestockRow(ThemeData theme, int rowIndex) {
     final row = _rows[rowIndex];
-    final def = _kLivestockDefs[rowIndex];
+    final def = _kLivestockDefs.firstWhere(
+      (d) => d.type == row.animalType,
+      orElse: () => _kLivestockDefs[rowIndex],
+    );
     final isReadOnly = widget.isReadOnly;
     final tLower = def.type.toLowerCase();
-    final hasAnyData = (row.count != null && row.count! > 0) ||
+    final hasAnyData =
+        (row.count != null && row.count! > 0) ||
         row.breed.trim().isNotEmpty ||
         row.selectedPurposes.isNotEmpty ||
         row.otherAnimalName.trim().isNotEmpty ||
-        row.marketValues.entries.any((e) => e.key != 'e1_practised' && e.value.trim().isNotEmpty);
-    final isPractised = row.marketValues['e1_practised'] == 'true' ||
+        row.marketValues.entries.any(
+          (e) => e.key != 'e1_practised' && e.value.trim().isNotEmpty,
+        );
+    final isPractised =
+        row.marketValues['e1_practised'] == 'true' ||
         (row.marketValues['e1_practised'] != 'false' && hasAnyData);
 
     return Padding(
@@ -1096,14 +1241,18 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: isPractised ? AppTheme.primary : theme.colorScheme.onSurface,
+                    color: isPractised
+                        ? AppTheme.primary
+                        : theme.colorScheme.onSurface,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isPractised ? const Color(0xFFD8F3DC) : Colors.grey.shade200,
+                  color: isPractised
+                      ? const Color(0xFFD8F3DC)
+                      : Colors.grey.shade200,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -1111,7 +1260,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   style: GoogleFonts.manrope(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: isPractised ? const Color(0xFF1B4332) : Colors.grey.shade700,
+                    color: isPractised
+                        ? const Color(0xFF1B4332)
+                        : Colors.grey.shade700,
                   ),
                 ),
               ),
@@ -1125,7 +1276,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 label: 'Owned / Rearing',
                 selected: isPractised,
                 isReadOnly: isReadOnly,
-                onTap: () => setState(() => _rows[rowIndex].marketValues['e1_practised'] = 'true'),
+                onTap: () => setState(
+                  () => _rows[rowIndex].marketValues['e1_practised'] = 'true',
+                ),
               ),
               const SizedBox(width: 8),
               _buildChoiceChip(
@@ -1133,7 +1286,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 label: 'Not practised',
                 selected: !isPractised,
                 isReadOnly: isReadOnly,
-                onTap: () => setState(() => _rows[rowIndex].marketValues['e1_practised'] = 'false'),
+                onTap: () => setState(
+                  () => _rows[rowIndex].marketValues['e1_practised'] = 'false',
+                ),
               ),
             ],
           ),
@@ -1203,7 +1358,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                     selected: selected,
                     isReadOnly: isReadOnly,
                     onTap: () => setState(() {
-                      _rows[rowIndex].fisherySpecies = selected ? null : species;
+                      _rows[rowIndex].fisherySpecies = selected
+                          ? null
+                          : species;
                       if (species != 'Other species') {
                         _rows[rowIndex].fisheryOtherSpecies = '';
                       }
@@ -1227,25 +1384,49 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: const ['Pond', 'Tank', 'Other']
-                              .contains(row.marketValues['fish_system'])
-                          ? row.marketValues['fish_system']
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'System',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    child: _labeledField(
+                      'System',
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue:
+                            const [
+                              'Pond',
+                              'Tank',
+                              'Other',
+                            ].contains(row.marketValues['fish_system'])
+                            ? row.marketValues['fish_system']
+                            : null,
+                        hint: const Text(
+                          'Select',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'Pond', child: Text('Pond')),
+                          DropdownMenuItem(value: 'Tank', child: Text('Tank')),
+                          DropdownMenuItem(
+                            value: 'Other',
+                            child: Text('Other'),
+                          ),
+                        ],
+                        onChanged: isReadOnly
+                            ? null
+                            : (v) => setState(
+                                () =>
+                                    _rows[rowIndex]
+                                            .marketValues['fish_system'] =
+                                        v ?? '',
+                              ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'Pond', child: Text('Pond')),
-                        DropdownMenuItem(value: 'Tank', child: Text('Tank')),
-                        DropdownMenuItem(value: 'Other', child: Text('Other')),
-                      ],
-                      onChanged: isReadOnly
-                          ? null
-                          : (v) => setState(() => _rows[rowIndex].marketValues['fish_system'] = v ?? ''),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1256,7 +1437,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                       value: row.marketValues['fish_area_capacity'] ?? '',
                       isReadOnly: isReadOnly,
                       hint: 'e.g. 0.5 ac',
-                      onChanged: (v) => _rows[rowIndex].marketValues['fish_area_capacity'] = v,
+                      onChanged: (v) =>
+                          _rows[rowIndex].marketValues['fish_area_capacity'] =
+                              v,
                     ),
                   ),
                 ],
@@ -1276,15 +1459,17 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ),
             ],
 
-            // ── No. / Count ────────────────────────────────────────────────
-            const SizedBox(height: 10),
-            _buildNumberField(
-              theme: theme,
-              label: row.isBeeKeeping ? 'Nos. of Box / Colonies' : 'No.',
-              value: row.count,
-              isReadOnly: isReadOnly,
-              onChanged: (v) => setState(() => _rows[rowIndex].count = v),
-            ),
+            // ── No. / Count (hidden for Fish Farming) ─────────────────────
+            if (!def.isFishery) ...[
+              const SizedBox(height: 10),
+              _buildNumberField(
+                theme: theme,
+                label: def.isBeeKeeping ? 'Nos. of Box / Colonies' : 'No.',
+                value: row.count,
+                isReadOnly: isReadOnly,
+                onChanged: (v) => setState(() => _rows[rowIndex].count = v),
+              ),
+            ],
 
             // ── Pig: Piglets produced & sold ───────────────────────────────
             if (tLower == 'pig') ...[
@@ -1294,20 +1479,24 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   Expanded(
                     child: _buildInlineNumberTextField(
                       theme: theme,
+                      label: 'Piglets produced',
                       value: row.marketValues['piglets_produced'] ?? '',
                       isReadOnly: isReadOnly,
-                      hint: 'Piglets produced',
-                      onChanged: (v) => _rows[rowIndex].marketValues['piglets_produced'] = v,
+                      hint: '0',
+                      onChanged: (v) =>
+                          _rows[rowIndex].marketValues['piglets_produced'] = v,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildInlineNumberTextField(
                       theme: theme,
+                      label: 'Piglets sold',
                       value: row.marketValues['piglets_sold'] ?? '',
                       isReadOnly: isReadOnly,
-                      hint: 'Piglets sold',
-                      onChanged: (v) => _rows[rowIndex].marketValues['piglets_sold'] = v,
+                      hint: '0',
+                      onChanged: (v) =>
+                          _rows[rowIndex].marketValues['piglets_sold'] = v,
                     ),
                   ),
                 ],
@@ -1319,10 +1508,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               const SizedBox(height: 8),
               _buildInlineNumberTextField(
                 theme: theme,
+                label: 'Meat production (kg/year)',
                 value: row.marketValues['meat_production_kg'] ?? '',
                 isReadOnly: isReadOnly,
-                hint: 'Meat production (kg/year)',
-                onChanged: (v) => _rows[rowIndex].marketValues['meat_production_kg'] = v,
+                hint: '0',
+                onChanged: (v) =>
+                    _rows[rowIndex].marketValues['meat_production_kg'] = v,
               ),
             ],
 
@@ -1335,7 +1526,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 value: row.marketValues['other_products'] ?? '',
                 isReadOnly: isReadOnly,
                 hint: 'e.g. Wax, cheese, hides',
-                onChanged: (v) => _rows[rowIndex].marketValues['other_products'] = v,
+                onChanged: (v) =>
+                    _rows[rowIndex].marketValues['other_products'] = v,
               ),
             ],
 
@@ -1386,7 +1578,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ),
               const SizedBox(height: 6),
               ...def.marketValueKeys.map((key) {
-                final isYield = key.toLowerCase().contains('yield') ||
+                final isYield =
+                    key.toLowerCase().contains('yield') ||
                     key.toLowerCase().contains('egg');
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -1434,30 +1627,36 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 Expanded(
                   child: _buildInlineNumberTextField(
                     theme: theme,
+                    label: 'Home consumed',
                     value: row.marketValues['qty_consumed_home'] ?? '',
                     isReadOnly: isReadOnly,
-                    hint: 'Home consumed',
-                    onChanged: (v) => _rows[rowIndex].marketValues['qty_consumed_home'] = v,
+                    hint: '0',
+                    onChanged: (v) =>
+                        _rows[rowIndex].marketValues['qty_consumed_home'] = v,
                   ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: _buildInlineNumberTextField(
                     theme: theme,
+                    label: 'Qty sold',
                     value: row.marketValues['qty_sold'] ?? '',
                     isReadOnly: isReadOnly,
-                    hint: 'Qty sold',
-                    onChanged: (v) => _rows[rowIndex].marketValues['qty_sold'] = v,
+                    hint: '0',
+                    onChanged: (v) =>
+                        _rows[rowIndex].marketValues['qty_sold'] = v,
                   ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: _buildInlineNumberTextField(
                     theme: theme,
+                    label: 'Avg price (₹)',
                     value: row.marketValues['avg_selling_price'] ?? '',
                     isReadOnly: isReadOnly,
-                    hint: 'Avg price (₹)',
-                    onChanged: (v) => _rows[rowIndex].marketValues['avg_selling_price'] = v,
+                    hint: '0',
+                    onChanged: (v) =>
+                        _rows[rowIndex].marketValues['avg_selling_price'] = v,
                   ),
                 ),
               ],
@@ -1548,9 +1747,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ? AppTheme.primary.withAlpha(26)
               : theme.colorScheme.surface,
           border: Border.all(
-            color: selected
-                ? AppTheme.primary
-                : Colors.grey.shade400,
+            color: selected ? AppTheme.primary : Colors.grey.shade400,
             width: selected ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(20),
@@ -1560,9 +1757,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           style: GoogleFonts.manrope(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected
-                ? AppTheme.primary
-                : theme.colorScheme.onSurface,
+            color: selected ? AppTheme.primary : theme.colorScheme.onSurface,
           ),
         ),
       ),
@@ -1606,15 +1801,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: Colors.grey.shade400,
-              ),
+              borderSide: BorderSide(color: Colors.grey.shade400),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: Colors.grey.shade400,
-              ),
+              borderSide: BorderSide(color: Colors.grey.shade400),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -1671,15 +1862,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Colors.grey.shade400,
-                ),
+                borderSide: BorderSide(color: Colors.grey.shade400),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Colors.grey.shade400,
-                ),
+                borderSide: BorderSide(color: Colors.grey.shade400),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -1696,14 +1883,33 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     );
   }
 
+  Widget _labeledField(String label, Widget field) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.manrope(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 6),
+        field,
+      ],
+    );
+  }
+
   Widget _buildInlineNumberTextField({
     required ThemeData theme,
+    String? label,
     required String value,
     required bool isReadOnly,
     required String hint,
     required ValueChanged<String> onChanged,
   }) {
-    return TextFormField(
+    final field = TextFormField(
       initialValue: value,
       readOnly: isReadOnly,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1721,15 +1927,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: Colors.grey.shade400,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade400),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: Colors.grey.shade400,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade400),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -1741,6 +1943,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             : theme.colorScheme.surface,
       ),
     );
+    if (label == null || label.isEmpty) return field;
+    return _labeledField(label, field);
   }
 
   Widget _buildE2HiringCard(ThemeData theme) {
@@ -1783,109 +1987,131 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
           ),
           if (_e2HiresFacility == true) ...[
             const SizedBox(height: 10),
-            TextFormField(
-              initialValue: _e2FacilityName,
-              readOnly: isReadOnly,
-              decoration: const InputDecoration(
-                labelText: 'Facility / equipment hired',
-                isDense: true,
-                border: OutlineInputBorder(),
+            _labeledField(
+              'Facility / equipment hired',
+              TextFormField(
+                initialValue: _e2FacilityName,
+                readOnly: isReadOnly,
+                decoration: const InputDecoration(
+                  hintText: 'Enter facility or equipment name',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (v) {
+                  _e2FacilityName = v;
+                  _notifyManagementChanged();
+                },
               ),
-              onChanged: (v) {
-                _e2FacilityName = v;
-                _notifyManagementChanged();
-              },
             ),
             const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: TextFormField(
-                    initialValue: _e2QtyHired,
-                    readOnly: isReadOnly,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantity hired',
-                      isDense: true,
-                      border: OutlineInputBorder(),
+                  child: _labeledField(
+                    'Quantity hired',
+                    TextFormField(
+                      initialValue: _e2QtyHired,
+                      readOnly: isReadOnly,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        hintText: '0',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) {
+                        _e2QtyHired = v;
+                        _notifyManagementChanged();
+                      },
                     ),
-                    onChanged: (v) {
-                      _e2QtyHired = v;
-                      _notifyManagementChanged();
-                    },
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: TextFormField(
-                    initialValue: _e2HiringCharge,
-                    readOnly: isReadOnly,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Hiring charge (₹)',
-                      isDense: true,
-                      border: OutlineInputBorder(),
+                  child: _labeledField(
+                    'Hiring charge (₹)',
+                    TextFormField(
+                      initialValue: _e2HiringCharge,
+                      readOnly: isReadOnly,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        hintText: '0',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) {
+                        _e2HiringCharge = v;
+                        _notifyManagementChanged();
+                      },
                     ),
-                    onChanged: (v) {
-                      _e2HiringCharge = v;
-                      _notifyManagementChanged();
-                    },
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: ['Per day', 'Per month', 'Per production cycle']
-                      .contains(_e2RateUnit)
-                  ? _e2RateUnit
-                  : 'Per day',
-              decoration: const InputDecoration(
-                labelText: 'Rate unit',
-                isDense: true,
-                border: OutlineInputBorder(),
+            _labeledField(
+              'Rate unit',
+              DropdownButtonFormField<String>(
+                initialValue:
+                    [
+                      'Per day',
+                      'Per month',
+                      'Per production cycle',
+                    ].contains(_e2RateUnit)
+                    ? _e2RateUnit
+                    : 'Per day',
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items: ['Per day', 'Per month', 'Per production cycle']
+                    .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                    .toList(),
+                onChanged: isReadOnly
+                    ? null
+                    : (v) {
+                        if (v != null) {
+                          setState(() => _e2RateUnit = v);
+                          _notifyManagementChanged();
+                        }
+                      },
               ),
-              items: ['Per day', 'Per month', 'Per production cycle']
-                  .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                  .toList(),
-              onChanged: isReadOnly
-                  ? null
-                  : (v) {
-                      if (v != null) {
-                        setState(() => _e2RateUnit = v);
-                        _notifyManagementChanged();
-                      }
-                    },
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: [
-                'Government department / institution',
-                'FPO / Cooperative',
-                'Private agency',
-                'Individual farmer',
-                'Other',
-              ].contains(_e2HiringSource)
-                  ? _e2HiringSource
-                  : null,
-              decoration: const InputDecoration(
-                labelText: 'Source of hiring',
-                isDense: true,
-                border: OutlineInputBorder(),
+            _labeledField(
+              'Source of hiring',
+              DropdownButtonFormField<String>(
+                initialValue:
+                    [
+                      'Government department / institution',
+                      'FPO / Cooperative',
+                      'Private agency',
+                      'Individual farmer',
+                      'Other',
+                    ].contains(_e2HiringSource)
+                    ? _e2HiringSource
+                    : null,
+                hint: const Text('Select source'),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items:
+                    [
+                          'Government department / institution',
+                          'FPO / Cooperative',
+                          'Private agency',
+                          'Individual farmer',
+                          'Other',
+                        ]
+                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .toList(),
+                onChanged: isReadOnly
+                    ? null
+                    : (v) {
+                        setState(() => _e2HiringSource = v ?? '');
+                        _notifyManagementChanged();
+                      },
               ),
-              items: [
-                'Government department / institution',
-                'FPO / Cooperative',
-                'Private agency',
-                'Individual farmer',
-                'Other',
-              ].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-              onChanged: isReadOnly
-                  ? null
-                  : (v) {
-                      setState(() => _e2HiringSource = v ?? '');
-                      _notifyManagementChanged();
-                    },
             ),
           ],
         ],
@@ -1893,198 +2119,231 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
     );
   }
 
-  // ── Page 2: E3–E13 Livestock Health, Mortality & Management ───────────────
-  Widget _buildManagementPage(ThemeData theme) {
-    final ownedSpecies = _rows
-        .where((r) => (r.count ?? 0) > 0 || r.breed.isNotEmpty)
-        .map((r) => r.animalLabel)
+  Widget _buildIncidentSectionCard(
+    ThemeData theme,
+    List<String> speciesOptions, {
+    required bool isPest,
+  }) {
+    final matchingEntries = _diseaseRecords
+        .asMap()
+        .entries
+        .where(
+          (e) => isPest
+              ? e.value['record_type']?.toString() != 'Disease'
+              : e.value['record_type']?.toString() == 'Disease',
+        )
         .toList();
-    final speciesOptions = ownedSpecies.isNotEmpty
-        ? ownedSpecies
-        : _kLivestockDefs.map((d) => d.label).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // E3–E4: Repeatable Pest & Disease Incidence
-        _mgmtCard(
-          theme,
-          'E3–E4. Livestock Pest & Disease Incidence',
-          Icons.medical_services_outlined,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return _mgmtCard(
+      theme,
+      isPest
+          ? 'E3. Livestock Pest Management'
+          : 'E4. Livestock Disease Management',
+      isPest ? Icons.bug_report_outlined : Icons.medical_services_outlined,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Record diseases/pests affecting owned livestock:',
-                      style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade700),
-                    ),
+              Expanded(
+                child: Text(
+                  isPest
+                      ? 'Record insect pests affecting owned livestock:'
+                      : 'Record diseases affecting owned livestock:',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    color: Colors.grey.shade700,
                   ),
-                  if (!widget.isReadOnly)
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _diseaseRecords.add({
-                            'record_type': 'Pest',
-                            'species': speciesOptions.first,
-                            'disease_name': '',
-                            'stages': <String>[],
-                            'infestation_level': 'Medium',
-                            'attack_frequency': 'Seasonal',
-                            'disease_type': 'Fungal',
-                            'severity': 'Moderate',
-                            'symptoms': '',
-                            'control_methods': <String>[],
-                            'control_method': '',
-                            'photo_ref': null,
-                          });
-                          _notifyManagementChanged();
-                        });
-                      },
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Add Record'),
-                    ),
-                ],
-              ),
-              if (_diseaseRecords.isEmpty)
-                Text(
-                  'No disease/pest incidents recorded. Tap "Add Record" if applicable.',
-                  style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade500),
                 ),
-              ...List.generate(_diseaseRecords.length, (idx) {
-                final rec = _diseaseRecords[idx];
-                final recType = (rec['record_type']?.toString() == 'Disease') ? 'Disease' : 'Pest';
-                final isPest = recType == 'Pest';
-                final stages = (rec['stages'] is List)
-                    ? (rec['stages'] as List).map((e) => e.toString()).toSet()
-                    : <String>{};
-                final controlMethods = (rec['control_methods'] is List)
-                    ? (rec['control_methods'] as List).map((e) => e.toString()).toSet()
-                    : <String>{};
-                final photoRef = rec['photo_ref']?.toString();
-                return Container(
-                  margin: const EdgeInsets.only(top: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              if (!widget.isReadOnly)
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _diseaseRecords.add({
+                        'record_type': isPest ? 'Pest' : 'Disease',
+                        'species': speciesOptions.first,
+                        'disease_name': '',
+                        'stages': <String>[],
+                        'infestation_level': 'Medium',
+                        'attack_frequency': 'Seasonal',
+                        'disease_type': 'Fungal',
+                        'severity': 'Moderate',
+                        'symptoms': '',
+                        'control_methods': <String>[],
+                        'control_method': '',
+                        'photo_ref': null,
+                      });
+                      _notifyManagementChanged();
+                    });
+                  },
+                  icon: const Icon(Icons.add, size: 16),
+                  label: Text(isPest ? 'Add Pest' : 'Add Disease'),
+                ),
+            ],
+          ),
+          if (matchingEntries.isEmpty)
+            Text(
+              isPest
+                  ? 'No pest incidents recorded. Tap "Add Pest" if applicable.'
+                  : 'No disease incidents recorded. Tap "Add Disease" if applicable.',
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ...matchingEntries.asMap().entries.map((entry) {
+            final displayIdx = entry.key + 1;
+            final idx = entry.value.key;
+            final rec = entry.value.value;
+            final stages = (rec['stages'] is List)
+                ? (rec['stages'] as List).map((e) => e.toString()).toSet()
+                : <String>{};
+            final controlMethods = (rec['control_methods'] is List)
+                ? (rec['control_methods'] as List)
+                      .map((e) => e.toString())
+                      .toSet()
+                : <String>{};
+            final photoRef = rec['photo_ref']?.toString();
+            return Container(
+              key: ValueKey('${isPest ? 'pest' : 'disease'}_$idx'),
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          ChoiceChip(
-                            label: Text(
-                              'E3. Pest',
-                              style: GoogleFonts.manrope(
-                                fontSize: 12.5,
-                                fontWeight: isPest ? FontWeight.w700 : FontWeight.w600,
-                                color: isPest ? AppTheme.primary : const Color(0xFF1E293B),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          isPest
+                              ? 'E3 Pest #$displayIdx'
+                              : 'E4 Disease #$displayIdx',
+                          style: GoogleFonts.manrope(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.primary,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (!widget.isReadOnly)
+                        IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.red,
+                            size: 18,
+                          ),
+                          onPressed: () => setState(() {
+                            _diseaseRecords.removeAt(idx);
+                            _notifyManagementChanged();
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _labeledField(
+                    isPest
+                        ? 'E3.1 Name of livestock'
+                        : 'E4.1 Name of livestock',
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: speciesOptions.contains(rec['species'])
+                          ? rec['species'] as String?
+                          : speciesOptions.first,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: speciesOptions
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                s,
+                                style: const TextStyle(fontSize: 12),
                               ),
                             ),
-                            selected: isPest,
-                            selectedColor: AppTheme.primaryContainer,
-                            onSelected: widget.isReadOnly
-                                ? null
-                                : (_) => setState(() {
-                                      rec['record_type'] = 'Pest';
-                                      _notifyManagementChanged();
-                                    }),
-                          ),
-                          const SizedBox(width: 8),
-                          ChoiceChip(
-                            label: Text(
-                              'E4. Disease',
-                              style: GoogleFonts.manrope(
-                                fontSize: 12.5,
-                                fontWeight: !isPest ? FontWeight.w700 : FontWeight.w600,
-                                color: !isPest ? AppTheme.primary : const Color(0xFF1E293B),
-                              ),
-                            ),
-                            selected: !isPest,
-                            selectedColor: AppTheme.primaryContainer,
-                            onSelected: widget.isReadOnly
-                                ? null
-                                : (_) => setState(() {
-                                      rec['record_type'] = 'Disease';
-                                      _notifyManagementChanged();
-                                    }),
-                          ),
-                          const Spacer(),
-                          if (!widget.isReadOnly)
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                              onPressed: () => setState(() {
-                                _diseaseRecords.removeAt(idx);
-                                _notifyManagementChanged();
-                              }),
-                            ),
-                        ],
+                          )
+                          .toList(),
+                      onChanged: widget.isReadOnly
+                          ? null
+                          : (v) => setState(() {
+                              rec['species'] = v;
+                              _notifyManagementChanged();
+                            }),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _labeledField(
+                    isPest
+                        ? 'E3.2 Name of major insect pests observed'
+                        : 'E4.2 Name of major diseases observed',
+                    TextFormField(
+                      initialValue: rec['disease_name']?.toString() ?? '',
+                      readOnly: widget.isReadOnly,
+                      decoration: InputDecoration(
+                        hintText: isPest
+                            ? 'Enter insect pest name(s)'
+                            : 'Enter disease name(s)',
+                        isDense: true,
+                        border: const OutlineInputBorder(),
                       ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue: speciesOptions.contains(rec['species'])
-                            ? rec['species'] as String?
-                            : speciesOptions.first,
-                        decoration: InputDecoration(
-                          labelText: isPest ? 'E3.1 Name of livestock' : 'E4.1 Name of livestock',
-                          isDense: true,
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: speciesOptions
-                            .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12))))
-                            .toList(),
-                        onChanged: widget.isReadOnly
-                            ? null
-                            : (v) => setState(() {
-                                  rec['species'] = v;
-                                  _notifyManagementChanged();
-                                }),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        initialValue: rec['disease_name']?.toString() ?? '',
-                        readOnly: widget.isReadOnly,
-                        decoration: InputDecoration(
-                          labelText: isPest
-                              ? 'E3.2 Name of major insect pests observed'
-                              : 'E4.2 Name of major diseases observed',
-                          isDense: true,
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (v) {
-                          rec['disease_name'] = v;
-                          _notifyManagementChanged();
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        isPest ? 'E3.3 Stage when animal is affected:' : 'E4.3 Stage when animal is affected:',
-                        style: GoogleFonts.manrope(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1E293B),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: ['Young', 'Adult', 'Pregnancy', 'Old', 'All stages'].map((st) {
+                      onChanged: (v) {
+                        rec['disease_name'] = v;
+                        _notifyManagementChanged();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isPest
+                        ? 'E3.3 Stage when animal is affected:'
+                        : 'E4.3 Stage when animal is affected:',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children:
+                        [
+                          'Young',
+                          'Adult',
+                          'Pregnancy',
+                          'Old',
+                          'All stages',
+                        ].map((st) {
                           final sel = stages.contains(st);
                           return FilterChip(
                             label: Text(
                               st,
                               style: GoogleFonts.manrope(
                                 fontSize: 12.5,
-                                fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
-                                color: sel ? AppTheme.primary : const Color(0xFF1E293B),
+                                fontWeight: sel
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: sel
+                                    ? AppTheme.primary
+                                    : const Color(0xFF1E293B),
                               ),
                             ),
                             selected: sel,
@@ -2092,210 +2351,339 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                             onSelected: widget.isReadOnly
                                 ? null
                                 : (v) => setState(() {
-                                      if (v) {
-                                        if (st == 'All stages') {
-                                          stages.clear();
-                                        } else {
-                                          stages.remove('All stages');
-                                        }
-                                        stages.add(st);
+                                    if (v) {
+                                      if (st == 'All stages') {
+                                        stages.clear();
                                       } else {
-                                        stages.remove(st);
+                                        stages.remove('All stages');
                                       }
-                                      rec['stages'] = stages.toList();
-                                      _notifyManagementChanged();
-                                    }),
+                                      stages.add(st);
+                                    } else {
+                                      stages.remove(st);
+                                    }
+                                    rec['stages'] = stages.toList();
+                                    _notifyManagementChanged();
+                                  }),
                           );
                         }).toList(),
-                      ),
-                      const SizedBox(height: 8),
-                      if (isPest) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: const ['Low', 'Medium', 'High']
-                                        .contains(rec['infestation_level']?.toString())
-                                    ? rec['infestation_level']?.toString()
-                                    : 'Medium',
-                                decoration: const InputDecoration(
-                                  labelText: 'E3.4 Pest infestation level',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: const [
-                                  DropdownMenuItem(value: 'Low', child: Text('Low', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Medium', child: Text('Medium', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'High', child: Text('High', style: TextStyle(fontSize: 12))),
-                                ],
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (v) => setState(() {
-                                          rec['infestation_level'] = v;
-                                          _notifyManagementChanged();
-                                        }),
+                  ),
+                  const SizedBox(height: 8),
+                  if (isPest) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _labeledField(
+                            'E3.4 Pest infestation level',
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue:
+                                  const ['Low', 'Medium', 'High'].contains(
+                                    rec['infestation_level']?.toString(),
+                                  )
+                                  ? rec['infestation_level']?.toString()
+                                  : 'Medium',
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: OutlineInputBorder(),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: const ['Rare', 'Seasonal', 'Frequent']
-                                        .contains(rec['attack_frequency']?.toString())
-                                    ? rec['attack_frequency']?.toString()
-                                    : 'Seasonal',
-                                decoration: const InputDecoration(
-                                  labelText: 'E3.5 Attack frequency',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Low',
+                                  child: Text(
+                                    'Low',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                 ),
-                                items: const [
-                                  DropdownMenuItem(value: 'Rare', child: Text('Rare', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Seasonal', child: Text('Seasonal', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Frequent', child: Text('Frequent', style: TextStyle(fontSize: 12))),
-                                ],
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (v) => setState(() {
-                                          rec['attack_frequency'] = v;
-                                          _notifyManagementChanged();
-                                        }),
-                              ),
+                                DropdownMenuItem(
+                                  value: 'Medium',
+                                  child: Text(
+                                    'Medium',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'High',
+                                  child: Text(
+                                    'High',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                              onChanged: widget.isReadOnly
+                                  ? null
+                                  : (v) => setState(() {
+                                      rec['infestation_level'] = v;
+                                      _notifyManagementChanged();
+                                    }),
                             ),
-                          ],
+                          ),
                         ),
-                      ] else ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: const ['Fungal', 'Bacterial', 'Viral', 'Other', 'Not known']
-                                        .contains(rec['disease_type']?.toString())
-                                    ? rec['disease_type']?.toString()
-                                    : 'Fungal',
-                                decoration: const InputDecoration(
-                                  labelText: 'E4.4 Type of disease',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: const [
-                                  DropdownMenuItem(value: 'Fungal', child: Text('Fungal', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Bacterial', child: Text('Bacterial', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Viral', child: Text('Viral', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Other', child: Text('Other', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Not known', child: Text('Not known', style: TextStyle(fontSize: 12))),
-                                ],
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (v) => setState(() {
-                                          rec['disease_type'] = v;
-                                          _notifyManagementChanged();
-                                        }),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _labeledField(
+                            'E3.5 Attack frequency',
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue:
+                                  const [
+                                    'Rare',
+                                    'Seasonal',
+                                    'Frequent',
+                                  ].contains(
+                                    rec['attack_frequency']?.toString(),
+                                  )
+                                  ? rec['attack_frequency']?.toString()
+                                  : 'Seasonal',
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: OutlineInputBorder(),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: const ['Mild', 'Moderate', 'Severe']
-                                        .contains(rec['severity']?.toString())
-                                    ? rec['severity']?.toString()
-                                    : 'Moderate',
-                                decoration: const InputDecoration(
-                                  labelText: 'E4.5 Severity',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Rare',
+                                  child: Text(
+                                    'Rare',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                 ),
-                                items: const [
-                                  DropdownMenuItem(value: 'Mild', child: Text('Mild', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Moderate', child: Text('Moderate', style: TextStyle(fontSize: 12))),
-                                  DropdownMenuItem(value: 'Severe', child: Text('Severe', style: TextStyle(fontSize: 12))),
-                                ],
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (v) => setState(() {
-                                          rec['severity'] = v;
-                                          _notifyManagementChanged();
-                                        }),
-                              ),
+                                DropdownMenuItem(
+                                  value: 'Seasonal',
+                                  child: Text(
+                                    'Seasonal',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Frequent',
+                                  child: Text(
+                                    'Frequent',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                              onChanged: widget.isReadOnly
+                                  ? null
+                                  : (v) => setState(() {
+                                      rec['attack_frequency'] = v;
+                                      _notifyManagementChanged();
+                                    }),
                             ),
-                          ],
+                          ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        initialValue: rec['symptoms']?.toString() ?? '',
-                        readOnly: widget.isReadOnly,
-                        decoration: InputDecoration(
-                          labelText: isPest ? 'E3.6 Symptoms observed' : 'E4.6 Symptoms observed',
-                          isDense: true,
-                          border: const OutlineInputBorder(),
-                        ),
-                        maxLines: 2,
-                        onChanged: (v) {
-                          rec['symptoms'] = v;
-                          _notifyManagementChanged();
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      // E3.6 / E4.6 Optional photo attachment
-                      if (!widget.isReadOnly || (photoRef != null && photoRef.isNotEmpty))
-                        Row(
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: widget.isReadOnly
+                    ),
+                  ] else ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _labeledField(
+                            'E4.4 Type of disease',
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue:
+                                  const [
+                                    'Fungal',
+                                    'Bacterial',
+                                    'Viral',
+                                    'Other',
+                                    'Not known',
+                                  ].contains(rec['disease_type']?.toString())
+                                  ? rec['disease_type']?.toString()
+                                  : 'Fungal',
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Fungal',
+                                  child: Text(
+                                    'Fungal',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Bacterial',
+                                  child: Text(
+                                    'Bacterial',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Viral',
+                                  child: Text(
+                                    'Viral',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Other',
+                                  child: Text(
+                                    'Other',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Not known',
+                                  child: Text(
+                                    'Not known',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                              onChanged: widget.isReadOnly
                                   ? null
-                                  : () async {
-                                      final path = await MediaCaptureHelper.pickImagePath(
+                                  : (v) => setState(() {
+                                      rec['disease_type'] = v;
+                                      _notifyManagementChanged();
+                                    }),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _labeledField(
+                            'E4.5 Severity',
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue:
+                                  const [
+                                    'Mild',
+                                    'Moderate',
+                                    'Severe',
+                                  ].contains(rec['severity']?.toString())
+                                  ? rec['severity']?.toString()
+                                  : 'Moderate',
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Mild',
+                                  child: Text(
+                                    'Mild',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Moderate',
+                                  child: Text(
+                                    'Moderate',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Severe',
+                                  child: Text(
+                                    'Severe',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                              onChanged: widget.isReadOnly
+                                  ? null
+                                  : (v) => setState(() {
+                                      rec['severity'] = v;
+                                      _notifyManagementChanged();
+                                    }),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  _labeledField(
+                    isPest
+                        ? 'E3.6 Symptoms observed'
+                        : 'E4.6 Symptoms observed',
+                    TextFormField(
+                      initialValue: rec['symptoms']?.toString() ?? '',
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(
+                        hintText: 'Describe observed symptoms',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 2,
+                      onChanged: (v) {
+                        rec['symptoms'] = v;
+                        _notifyManagementChanged();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (!widget.isReadOnly ||
+                      (photoRef != null && photoRef.isNotEmpty))
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.isReadOnly
+                              ? null
+                              : () async {
+                                  final path =
+                                      await MediaCaptureHelper.pickImagePath(
                                         context,
                                         fallbackPrefix: 'livestock_pest_photo',
                                       );
-                                      if (!mounted || path == null) return;
-                                      setState(() {
-                                        rec['photo_ref'] = path;
-                                        _notifyManagementChanged();
-                                      });
-                                    },
-                              icon: Icon(
-                                photoRef != null && photoRef.isNotEmpty
-                                    ? Icons.check_circle_outline
-                                    : Icons.camera_alt_outlined,
-                                size: 16,
-                              ),
-                              label: Text(
-                                photoRef != null && photoRef.isNotEmpty
-                                    ? 'Photo Attached (Tap to Retake)'
-                                    : 'Attach Symptom Photo (Optional)',
-                                style: GoogleFonts.manrope(fontSize: 11.5),
-                              ),
-                            ),
-                            if (!widget.isReadOnly && photoRef != null && photoRef.isNotEmpty)
-                              IconButton(
-                                icon: const Icon(Icons.close, size: 16),
-                                onPressed: () => setState(() {
-                                  rec['photo_ref'] = null;
-                                  _notifyManagementChanged();
-                                }),
-                              ),
-                          ],
-                        ),
-                      if (!isPest) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'E4.7 Methods used to control (Multi-select):',
-                          style: GoogleFonts.manrope(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1E293B),
+                                  if (!mounted || path == null) return;
+                                  setState(() {
+                                    rec['photo_ref'] = path;
+                                    _notifyManagementChanged();
+                                  });
+                                },
+                          icon: Icon(
+                            photoRef != null && photoRef.isNotEmpty
+                                ? Icons.check_circle_outline
+                                : Icons.camera_alt_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            photoRef != null && photoRef.isNotEmpty
+                                ? 'Photo Attached (Tap to Retake)'
+                                : 'Attach Symptom Photo (Optional)',
+                            style: GoogleFonts.manrope(fontSize: 11.5),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
+                        if (!widget.isReadOnly &&
+                            photoRef != null &&
+                            photoRef.isNotEmpty)
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 16),
+                            onPressed: () => setState(() {
+                              rec['photo_ref'] = null;
+                              _notifyManagementChanged();
+                            }),
+                          ),
+                      ],
+                    ),
+                  if (photoRef != null && photoRef.isNotEmpty)
+                    MediaCaptureHelper.buildPhotoPreview(
+                      context,
+                      path: photoRef,
+                      isReadOnly: widget.isReadOnly,
+                      onRemove: () => setState(() {
+                        rec['photo_ref'] = null;
+                        _notifyManagementChanged();
+                      }),
+                    ),
+                  if (!isPest) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'E4.7 Methods used to control (Multi-select):',
+                      style: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1E293B),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children:
+                          [
                             'Veterinary treatment',
                             'Vaccination',
                             'Traditional/ITK',
@@ -2309,8 +2697,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                                 m,
                                 style: GoogleFonts.manrope(
                                   fontSize: 12.5,
-                                  fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
-                                  color: sel ? AppTheme.primary : const Color(0xFF1E293B),
+                                  fontWeight: sel
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: sel
+                                      ? AppTheme.primary
+                                      : const Color(0xFF1E293B),
                                 ),
                               ),
                               selected: sel,
@@ -2318,39 +2710,70 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                               onSelected: widget.isReadOnly
                                   ? null
                                   : (v) => setState(() {
-                                        if (v) {
-                                          controlMethods.add(m);
-                                        } else {
-                                          controlMethods.remove(m);
-                                        }
-                                        rec['control_methods'] = controlMethods.toList();
-                                        _notifyManagementChanged();
-                                      }),
+                                      if (v) {
+                                        controlMethods.add(m);
+                                      } else {
+                                        controlMethods.remove(m);
+                                      }
+                                      rec['control_methods'] = controlMethods
+                                          .toList();
+                                      _notifyManagementChanged();
+                                    }),
                             );
                           }).toList(),
+                    ),
+                    const SizedBox(height: 6),
+                    _labeledField(
+                      'Additional control notes',
+                      TextFormField(
+                        initialValue: rec['control_method']?.toString() ?? '',
+                        readOnly: widget.isReadOnly,
+                        decoration: const InputDecoration(
+                          hintText: 'Enter additional control notes',
+                          isDense: true,
+                          border: OutlineInputBorder(),
                         ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          initialValue: rec['control_method']?.toString() ?? '',
-                          readOnly: widget.isReadOnly,
-                          decoration: const InputDecoration(
-                            labelText: 'Open text / additional control notes',
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
-                          onChanged: (v) {
-                            rec['control_method'] = v;
-                            _notifyManagementChanged();
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
+                        onChanged: (v) {
+                          rec['control_method'] = v;
+                          _notifyManagementChanged();
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // ── Page 2: E3–E13 Livestock Health, Mortality & Management ───────────────
+  Widget _buildManagementPage(ThemeData theme) {
+    final ownedSpecies = _rows
+        .where(
+          (r) =>
+              r.marketValues['e1_practised'] == 'true' ||
+              (r.count ?? 0) > 0 ||
+              r.breed.isNotEmpty,
+        )
+        .map((r) => r.animalLabel)
+        .toList();
+    final speciesOptions = ownedSpecies.isNotEmpty
+        ? ownedSpecies
+        : _kLivestockDefs.map((d) => d.label).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // E3. Livestock Pest Management
+        _buildIncidentSectionCard(theme, speciesOptions, isPest: true),
+
+        const SizedBox(height: 14),
+
+        // E4. Livestock Disease Management
+        _buildIncidentSectionCard(theme, speciesOptions, isPest: false),
 
         const SizedBox(height: 14),
 
@@ -2371,8 +2794,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Veterinary medicines',
                   'Traditional/ITK',
                   'Shed sanitation',
-                  'Other',
                   'Not controlled',
+                  'Other(Specify)',
                 ],
                 _parasiteControlMethods,
                 exclusiveOption: 'Not controlled',
@@ -2396,7 +2819,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               if (_parasiteControlMethods.contains('Traditional/ITK')) ...[
                 const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryContainer.withAlpha(80),
                     borderRadius: BorderRadius.circular(8),
@@ -2428,8 +2854,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Local healer/ITK',
                   'Input/medicine seller',
                   'Self',
-                  'Other',
                   'No advice received',
+                  'other(Specify)',
                 ],
                 _vetServiceProviders,
                 exclusiveOption: 'No advice received',
@@ -2453,14 +2879,26 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               const SizedBox(height: 12),
               _mgmtChoiceChips(
                 'E7. Are animals/birds vaccination / deworming followed?',
-                ['Regularly', 'Occasionally', 'Never', 'Not aware', 'Not applicable'],
+                [
+                  'Regularly',
+                  'Occasionally',
+                  'Never',
+                  'Not aware',
+                  'Not applicable',
+                ],
                 _vaccinationRegularity,
                 (v) => _vaccinationRegularity = v,
               ),
               const SizedBox(height: 12),
               _mgmtChoiceChips(
                 'E7(b). Deworming regularity:',
-                ['Regularly', 'Occasionally', 'Never', 'Not aware', 'Not applicable'],
+                [
+                  'Regularly',
+                  'Occasionally',
+                  'Never',
+                  'Not aware',
+                  'Not applicable',
+                ],
                 _dewormingRegularity,
                 (v) => _dewormingRegularity = v,
               ),
@@ -2492,7 +2930,10 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                     Expanded(
                       child: Text(
                         'Capture species, number died and approximate month:',
-                        style: GoogleFonts.manrope(fontSize: 12, color: Colors.grey.shade700),
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                     ),
                     if (!widget.isReadOnly)
@@ -2526,30 +2967,47 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         Row(
                           children: [
                             Expanded(
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: speciesOptions.contains(m['species'])
-                                    ? m['species'] as String?
-                                    : speciesOptions.first,
-                                decoration: const InputDecoration(
-                                  labelText: 'Species',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: speciesOptions
-                                    .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12))))
-                                    .toList(),
-                                onChanged: widget.isReadOnly
-                                    ? null
-                                    : (v) => setState(() {
+                              child: _labeledField(
+                                'Species',
+                                DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue:
+                                      speciesOptions.contains(m['species'])
+                                      ? m['species'] as String?
+                                      : speciesOptions.first,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: speciesOptions
+                                      .map(
+                                        (s) => DropdownMenuItem(
+                                          value: s,
+                                          child: Text(
+                                            s,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: widget.isReadOnly
+                                      ? null
+                                      : (v) => setState(() {
                                           m['species'] = v;
                                           _notifyManagementChanged();
                                         }),
+                                ),
                               ),
                             ),
                             if (!widget.isReadOnly)
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                  size: 18,
+                                ),
                                 onPressed: () => setState(() {
                                   _mortalityRecords.removeAt(idx);
                                   _notifyManagementChanged();
@@ -2561,51 +3019,60 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         Row(
                           children: [
                             Expanded(
-                              child: TextFormField(
-                                initialValue: m['count']?.toString() ?? '1',
-                                readOnly: widget.isReadOnly,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Number died',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
+                              child: _labeledField(
+                                'Number died',
+                                TextFormField(
+                                  initialValue: m['count']?.toString() ?? '1',
+                                  readOnly: widget.isReadOnly,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    hintText: '0',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (v) {
+                                    m['count'] = v;
+                                    _notifyManagementChanged();
+                                  },
                                 ),
-                                onChanged: (v) {
-                                  m['count'] = v;
-                                  _notifyManagementChanged();
-                                },
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: TextFormField(
-                                initialValue: m['month']?.toString() ?? '',
-                                readOnly: widget.isReadOnly,
-                                decoration: const InputDecoration(
-                                  labelText: 'Approx. month',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
+                              child: _labeledField(
+                                'Approx. month',
+                                TextFormField(
+                                  initialValue: m['month']?.toString() ?? '',
+                                  readOnly: widget.isReadOnly,
+                                  decoration: const InputDecoration(
+                                    hintText: 'e.g. Oct',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (v) {
+                                    m['month'] = v;
+                                    _notifyManagementChanged();
+                                  },
                                 ),
-                                onChanged: (v) {
-                                  m['month'] = v;
-                                  _notifyManagementChanged();
-                                },
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: TextFormField(
-                                initialValue: m['cause']?.toString() ?? '',
-                                readOnly: widget.isReadOnly,
-                                decoration: const InputDecoration(
-                                  labelText: 'Cause',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
+                              child: _labeledField(
+                                'Cause',
+                                TextFormField(
+                                  initialValue: m['cause']?.toString() ?? '',
+                                  readOnly: widget.isReadOnly,
+                                  decoration: const InputDecoration(
+                                    hintText: 'Enter cause',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (v) {
+                                    m['cause'] = v;
+                                    _notifyManagementChanged();
+                                  },
                                 ),
-                                onChanged: (v) {
-                                  m['cause'] = v;
-                                  _notifyManagementChanged();
-                                },
                               ),
                             ),
                           ],
@@ -2630,7 +3097,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'E9. Interested in livestock health & feed management training?',
+                'E9. Are you interested in livestock health & feed management training?',
                 style: GoogleFonts.manrope(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -2711,50 +3178,62 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                         .where((s) => s.isNotEmpty)
                         .toList();
                     if (memberOptions.isNotEmpty) {
-                      return DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue:
-                            memberOptions.contains(_interestedTrainingMemberId)
-                                ? _interestedTrainingMemberId
-                                : null,
+                      return _labeledField(
+                        'Interested Household Member (Linked to Section U)',
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue:
+                              memberOptions.contains(
+                                _interestedTrainingMemberId,
+                              )
+                              ? _interestedTrainingMemberId
+                              : null,
+                          hint: const Text('Select member'),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          items: memberOptions
+                              .map(
+                                (opt) => DropdownMenuItem(
+                                  value: opt,
+                                  child: Text(
+                                    opt,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: widget.isReadOnly
+                              ? null
+                              : (v) {
+                                  setState(
+                                    () => _interestedTrainingMemberId = v ?? '',
+                                  );
+                                  _notifyManagementChanged();
+                                },
+                        ),
+                      );
+                    }
+                    return _labeledField(
+                      'Interested Household Member ID / Name (Linked to Section U)',
+                      TextFormField(
+                        initialValue: _interestedTrainingMemberId,
+                        readOnly: widget.isReadOnly,
                         decoration: InputDecoration(
-                          labelText:
-                              'Interested Household Member (Linked to Section U)',
+                          hintText: 'e.g. M-01 or Member Name',
                           isDense: true,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        items: memberOptions
-                            .map((opt) => DropdownMenuItem(
-                                value: opt,
-                                child: Text(opt, overflow: TextOverflow.ellipsis)))
-                            .toList(),
-                        onChanged: widget.isReadOnly
-                            ? null
-                            : (v) {
-                                setState(() =>
-                                    _interestedTrainingMemberId = v ?? '');
-                                _notifyManagementChanged();
-                              },
-                      );
-                    }
-                    return TextFormField(
-                      initialValue: _interestedTrainingMemberId,
-                      readOnly: widget.isReadOnly,
-                      decoration: InputDecoration(
-                        labelText:
-                            'Interested Household Member ID / Name (Linked to Section U)',
-                        hintText: 'e.g. M-01 or Member Name',
-                        isDense: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        onChanged: (v) {
+                          _interestedTrainingMemberId = v.trim();
+                          _notifyManagementChanged();
+                        },
                       ),
-                      onChanged: (v) {
-                        _interestedTrainingMemberId = v.trim();
-                        _notifyManagementChanged();
-                      },
                     );
                   },
                 ),
@@ -2858,7 +3337,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
               ],
               const SizedBox(height: 12),
               _mgmtChoiceChips(
-                'E13. Primary support required (Single-select):',
+                'E13. What primary support would you require to improve and sustain your livestock-based livelihood? ',
                 [
                   'Improved breeds',
                   'Quality animals or chicks',

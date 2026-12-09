@@ -705,6 +705,16 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
               ],
             ),
             if (_docAttachmentRef.isNotEmpty)
+              MediaCaptureHelper.buildPhotoPreview(
+                context,
+                path: _docAttachmentRef,
+                isReadOnly: widget.isReadOnly,
+                onRemove: () {
+                  setState(() => _docAttachmentRef = '');
+                  _notifyH7toH9();
+                },
+              ),
+            if (_docAttachmentRef.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(

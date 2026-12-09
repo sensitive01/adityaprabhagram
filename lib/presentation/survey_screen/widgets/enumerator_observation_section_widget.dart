@@ -564,6 +564,16 @@ class _EnumeratorObservationSectionWidgetState
                     ],
                   ],
                 ),
+              if (_photoConsent && _photoRef.isNotEmpty)
+                MediaCaptureHelper.buildPhotoPreview(
+                  context,
+                  path: _photoRef,
+                  isReadOnly: widget.isReadOnly,
+                  onRemove: () {
+                    setState(() => _photoRef = '');
+                    _emitAnswer();
+                  },
+                ),
             ],
           ),
         ),
