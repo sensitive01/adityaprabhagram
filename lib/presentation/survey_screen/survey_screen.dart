@@ -6103,9 +6103,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
       // Hidden conditional questions must not count as unanswered required questions
       if (!_isQuestionVisible(q)) return false;
       if (!q.isRequired) return false;
+      if (_hasASection &&
+          (q.sectionTitle.toLowerCase().contains('respondent') ||
+           q.sectionTitle.startsWith('A:') ||
+           q.sectionTitle.startsWith('A -') ||
+           (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
+        return false;
+      }
+      if (_hasBSection &&
+          (q.sectionTitle.toLowerCase().contains('household profile') ||
+           q.sectionTitle.startsWith('B:') ||
+           q.sectionTitle.startsWith('B -') ||
+           (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
+           q.id.startsWith('B1_'))) {
+        return false;
+      }
       final ans = _answers[q.id];
       if (ans == null) return true;
-      if (ans is String) return ans.isEmpty;
+      if (ans is String) return ans.trim().isEmpty;
       if (ans is List) return (ans).isEmpty;
       // Map format used by multipleChoice questions with an "Other" option
       if (ans is Map && ans.containsKey('selections')) {
@@ -6113,7 +6128,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         if (selections.isEmpty) return true;
         // If "Other" is selected, specifyText must also be non-empty
         final otherSelected = selections.any(
-          (s) => (s as String).trim().toLowerCase().startsWith('other'),
+          (s) => s.toString().trim().toLowerCase().startsWith('other'),
         );
         if (otherSelected) {
           final specifyText = (ans['specifyText'] as String?) ?? '';
@@ -6125,11 +6140,70 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }).toList();
 
     if (unanswered.isNotEmpty) {
-      Fluttertoast.showToast(
-        msg: '${unanswered.length} required question(s) still need answers',
-        backgroundColor: AppTheme.error,
-        textColor: Colors.white,
-        toastLength: Toast.LENGTH_LONG,
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            'Missing Required Fields (${unanswered.length})',
+            style: GoogleFonts.manrope(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: unanswered.map((q) {
+                  final codePrefix =
+                      (q.questionCode != null && q.questionCode!.isNotEmpty)
+                      ? '${q.questionCode}: '
+                      : '';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          q.sectionTitle,
+                          style: GoogleFonts.manrope(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.error,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$codePrefix${q.questionText}',
+                          style: GoogleFonts.manrope(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                final firstIdx = _questions.indexOf(unanswered.first);
+                if (firstIdx >= 0) _goToQuestion(firstIdx);
+              },
+              child: const Text('Go to First Missing'),
+            ),
+          ],
+        ),
       );
       return;
     }

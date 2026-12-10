@@ -309,7 +309,7 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
       sections.putIfAbsent(q.sectionTitle, () => []).add(q);
     }
 
-    final unansweredRequired = visibleQuestions.where((q) {
+    final unansweredQuestions = visibleQuestions.where((q) {
       if (!q.isRequired) return false;
       if (respondentDetailsWidget != null &&
           (q.sectionTitle.toLowerCase().contains('respondent') ||
@@ -328,14 +328,24 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
       }
       final ans = answers[q.id];
       if (ans == null) return true;
-      if (ans is String) return ans.isEmpty;
-      if (ans is List) return (ans).isEmpty;
-      // Q-G-03 / Q-G-09 Map format: unanswered if selections is empty
+      if (ans is String) return ans.trim().isEmpty;
+      if (ans is List) return ans.isEmpty;
+      // Map format used by multipleChoice questions with an "Other" option
       if (ans is Map && ans.containsKey('selections')) {
-        return ((ans['selections'] as List?) ?? []).isEmpty;
+        final selections = (ans['selections'] as List?) ?? [];
+        if (selections.isEmpty) return true;
+        final otherSelected = selections.any(
+          (s) => s.toString().trim().toLowerCase().startsWith('other'),
+        );
+        if (otherSelected) {
+          final specifyText = (ans['specifyText'] as String?) ?? '';
+          return specifyText.trim().isEmpty;
+        }
+        return false;
       }
       return false;
-    }).length;
+    }).toList();
+    final unansweredRequired = unansweredQuestions.length;
 
     // Build the ordered list of section slivers, inserting pestWidget at the
     // correct position according to orderedSections display_order.
@@ -1217,15 +1227,122 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                       const SizedBox(height: 6),
                       Text(
                         unansweredRequired > 0
-                            ? '$unansweredRequired required question(s) unanswered. Please review and complete missing items before submitting.'
+                            ? '$unansweredRequired required field(s) need to be filled before submitting:'
                             : 'All required questions answered across ${reviewGroups.length} section groups. Ready for confirmation.',
                         style: GoogleFonts.manrope(
                           fontSize: 12,
+                          fontWeight: unansweredRequired > 0
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: unansweredRequired > 0
                               ? AppTheme.warning
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (unansweredQuestions.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF8E1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppTheme.warning.withAlpha(90),
+                            ),
+                          ),
+                          child: Column(
+                            children: unansweredQuestions.asMap().entries.map((e) {
+                              final idx = e.key;
+                              final q = e.value;
+                              final qIdx = questions.indexOf(q);
+                              final codePrefix =
+                                  (q.questionCode != null &&
+                                      q.questionCode!.isNotEmpty)
+                                  ? '${q.questionCode}: '
+                                  : '';
+                              return Column(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                q.sectionTitle,
+                                                style: GoogleFonts.manrope(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppTheme.warning,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '$codePrefix${q.questionText}',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: GoogleFonts.manrope(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: theme
+                                                      .colorScheme.onSurface,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (widget.onEditQuestion != null &&
+                                            qIdx >= 0) ...[
+                                          const SizedBox(width: 8),
+                                          OutlinedButton(
+                                            onPressed: () =>
+                                                widget.onEditQuestion!(qIdx),
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 4,
+                                              ),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                              side: BorderSide(
+                                                color: AppTheme.primary,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              'Go to',
+                                              style: GoogleFonts.manrope(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppTheme.primary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  if (idx < unansweredQuestions.length - 1)
+                                    Divider(
+                                      height: 1,
+                                      color: AppTheme.warning.withAlpha(60),
+                                    ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
                       if (!widget.isReadOnly) ...[
                         const SizedBox(height: 12),
                         Material(
