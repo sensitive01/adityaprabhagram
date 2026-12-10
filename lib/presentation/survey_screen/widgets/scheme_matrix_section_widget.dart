@@ -259,18 +259,18 @@ const List<String> _kN8BenefitTypes = [
   'Credit',
   'Insurance',
   'Service / Infrastructure',
-  'Seed planting material',
+  'Seed/planting material',
   'Other',
 ];
 
 const List<String> _kN9ReasonOptions = [
   'Not aware',
-  'Lack of information',
+  'Information gap',
   'Not eligible',
   'Land / document issue',
   'ID / document issue',
-  'Bank-related issue',
-  'Difficult application process',
+  'Bank issue',
+  'Difficult application',
   'No internet / digital access',
   'Distance to office / CSC',
   'No official support',
@@ -1635,6 +1635,11 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                                       }
                                     } else {
                                       item.benefitTypes.remove(opt);
+                                      if (opt == 'Other') {
+                                        item.benefitOtherText = '';
+                                        _controllers['${item.id}_benefit_other']
+                                            ?.clear();
+                                      }
                                     }
                                   });
                                   _notifyChange();
@@ -1753,6 +1758,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                             style: const TextStyle(fontSize: 11.5),
                           ),
                           selected: selected,
+                          selectedColor: AppTheme.primaryContainer,
                           onSelected: widget.isReadOnly
                               ? null
                               : (val) {

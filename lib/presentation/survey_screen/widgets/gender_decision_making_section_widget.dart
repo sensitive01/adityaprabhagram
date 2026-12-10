@@ -10,17 +10,17 @@ import '../../../theme/app_theme.dart';
 
 /// The 11 canonical decision areas for Q2.1–Q2.11 (preserving legacy codes).
 const List<Map<String, String>> _kActivities = [
-  {'code': 'crop_selection', 'label': 'Q2.1 Crop selection & cropping pattern'},
-  {'code': 'input_purchase', 'label': 'Q2.2 Purchase of seeds & agri inputs'},
-  {'code': 'machinery_hiring', 'label': 'Q2.3 Purchase / hiring of farm machinery'},
-  {'code': 'sale_of_produce', 'label': 'Q2.4 Sale & marketing of farm produce'},
-  {'code': 'livestock_management', 'label': 'Q2.5 Livestock purchase & management'},
-  {'code': 'enterprise_expansion', 'label': 'Q2.6 Selection / expansion of farm enterprises'},
-  {'code': 'use_of_income', 'label': 'Q2.7 Use of farm income'},
-  {'code': 'major_expenditure', 'label': 'Q2.8 Major household expenditure'},
-  {'code': 'loan_credit', 'label': 'Q2.9 Loan / credit decisions'},
-  {'code': 'shg_fpo_participation', 'label': 'Q2.10 Participation in SHG / FPO / cooperative'},
-  {'code': 'training_participation', 'label': 'Q2.11 Participation in agricultural training'},
+  {'code': 'crop_selection', 'label': 'Q2.1. Crop selection and cropping pattern'},
+  {'code': 'input_purchase', 'label': 'Q2.2. Purchase of seeds and agricultural inputs'},
+  {'code': 'machinery_hiring', 'label': 'Q2.3. Purchase / hiring of farm machinery'},
+  {'code': 'sale_of_produce', 'label': 'Q2.4. Sale and marketing of farm produce'},
+  {'code': 'livestock_management', 'label': 'Q2.5. Livestock purchase and management'},
+  {'code': 'enterprise_expansion', 'label': 'Q2.6. Selection / expansion of farm enterprises'},
+  {'code': 'use_of_income', 'label': 'Q2.7. Use of farm income'},
+  {'code': 'major_expenditure', 'label': 'Q2.8. Major household expenditure'},
+  {'code': 'loan_credit', 'label': 'Q2.9. Loan / credit decisions'},
+  {'code': 'shg_fpo_participation', 'label': 'Q2.10. Participation in SHG / FPO / cooperative activities'},
+  {'code': 'training_participation', 'label': 'Q2.11. Participation in agricultural training programmes'},
 ];
 
 // ─── Data model for R-02 activity row ────────────────────────────────────────
@@ -234,6 +234,7 @@ class _GenderDecisionMakingSectionWidgetState
             orElse: () => {'code': code, 'label': loaded.activityLabel},
           )['label']!,
           decision: loaded.decision,
+          otherSpecify: loaded.otherSpecify,
           remarks: loaded.remarks,
         );
       }
@@ -413,7 +414,26 @@ class _GenderDecisionMakingSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildQuestionLabel('R-02', 'Activity-wise decision making', theme),
+          if (!widget.showLegacySummaryCards) ...[
+            Text(
+              'Q2. Household Decision-making',
+              style: GoogleFonts.manrope(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'A. Agricultural and livelihood decisions',
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.primary,
+              ),
+            ),
+          ] else
+            _buildQuestionLabel('R-02', 'Activity-wise decision making', theme),
           const SizedBox(height: 16),
           ...List.generate(_activityRows.length, (i) {
             final row = _activityRows[i];

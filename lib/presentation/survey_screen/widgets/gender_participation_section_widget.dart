@@ -17,10 +17,10 @@ const List<String> _kWomenActivities = [
   'Food processing ',
   'Mushroom cultivation',
   'Beekeeping',
-  'Digital agriculture'
-  'Drone/GIS Services'
+  'Digital agriculture',
+  'Drone/GIS Services',
   'Farm Machinery/custom hiring',
-  'E-commerce'
+  'E-commerce',
   'Agro-tourism',
   'Agri-Culture',
   'Other',
@@ -113,12 +113,6 @@ const List<String> _kProductiveResources = [
   'Enterprise assets',
 ];
 
-const List<String> _kResourceControlOptions = [
-  'Individual control',
-  'Joint control',
-  'Access without control',
-];
-
 class GenderParticipationSectionWidget extends StatefulWidget {
   final Map<String, dynamic> allAnswers;
   final void Function(String key, dynamic value) onSaveKey;
@@ -153,7 +147,7 @@ class GenderParticipationSectionWidgetState
   // Q2 extensions: mobility & resource control
   String? _marketMobility;
   String? _trainingMobility;
-  final Map<String, String> _resourceControls = {};
+  final Set<String> _productiveResources = {};
 
   // Q3 Women & Youth state
   String? _womenInterested; // Yes / No / Maybe
@@ -217,10 +211,16 @@ class GenderParticipationSectionWidgetState
 
     _marketMobility = raw['women_market_mobility'] as String?;
     _trainingMobility = raw['women_training_mobility'] as String?;
-    _resourceControls.clear();
-    if (raw['productive_resource_controls'] is Map) {
-      (raw['productive_resource_controls'] as Map).forEach((k, v) {
-        _resourceControls[k.toString()] = v.toString();
+    _productiveResources.clear();
+    if (raw['productive_resources'] is List) {
+      for (final item in raw['productive_resources'] as List) {
+        final s = item?.toString() ?? '';
+        if (s.isNotEmpty) _productiveResources.add(s);
+      }
+    } else if (raw['productive_resource_controls'] is Map) {
+      (raw['productive_resource_controls'] as Map).forEach((k, _) {
+        final s = k.toString();
+        if (s.isNotEmpty) _productiveResources.add(s);
       });
     }
 
@@ -257,7 +257,10 @@ class GenderParticipationSectionWidgetState
     final payload = {
       'women_market_mobility': _marketMobility,
       'women_training_mobility': _trainingMobility,
-      'productive_resource_controls': Map<String, String>.from(_resourceControls),
+      'productive_resources': _productiveResources.toList(),
+      'productive_resource_controls': {
+        for (final r in _productiveResources) r: 'Access / control',
+      },
       'women_not_applicable': !_hasAdultWoman,
       'women_interested': _womenInterested,
       'women_currently_involved': _womenCurrentlyInvolved,
@@ -511,113 +514,188 @@ class GenderParticipationSectionWidgetState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Q2(b). Women\'s Independent Mobility & Resource Control',
+              'B. Women\'s access and mobility',
               style: GoogleFonts.manrope(
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.primary,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Ask only if an adult woman is present in the household.',
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: Colors.grey.shade600,
               ),
             ),
             const SizedBox(height: 12),
+            _buildMobilityRadioBox(
+              title: 'Q2.12. Women\'s independent access to markets',
+              selectedValue: _marketMobility,
+              onChanged: (val) {
+                setState(() {
+                  _marketMobility = val;
+                  _notifyQ3Change();
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildMobilityRadioBox(
+              title: 'Q2.13. Women\'s independent access to training',
+              selectedValue: _trainingMobility,
+              onChanged: (val) {
+                setState(() {
+                  _trainingMobility = val;
+                  _notifyQ3Change();
+                });
+              },
+            ),
+            const SizedBox(height: 16),
             Text(
-              'Q2.12. Women\'s independent access to markets',
-              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+              'Additional resource access assessment',
+              style: GoogleFonts.manrope(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.black87,
+              ),
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: _kMobilityLevels.map((m) {
-                return ChoiceChip(
-                  label: Text(m, style: GoogleFonts.manrope(fontSize: 12)),
-                  selected: _marketMobility == m,
-                  selectedColor: AppTheme.primaryContainer,
-                  onSelected: widget.isReadOnly
-                      ? null
-                      : (v) {
-                          setState(() {
-                            _marketMobility = v ? m : null;
-                            _notifyQ3Change();
-                          });
-                        },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Q2.13. Women\'s independent access to training',
-              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: _kMobilityLevels.map((m) {
-                return ChoiceChip(
-                  label: Text(m, style: GoogleFonts.manrope(fontSize: 12)),
-                  selected: _trainingMobility == m,
-                  selectedColor: AppTheme.primaryContainer,
-                  onSelected: widget.isReadOnly
-                      ? null
-                      : (v) {
-                          setState(() {
-                            _trainingMobility = v ? m : null;
-                            _notifyQ3Change();
-                          });
-                        },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 4),
             Text(
               'Q2.14. Do women have access to or control over productive resources?',
-              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                color: Colors.grey.shade700,
+              ),
             ),
-            const SizedBox(height: 8),
-            ..._kProductiveResources.map((res) {
-              final cur = _resourceControls[res];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      res,
-                      style: GoogleFonts.manrope(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth = (constraints.maxWidth - 12) / 2;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: _kProductiveResources.map((res) {
+                    final isSelected = _productiveResources.contains(res);
+                    return SizedBox(
+                      width: itemWidth,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: widget.isReadOnly
+                            ? null
+                            : () {
+                                setState(() {
+                                  if (isSelected) {
+                                    _productiveResources.remove(res);
+                                  } else {
+                                    _productiveResources.add(res);
+                                  }
+                                  _notifyQ3Change();
+                                });
+                              },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_unchecked,
+                                size: 20,
+                                color: isSelected
+                                    ? AppTheme.primary
+                                    : Colors.grey.shade400,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  res,
+                                  style: GoogleFonts.manrope(
+                                    fontSize: 13,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobilityRadioBox({
+    required String title,
+    required String? selectedValue,
+    required ValueChanged<String> onChanged,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._kMobilityLevels.map((m) {
+            final isSelected = selectedValue == m;
+            return InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: widget.isReadOnly ? null : () => onChanged(m),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: isSelected
+                          ? AppTheme.primary
+                          : Colors.grey.shade400,
                     ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: _kResourceControlOptions.map((opt) {
-                        return ChoiceChip(
-                          label: Text(opt, style: GoogleFonts.manrope(fontSize: 11)),
-                          selected: cur == opt,
-                          selectedColor: AppTheme.primaryContainer,
-                          onSelected: widget.isReadOnly
-                              ? null
-                              : (v) {
-                                  setState(() {
-                                    if (v) {
-                                      _resourceControls[res] = opt;
-                                    } else {
-                                      _resourceControls.remove(res);
-                                    }
-                                    _notifyQ3Change();
-                                  });
-                                },
-                        );
-                      }).toList(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        m,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                          color: Colors.black87,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

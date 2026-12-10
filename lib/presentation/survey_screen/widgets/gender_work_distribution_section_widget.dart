@@ -190,11 +190,20 @@ class _GenderWorkDistributionSectionWidgetState
     widget.onAnswer(payload);
   }
 
+  bool _isRowComplete(_ActivityRow r) {
+    if (r.whoPerforms.isEmpty) return false;
+    if (r.isOther &&
+        r.whoPerforms != 'Not practised' &&
+        r.otherText.trim().isEmpty) {
+      return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final completedCount =
-        _rows.where((r) => r.whoPerforms.isNotEmpty).length;
+    final completedCount = _rows.where(_isRowComplete).length;
 
     if (widget.isReadOnly) {
       return Column(
@@ -332,15 +341,24 @@ class _GenderWorkDistributionSectionWidgetState
                     child: const Text('Previous'),
                   ),
                   if (_currentGroupIndex < _kGroups.length - 1)
-                    FilledButton(
-                      onPressed: () => setState(() {
-                        _currentGroupIndex++;
-                        _expandedCode = null;
-                      }),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                      ),
-                      child: const Text('Next group'),
+                    Builder(
+                      builder: (context) {
+                        final isGroupComplete = groupRows.every(
+                          (e) => _isRowComplete(e.value),
+                        );
+                        return FilledButton(
+                          onPressed: isGroupComplete
+                              ? () => setState(() {
+                                    _currentGroupIndex++;
+                                    _expandedCode = null;
+                                  })
+                              : null,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.primary,
+                          ),
+                          child: const Text('Next group'),
+                        );
+                      },
                     )
                   else
                     Container(

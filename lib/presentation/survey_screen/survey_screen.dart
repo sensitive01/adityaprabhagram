@@ -2369,7 +2369,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return true; // S household expenditure: all fields optional to proceed
     }
     if (_isTSectionMode) {
-      return true; // T gender work distribution: all fields optional to proceed
+      return _isTSectionComplete;
     }
     if (_isXSectionMode) {
       return true; // X border-specific constraints: all fields optional to proceed
@@ -2431,6 +2431,25 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (ans == null) return false;
     if (ans is String) return ans.isNotEmpty;
     if (ans is List) return (ans).isNotEmpty;
+    return true;
+  }
+
+  bool get _isTSectionComplete {
+    if (_isReadOnly) return true;
+    final raw = _answers[_kTGenderWorkDistributionKey];
+    if (raw is! Map) return false;
+    final activities = raw['activities'];
+    if (activities is! List || activities.length < 21) return false;
+    for (final item in activities) {
+      if (item is! Map) return false;
+      final who = item['who_performs']?.toString().trim() ?? '';
+      if (who.isEmpty) return false;
+      final code = item['code']?.toString() ?? '';
+      if (code == 'T-18' && who != 'Not practised') {
+        final otherText = item['otherText']?.toString().trim() ?? '';
+        if (otherText.isEmpty) return false;
+      }
+    }
     return true;
   }
 
@@ -3765,6 +3784,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _qSectionPageIndex = nextPage;
           state?.goToPage(nextPage);
         });
+        _scrollToTop();
         return;
       }
       _qSectionPageIndex = 0;
@@ -5153,6 +5173,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _qSectionPageIndex = prevPage;
           state?.goToPage(prevPage);
         });
+        _scrollToTop();
         return;
       }
       _qSectionPageIndex = 0;
@@ -7668,10 +7689,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               answer: _answers[_kTGenderWorkDistributionKey],
                               onAnswer: _isReadOnly
                                   ? (_) {}
-                                  : (value) => _onAnswer(
-                                      _kTGenderWorkDistributionKey,
-                                      value,
-                                    ),
+                                  : (value) {
+                                      setState(() {
+                                        _answers[_kTGenderWorkDistributionKey] =
+                                            value;
+                                      });
+                                    },
                               isReadOnly: _isReadOnly,
                             )
                           : FoodSecuritySectionWidget(
@@ -8089,7 +8112,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isPSectionMode ||
                     _isRSectionMode ||
                     _isSSectionMode ||
-                    _isTSectionMode ||
+                    (_isTSectionMode && _isTSectionComplete) ||
                     _isXSectionMode ||
                     _isYSectionMode ||
                     _isZSectionMode ||

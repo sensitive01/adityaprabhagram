@@ -207,7 +207,11 @@ class _ExtensionServicesSectionWidgetState
     );
   }
 
-  Widget _multiChips(List<String> options, List<String> selectedList) {
+  Widget _multiChips(
+    List<String> options,
+    List<String> selectedList, {
+    String? exclusiveOption,
+  }) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -228,6 +232,13 @@ class _ExtensionServicesSectionWidgetState
               : (val) {
                   setState(() {
                     if (val) {
+                      if (exclusiveOption != null) {
+                        if (opt == exclusiveOption) {
+                          selectedList.clear();
+                        } else {
+                          selectedList.remove(exclusiveOption);
+                        }
+                      }
                       if (!selectedList.contains(opt)) selectedList.add(opt);
                     } else {
                       selectedList.remove(opt);
@@ -438,7 +449,11 @@ class _ExtensionServicesSectionWidgetState
         _questionCard(
           'O5.2',
           'Who primarily uses a smartphone for agriculture / business?',
-          _multiChips(_o52Options, _o52SmartphoneUsers),
+          _multiChips(
+            _o52Options,
+            _o52SmartphoneUsers,
+            exclusiveOption: 'All / Shared',
+          ),
           hint: 'Asked independently of O5.',
         ),
         _questionCard(
