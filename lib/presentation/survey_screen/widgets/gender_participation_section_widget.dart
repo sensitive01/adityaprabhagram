@@ -12,17 +12,16 @@ const String kGenderWomenYouthKey = 'Q3-WOMEN-YOUTH';
 const List<String> _kWomenActivities = [
   'Nursery / seed production',
   'Horticulture',
-  'Livestock/Poultry',
+  'Livestock rearing',
+  'Poultry',
   'Fishery',
-  'Food processing ',
+  'Food processing / value addition',
   'Mushroom cultivation',
   'Beekeeping',
-  'Digital agriculture',
+  'Handicrafts / weaving',
   'Drone/GIS Services',
-  'Farm Machinery/custom hiring',
-  'E-commerce',
-  'Agro-tourism',
-  'Agri-Culture',
+  'Agro-tourism/Homestay',
+  'Digital agriculture',
   'Other',
 ];
 
@@ -85,7 +84,7 @@ const List<String> _kYouthSupport = [
 
 const List<String> _kYouthBarriers = [
   'Lack of capital',
-  'Lack of technical skills',
+  'Lack of technical  skills',
   'Limited market opportunities',
   'Low profitability',
   'Lack of land / assets',
@@ -136,7 +135,8 @@ class GenderParticipationSectionWidget extends StatefulWidget {
 
 class GenderParticipationSectionWidgetState
     extends State<GenderParticipationSectionWidget> {
-  int _activeTab = 0; // 0: Q1 Work, 1: Q2 Decision & Mobility, 2: Q3 Women & Youth
+  int _activeTab =
+      0; // 0: Q1 Work, 1: Q2 Decision & Mobility, 2: Q3 Women & Youth
 
   int get currentPage => _activeTab;
 
@@ -198,7 +198,8 @@ class GenderParticipationSectionWidgetState
 
   void _loadQ3Data() {
     Map<String, dynamic> raw = {};
-    final src = widget.allAnswers[kGenderParticipationKey] ??
+    final src =
+        widget.allAnswers[kGenderParticipationKey] ??
         widget.allAnswers[kGenderWomenYouthKey];
     if (src is Map) {
       raw = Map<String, dynamic>.from(src);
@@ -226,9 +227,9 @@ class GenderParticipationSectionWidgetState
 
     _womenInterested = _parseYesNoMaybe(raw['women_interested']);
     _womenCurrentlyInvolved = _parseYesNoMaybe(raw['women_currently_involved']);
-    _loadSet(raw['women_activities'], _womenActivities);
-    _loadSet(raw['women_support'], _womenSupport);
-    _loadSet(raw['women_barriers'], _womenBarriers);
+    _loadSet(raw['women_activities'], _womenActivities, _kWomenActivities);
+    _loadSet(raw['women_support'], _womenSupport, _kWomenSupport);
+    _loadSet(raw['women_barriers'], _womenBarriers, _kWomenBarriers);
     _loadSet(raw['women_member_ids'], _womenMemberIds);
     _womenActOtherCtrl.text = raw['women_activities_other']?.toString() ?? '';
     _womenSupOtherCtrl.text = raw['women_support_other']?.toString() ?? '';
@@ -236,19 +237,33 @@ class GenderParticipationSectionWidgetState
 
     _youthInterested = _parseYesNoMaybe(raw['youth_interested']);
     _youthCurrentlyInvolved = _parseYesNoMaybe(raw['youth_currently_involved']);
-    _loadSet(raw['youth_activities'], _youthActivities);
-    _loadSet(raw['youth_support'], _youthSupport);
-    _loadSet(raw['youth_barriers'], _youthBarriers);
+    _loadSet(raw['youth_activities'], _youthActivities, _kYouthActivities);
+    _loadSet(raw['youth_support'], _youthSupport, _kYouthSupport);
+    _loadSet(raw['youth_barriers'], _youthBarriers, _kYouthBarriers);
     _loadSet(raw['youth_member_ids'], _youthMemberIds);
     _youthActOtherCtrl.text = raw['youth_activities_other']?.toString() ?? '';
     _youthSupOtherCtrl.text = raw['youth_support_other']?.toString() ?? '';
     _youthBarOtherCtrl.text = raw['youth_barriers_other']?.toString() ?? '';
   }
 
-  void _loadSet(dynamic source, Set<String> target) {
+  void _loadSet(
+    dynamic source,
+    Set<String> target, [
+    List<String>? validOptions,
+  ]) {
     target.clear();
     if (source is List) {
-      target.addAll(source.map((e) => e.toString()));
+      for (final e in source) {
+        final s = e?.toString() ?? '';
+        if (s.isNotEmpty &&
+            (validOptions == null || validOptions.contains(s))) {
+          target.add(s);
+        }
+      }
+    } else if (source is String && source.isNotEmpty) {
+      if (validOptions == null || validOptions.contains(source)) {
+        target.add(source);
+      }
     }
   }
 
@@ -684,8 +699,9 @@ class GenderParticipationSectionWidgetState
                         m,
                         style: GoogleFonts.manrope(
                           fontSize: 13,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: Colors.black87,
                         ),
                       ),
@@ -735,10 +751,12 @@ class GenderParticipationSectionWidgetState
           _buildGroupAspirationCard(
             title: 'Q3(a). Women\'s Livelihood Aspirations & Barriers',
             icon: Icons.woman_outlined,
-            interestPrompt: 'Q3.1. Are women in the household interested in starting or expanding an agricultural/allied enterprise?',
+            interestPrompt:
+                'Q3.1. Are women in the household interested in starting or expanding an agricultural/allied enterprise?',
             interested: _womenInterested,
             onInterestedChanged: (val) => _womenInterested = val,
-            involvedPrompt: 'Q3.3. Are women currently involved in any income-generating enterprise?',
+            involvedPrompt:
+                'Q3.3. Are women currently involved in any income-generating enterprise?',
             currentlyInvolved: _womenCurrentlyInvolved,
             onInvolvedChanged: (val) => _womenCurrentlyInvolved = val,
             members: womenMembers,
@@ -751,7 +769,8 @@ class GenderParticipationSectionWidgetState
             supportOptions: _kWomenSupport,
             support: _womenSupport,
             supportOtherCtrl: _womenSupOtherCtrl,
-            barriersLabel: 'Q3.9. Major barriers limiting women\'s participation (select up to 3):',
+            barriersLabel:
+                'Q3.9. Major barriers limiting women\'s participation (select up to 3):',
             barrierOptions: _kWomenBarriers,
             barriers: _womenBarriers,
             barriersOtherCtrl: _womenBarOtherCtrl,
@@ -781,16 +800,17 @@ class GenderParticipationSectionWidgetState
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: (widget.allAnswers['D3b_enterprises'] as Map)
-                      .values
+                  children: (widget.allAnswers['D3b_enterprises'] as Map).values
                       .whereType<Map>()
-                      .map((e) => Chip(
-                            label: Text(
-                              '${e['enterprise'] ?? e['category']} (${e['status'] ?? ''})',
-                              style: GoogleFonts.manrope(fontSize: 11),
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ))
+                      .map(
+                        (e) => Chip(
+                          label: Text(
+                            '${e['enterprise'] ?? e['category']} (${e['status'] ?? ''})',
+                            style: GoogleFonts.manrope(fontSize: 11),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      )
                       .toList(),
                 ),
               ],
@@ -806,10 +826,12 @@ class GenderParticipationSectionWidgetState
           _buildGroupAspirationCard(
             title: 'Q3(b). Youth (15–35 yrs) Livelihood Aspirations & Barriers',
             icon: Icons.school_outlined,
-            interestPrompt: 'Q3.5. Are youth in the household interested in agriculture/allied enterprises?',
+            interestPrompt:
+                'Q3.5. Are youth in the household interested in agriculture/allied enterprises?',
             interested: _youthInterested,
             onInterestedChanged: (val) => _youthInterested = val,
-            involvedPrompt: 'Q3.7. Are youth currently involved in agriculture/allied enterprises?',
+            involvedPrompt:
+                'Q3.7. Are youth currently involved in agriculture/allied enterprises?',
             currentlyInvolved: _youthCurrentlyInvolved,
             onInvolvedChanged: (val) => _youthCurrentlyInvolved = val,
             members: youthMembers,
@@ -822,7 +844,8 @@ class GenderParticipationSectionWidgetState
             supportOptions: _kYouthSupport,
             support: _youthSupport,
             supportOtherCtrl: _youthSupOtherCtrl,
-            barriersLabel: 'Q3.10. Major barriers limiting youth participation (select up to 3):',
+            barriersLabel:
+                'Q3.10. Major barriers limiting youth participation (select up to 3):',
             barrierOptions: _kYouthBarriers,
             barriers: _youthBarriers,
             barriersOtherCtrl: _youthBarOtherCtrl,
@@ -885,7 +908,10 @@ class GenderParticipationSectionWidgetState
             const SizedBox(height: 12),
             Text(
               interestPrompt,
-              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -898,9 +924,9 @@ class GenderParticipationSectionWidgetState
                   onSelected: widget.isReadOnly
                       ? null
                       : (_) => setState(() {
-                            onInterestedChanged(opt);
-                            _notifyQ3Change();
-                          }),
+                          onInterestedChanged(opt);
+                          _notifyQ3Change();
+                        }),
                 );
               }).toList(),
             ),
@@ -908,7 +934,10 @@ class GenderParticipationSectionWidgetState
               const SizedBox(height: 12),
               Text(
                 'Link participating household members (from Section B1):',
-                style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -917,19 +946,22 @@ class GenderParticipationSectionWidgetState
                 children: members.map((m) {
                   final id = m['id'] ?? '';
                   return FilterChip(
-                    label: Text(m['label'] ?? id, style: GoogleFonts.manrope(fontSize: 11)),
+                    label: Text(
+                      m['label'] ?? id,
+                      style: GoogleFonts.manrope(fontSize: 11),
+                    ),
                     selected: selectedMembers.contains(id),
                     selectedColor: AppTheme.primaryContainer,
                     onSelected: widget.isReadOnly
                         ? null
                         : (v) => setState(() {
-                              if (v) {
-                                selectedMembers.add(id);
-                              } else {
-                                selectedMembers.remove(id);
-                              }
-                              _notifyQ3Change();
-                            }),
+                            if (v) {
+                              selectedMembers.add(id);
+                            } else {
+                              selectedMembers.remove(id);
+                            }
+                            _notifyQ3Change();
+                          }),
                   );
                 }).toList(),
               ),
@@ -957,7 +989,10 @@ class GenderParticipationSectionWidgetState
             const SizedBox(height: 14),
             Text(
               involvedPrompt,
-              style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600),
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -970,9 +1005,9 @@ class GenderParticipationSectionWidgetState
                   onSelected: widget.isReadOnly
                       ? null
                       : (_) => setState(() {
-                            onInvolvedChanged(opt);
-                            _notifyQ3Change();
-                          }),
+                          onInvolvedChanged(opt);
+                          _notifyQ3Change();
+                        }),
                 );
               }).toList(),
             ),
@@ -999,12 +1034,33 @@ class GenderParticipationSectionWidgetState
     TextEditingController? otherCtrl,
     String otherHint = 'Please specify',
   }) {
+    final selectedCount = options.where(target.contains).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (maxCount != null)
+              Text(
+                '$selectedCount/$maxCount',
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: selectedCount >= maxCount
+                      ? AppTheme.primary
+                      : Colors.grey.shade600,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -1019,11 +1075,23 @@ class GenderParticipationSectionWidgetState
               onSelected: widget.isReadOnly
                   ? null
                   : (val) {
+                      if (val &&
+                          maxCount != null &&
+                          selectedCount >= maxCount) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'You can select up to $maxCount options.',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                        return;
+                      }
                       setState(() {
+                        target.removeWhere((item) => !options.contains(item));
                         if (val) {
-                          if (maxCount == null || target.length < maxCount) {
-                            target.add(opt);
-                          }
+                          target.add(opt);
                         } else {
                           target.remove(opt);
                         }
@@ -1041,8 +1109,13 @@ class GenderParticipationSectionWidgetState
             decoration: InputDecoration(
               hintText: otherHint,
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onChanged: (_) => _notifyQ3Change(),
           ),

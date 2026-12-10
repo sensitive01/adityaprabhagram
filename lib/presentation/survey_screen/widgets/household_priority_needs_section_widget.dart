@@ -201,6 +201,16 @@ class _HouseholdPriorityNeedsSectionWidgetState
         ),
         const SizedBox(height: 16),
 
+        Text(
+          'W1. What are the top three priority needs of your household?',
+          style: GoogleFonts.manrope(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 10),
+
         // Instruction card
         Container(
           width: double.infinity,
@@ -227,27 +237,13 @@ class _HouseholdPriorityNeedsSectionWidgetState
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'W1. What are the top three priority needs of your household?',
-                      style: GoogleFonts.manrope(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1A73E8),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Ask the respondent to identify up to three needs in order of importance. Priority 2 and 3 may be left blank.',
-                      style: GoogleFonts.manrope(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w400,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Ask the respondent to identify up to three needs in order of importance. Priority 2 and 3 may be left blank.',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],

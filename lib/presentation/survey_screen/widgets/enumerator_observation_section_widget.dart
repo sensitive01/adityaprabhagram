@@ -49,6 +49,7 @@ class _EnumeratorObservationSectionWidgetState
   late TextEditingController _rank2Controller;
   late TextEditingController _rank3Controller;
   late TextEditingController _remarksController;
+  late TextEditingController _completionReasonController;
 
   String? _selected1;
   String? _selected2;
@@ -57,6 +58,7 @@ class _EnumeratorObservationSectionWidgetState
   bool _respondentDeclaration = false;
   bool _enumeratorDeclaration = false;
   String _completionStatus = 'Completed';
+  String _verificationStatus = 'Pending';
   late TextEditingController _gpsLatController;
   late TextEditingController _gpsLngController;
   late TextEditingController _gpsAccuracyController;
@@ -81,11 +83,18 @@ class _EnumeratorObservationSectionWidgetState
     _remarksController = TextEditingController(
       text: data['remarks'] as String? ?? '',
     );
+    _completionReasonController = TextEditingController(
+      text: data['completion_correction_reason'] as String? ?? '',
+    );
     _respondentDeclaration = data['respondent_declaration'] as bool? ?? false;
     _enumeratorDeclaration = data['enumerator_declaration'] as bool? ?? false;
     final rawStatus = data['completion_status'] as String? ?? 'Completed';
     _completionStatus =
         rawStatus == 'Unavailable' ? 'Respondent unavailable' : rawStatus;
+    _verificationStatus =
+        (data['verification_status'] as String?)?.isNotEmpty == true
+            ? data['verification_status'] as String
+            : 'Pending';
     _selected1 = _matchCategory(
       data['rank1_category'] as String? ?? _rank1Controller.text,
     );
@@ -133,6 +142,14 @@ class _EnumeratorObservationSectionWidgetState
       final rawStatus = data['completion_status'] as String? ?? 'Completed';
       _completionStatus =
           rawStatus == 'Unavailable' ? 'Respondent unavailable' : rawStatus;
+      final rawVerif = data['verification_status'] as String?;
+      if (rawVerif != null && rawVerif.isNotEmpty) {
+        _verificationStatus = rawVerif;
+      }
+      final reason = data['completion_correction_reason'] as String? ?? '';
+      if (_completionReasonController.text != reason) {
+        _completionReasonController.text = reason;
+      }
       final rem = data['remarks'] as String? ?? '';
       if (_remarksController.text != rem) _remarksController.text = rem;
       setState(() {});
@@ -145,6 +162,7 @@ class _EnumeratorObservationSectionWidgetState
     _rank2Controller.dispose();
     _rank3Controller.dispose();
     _remarksController.dispose();
+    _completionReasonController.dispose();
     _gpsLatController.dispose();
     _gpsLngController.dispose();
     _gpsAccuracyController.dispose();
@@ -186,7 +204,9 @@ class _EnumeratorObservationSectionWidgetState
       'respondent_declaration': _respondentDeclaration,
       'enumerator_declaration': _enumeratorDeclaration,
       'completion_status': _completionStatus,
+      'completion_correction_reason': _completionReasonController.text,
       'remarks': _remarksController.text,
+      'verification_status': _verificationStatus,
     });
   }
 
@@ -591,49 +611,118 @@ class _EnumeratorObservationSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'X4–X5. Declarations & Consent',
+                'X4. Respondent declaration',
                 style: GoogleFonts.manrope(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
-              Material(
-                color: Colors.transparent,
-                child: Column(
-                  children: [
-                    CheckboxListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: _respondentDeclaration,
-                      onChanged: widget.isReadOnly
-                          ? null
-                          : (val) {
-                              setState(() => _respondentDeclaration = val ?? false);
-                              _emitAnswer();
-                            },
-                      title: Text(
-                        'Respondent Declaration: Information provided is true to the best of my knowledge and consent is given for APG survey use.',
-                        style: GoogleFonts.manrope(fontSize: 12),
+              const SizedBox(height: 6),
+              Text(
+                'I have been informed about the purpose of the survey, and the information provided by me is true and correct to the best of my knowledge. I understand that my information will be used for project planning and implementation in accordance with the stated data-use arrangements.',
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: widget.isReadOnly
+                    ? null
+                    : () {
+                        setState(
+                          () => _respondentDeclaration =
+                              !_respondentDeclaration,
+                        );
+                        _emitAnswer();
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _respondentDeclaration
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: _respondentDeclaration
+                            ? AppTheme.primary
+                            : Colors.grey.shade400,
                       ),
-                    ),
-                    CheckboxListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: _enumeratorDeclaration,
-                      onChanged: widget.isReadOnly
-                          ? null
-                          : (val) {
-                              setState(() => _enumeratorDeclaration = val ?? false);
-                              _emitAnswer();
-                            },
-                      title: Text(
-                        'Enumerator Verification: I have personally interviewed the household and verified responses.',
-                        style: GoogleFonts.manrope(fontSize: 12),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Respondent confirms the declaration',
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            fontWeight: _respondentDeclaration
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ),
+              Divider(height: 24, color: Colors.grey.shade300),
+              Text(
+                'X5. Enumerator declaration',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: widget.isReadOnly
+                    ? null
+                    : () {
+                        setState(
+                          () => _enumeratorDeclaration =
+                              !_enumeratorDeclaration,
+                        );
+                        _emitAnswer();
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          _enumeratorDeclaration
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                          size: 20,
+                          color: _enumeratorDeclaration
+                              ? AppTheme.primary
+                              : Colors.grey.shade400,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'I confirm that the household survey was conducted and the information has been recorded to the best of my knowledge.',
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            fontWeight: _enumeratorDeclaration
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: theme.colorScheme.onSurface,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -641,7 +730,7 @@ class _EnumeratorObservationSectionWidgetState
         ),
         const SizedBox(height: 16),
 
-        // X6–X8: Survey Completion Status & Remarks
+        // X6–X8: Survey Completion Status, Remarks & Verification
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -653,11 +742,19 @@ class _EnumeratorObservationSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'X6–X8. Survey Completion Status & Remarks',
+                'X6. Survey completion status',
                 style: GoogleFonts.manrope(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Auto-suggest status from completeness; allow authorised correction with reason.',
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 10),
@@ -685,17 +782,89 @@ class _EnumeratorObservationSectionWidgetState
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 12),
+              if (_completionStatus != 'Completed') ...[
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _completionReasonController,
+                  readOnly: widget.isReadOnly,
+                  style: GoogleFonts.manrope(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Reason for status / authorised correction',
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onChanged: (_) => _emitAnswer(),
+                ),
+              ],
+              Divider(height: 24, color: Colors.grey.shade300),
+              Text(
+                'X7. Enumerator remarks',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _remarksController,
                 readOnly: widget.isReadOnly,
                 maxLines: 3,
                 style: GoogleFonts.manrope(fontSize: 13),
                 decoration: InputDecoration(
-                  labelText: 'Enumerator Remarks / Follow-up Notes',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  hintText:
+                      'Capture special observations, unresolved issues or revisit requirements',
+                  hintStyle: GoogleFonts.manrope(fontSize: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 onChanged: (_) => _emitAnswer(),
+              ),
+              Divider(height: 24, color: Colors.grey.shade300),
+              Text(
+                'X8. Survey verification',
+                style: GoogleFonts.manrope(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Controlled by submission and cluster-lead verification workflow.',
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  'Pending',
+                  'Submitted',
+                  'Returned for correction',
+                  'Verified',
+                ].map((vs) {
+                  final isSelected = _verificationStatus == vs;
+                  return ChoiceChip(
+                    label: Text(
+                      vs,
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    selected: isSelected,
+                    selectedColor: AppTheme.primaryContainer,
+                    onSelected: null,
+                  );
+                }).toList(),
               ),
             ],
           ),

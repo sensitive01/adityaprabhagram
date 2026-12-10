@@ -146,8 +146,31 @@ class _ReviewGroup {
 }
 
 class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
+  static const int _pageSize = 3;
   final Set<String> _expandedGroupIds = {};
   bool _expandAll = false;
+  int _currentPage = 0;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _goToPage(int page, int totalPages) {
+    final clamped = page.clamp(0, totalPages > 0 ? totalPages - 1 : 0);
+    setState(() {
+      _currentPage = clamped;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   String _groupKeyForSection(String code, String title) {
     final c = code.toUpperCase();
@@ -788,7 +811,17 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
         ? widget.clusterLocation!
         : 'Assigned location';
 
+    final totalGroups = reviewGroups.length;
+    final totalPages = totalGroups == 0 ? 1 : (totalGroups / _pageSize).ceil();
+    final safePage = _currentPage.clamp(0, totalPages - 1);
+    final startIdx = totalGroups == 0 ? 0 : safePage * _pageSize;
+    final endIdx = totalGroups == 0
+        ? 0
+        : (startIdx + _pageSize).clamp(0, totalGroups);
+    final pagedGroups = reviewGroups.sublist(startIdx, endIdx);
+
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
@@ -886,29 +919,50 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              'Section-wise review',
-                              style: GoogleFonts.manrope(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.onSurface,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Section-wise review',
+                                  style: GoogleFonts.manrope(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                if (totalGroups > 0)
+                                  Text(
+                                    'Showing ${startIdx + 1}–$endIdx of $totalGroups sections • Page ${safePage + 1} of $totalPages',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 11.5,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          TextButton(
+                          TextButton.icon(
                             onPressed: () {
                               setState(() {
                                 _expandAll = !_expandAll;
                                 if (_expandAll) {
                                   _expandedGroupIds
-                                      .addAll(reviewGroups.map((g) => g.id));
+                                      .addAll(pagedGroups.map((g) => g.id));
                                 } else {
-                                  _expandedGroupIds.clear();
+                                  for (final g in pagedGroups) {
+                                    _expandedGroupIds.remove(g.id);
+                                  }
                                 }
                               });
                             },
-                            child: Text(
-                              _expandAll ? 'Collapse all' : 'Expand all',
+                            icon: Icon(
+                              _expandAll
+                                  ? Icons.unfold_less_rounded
+                                  : Icons.unfold_more_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _expandAll ? 'Collapse page' : 'Expand page',
                               style: GoogleFonts.manrope(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -917,90 +971,209 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      ...reviewGroups.asMap().entries.map((entry) {
-                        final idx = entry.key;
+                      if (totalPages > 1) ...[
+                        const SizedBox(height: 10),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: List.generate(totalPages, (pIdx) {
+                              final isSel = pIdx == safePage;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: Text(
+                                    'Page ${pIdx + 1}',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 11.5,
+                                      fontWeight: isSel
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSel
+                                          ? Colors.white
+                                          : theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  selected: isSel,
+                                  selectedColor: AppTheme.primary,
+                                  backgroundColor: const Color(0xFFF4F6F8),
+                                  side: BorderSide(
+                                    color: isSel
+                                        ? AppTheme.primary
+                                        : theme.colorScheme.outlineVariant,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) =>
+                                      _goToPage(pIdx, totalPages),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      ...pagedGroups.asMap().entries.map((entry) {
                         final grp = entry.value;
                         final isExpanded = _expandedGroupIds.contains(grp.id);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            InkWell(
-                              onTap: () {
-                                setState(() {
-                                  if (isExpanded) {
-                                    _expandedGroupIds.remove(grp.id);
-                                  } else {
-                                    _expandedGroupIds.add(grp.id);
-                                  }
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                  horizontal: 4,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        grp.label,
-                                        style: GoogleFonts.manrope(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: theme.colorScheme.onSurface,
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: isExpanded
+                                ? const Color(0xFFFAFCFA)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isExpanded
+                                  ? AppTheme.primary.withAlpha(110)
+                                  : theme.colorScheme.outlineVariant,
+                              width: isExpanded ? 1.3 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              InkWell(
+                                onTap: () {
+                                  setState(() {
+                                    if (isExpanded) {
+                                      _expandedGroupIds.remove(grp.id);
+                                    } else {
+                                      _expandedGroupIds.add(grp.id);
+                                    }
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                    horizontal: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.primaryContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          grp.id,
+                                          style: GoogleFonts.manrope(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppTheme.primary,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          grp.label,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.manrope(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFE8F5E9),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            isExpanded ? 'Hide' : 'Review',
-                                            style: GoogleFonts.manrope(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF2E7D32),
+                                      const SizedBox(width: 10),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isExpanded
+                                              ? AppTheme.primary
+                                              : const Color(0xFFE8F5E9),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              isExpanded ? 'Hide' : 'Review',
+                                              style: GoogleFonts.manrope(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: isExpanded
+                                                    ? Colors.white
+                                                    : const Color(0xFF2E7D32),
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 2),
-                                          Icon(
-                                            isExpanded
-                                                ? Icons.keyboard_arrow_up
-                                                : Icons.keyboard_arrow_down,
-                                            size: 14,
-                                            color: const Color(0xFF2E7D32),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 2),
+                                            Icon(
+                                              isExpanded
+                                                  ? Icons.keyboard_arrow_up
+                                                  : Icons.keyboard_arrow_down,
+                                              size: 14,
+                                              color: isExpanded
+                                                  ? Colors.white
+                                                  : const Color(0xFF2E7D32),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (isExpanded) ...[
-                              const SizedBox(height: 6),
-                              ...grp.children,
+                              if (isExpanded) ...[
+                                Divider(
+                                  height: 1,
+                                  color: theme.colorScheme.outlineVariant
+                                      .withAlpha(120),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: grp.children,
+                                  ),
+                                ),
+                              ],
                             ],
-                            if (idx < reviewGroups.length - 1)
-                              Divider(
-                                height: 1,
-                                color: theme.colorScheme.outlineVariant
-                                    .withAlpha(120),
-                              ),
-                          ],
+                          ),
                         );
                       }),
+                      if (totalPages > 1) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: safePage > 0
+                                  ? () => _goToPage(safePage - 1, totalPages)
+                                  : null,
+                              icon: const Icon(Icons.chevron_left, size: 18),
+                              label: const Text('Prev'),
+                            ),
+                            Text(
+                              'Page ${safePage + 1} / $totalPages',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: safePage < totalPages - 1
+                                  ? () => _goToPage(safePage + 1, totalPages)
+                                  : null,
+                              icon: const Icon(Icons.chevron_right, size: 18),
+                              label: const Text('Next'),
+                            ),
+                          ],
+                        ),
+                      ],
 
                       const Divider(height: 28),
 

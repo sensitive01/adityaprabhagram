@@ -176,17 +176,15 @@ class MediaCaptureHelper {
         return Image.network(
           trimmed,
           fit: fit,
-          errorBuilder: (_, _, _) => const Center(
-            child: Icon(Icons.broken_image_outlined, size: 28),
-          ),
+          errorBuilder: (_, _, _) =>
+              const Center(child: Icon(Icons.broken_image_outlined, size: 28)),
         );
       }
       return Image.file(
         File(trimmed),
         fit: fit,
-        errorBuilder: (_, _, _) => const Center(
-          child: Icon(Icons.broken_image_outlined, size: 28),
-        ),
+        errorBuilder: (_, _, _) =>
+            const Center(child: Icon(Icons.broken_image_outlined, size: 28)),
       );
     }
 
@@ -263,7 +261,11 @@ class MediaCaptureHelper {
           ),
           if (!isReadOnly && onRemove != null)
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+              icon: const Icon(
+                Icons.delete_outline,
+                color: Colors.red,
+                size: 18,
+              ),
               tooltip: 'Remove photo',
               onPressed: onRemove,
             ),

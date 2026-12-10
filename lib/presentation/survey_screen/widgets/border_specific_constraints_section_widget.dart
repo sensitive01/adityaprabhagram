@@ -430,75 +430,60 @@ class _BorderSpecificConstraintsSectionWidgetState
               ),
             ),
 
-          // Seriousness options
+          // Seriousness dropdown
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: Column(
-              children: _kSeriousnessOptions.map((opt) {
-                final isSelected = row.seriousness == opt;
-                return GestureDetector(
-                  onTap: () => _setSeriousness(idx, opt),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
+            child: Row(
+              children: [
+                Text(
+                  'Severity:',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('v3_severity_${row.code}_${row.seriousness}'),
+                    initialValue: _kSeriousnessOptions.contains(row.seriousness)
+                        ? row.seriousness
+                        : null,
+                    isExpanded: true,
+                    isDense: true,
+                    hint: const Text(
+                      'Select severity',
+                      style: TextStyle(fontSize: 12),
                     ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.primary.withAlpha(15)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppTheme.primary
-                            : theme.colorScheme.outlineVariant,
-                        width: isSelected ? 1.5 : 1.0,
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppTheme.primary
-                                  : theme.colorScheme.outline,
-                              width: isSelected ? 2 : 1.5,
+                    items: _kSeriousnessOptions
+                        .map(
+                          (opt) => DropdownMenuItem<String>(
+                            value: opt,
+                            child: Text(
+                              opt,
+                              style: GoogleFonts.manrope(fontSize: 12),
                             ),
-                            color: isSelected
-                                ? AppTheme.primary
-                                : Colors.transparent,
                           ),
-                          child: isSelected
-                              ? const Icon(
-                                  Icons.circle,
-                                  size: 10,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          opt,
-                          style: GoogleFonts.manrope(
-                            fontSize: 13,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: isSelected
-                                ? AppTheme.primary
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
+                        )
+                        .toList(),
+                    onChanged: widget.isReadOnly
+                        ? null
+                        : (val) {
+                            if (val != null) _setSeriousness(idx, val);
+                          },
                   ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
           ),
           // Priority Rank selector (duplicate-free)

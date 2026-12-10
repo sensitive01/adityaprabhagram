@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
@@ -15,7 +16,8 @@ class _EnterpriseItem {
   String enterpriseName; // mutable for "other"
   String currentlyPracticing; // "yes" | "no" | "interested" | ""
   String trainingReceived; // "yes" | "no" | ""
-  String trainingReceivedDetails; // topic / crop / livestock when trainingReceived == "yes"
+  String
+  trainingReceivedDetails; // topic / crop / livestock when trainingReceived == "yes"
   String skillLevel; // "low" | "medium" | "high" | ""
   String needTraining; // "yes" | "no" | ""
   String priorityLevel; // "high" | "medium" | "low" | ""
@@ -383,7 +385,9 @@ class _P2TrainingNeedsSectionWidgetState
     }
     _preferredTrainingModes.clear();
     if (data['preferred_training_modes'] is List) {
-      _preferredTrainingModes.addAll((data['preferred_training_modes'] as List).map((e) => e.toString()));
+      _preferredTrainingModes.addAll(
+        (data['preferred_training_modes'] as List).map((e) => e.toString()),
+      );
     }
     final rawBarrier = data['training_barrier'];
     if (rawBarrier is String && rawBarrier.isNotEmpty) {
@@ -406,7 +410,9 @@ class _P2TrainingNeedsSectionWidgetState
     }
     _willingMemberIds.clear();
     if (data['willing_member_ids'] is List) {
-      _willingMemberIds.addAll((data['willing_member_ids'] as List).map((e) => e.toString()));
+      _willingMemberIds.addAll(
+        (data['willing_member_ids'] as List).map((e) => e.toString()),
+      );
     }
     final rawInterested = data['interested_in_startup'];
     if (rawInterested is bool) {
@@ -424,11 +430,11 @@ class _P2TrainingNeedsSectionWidgetState
       );
     } else if (data['preferred_startup_activity'] is String &&
         (data['preferred_startup_activity'] as String).isNotEmpty) {
-      _preferredStartupActivities
-          .add(data['preferred_startup_activity'] as String);
+      _preferredStartupActivities.add(
+        data['preferred_startup_activity'] as String,
+      );
     }
-    _preferredStartupOther =
-        (data['preferred_startup_other'] as String?) ?? '';
+    _preferredStartupOther = (data['preferred_startup_other'] as String?) ?? '';
     _preferredStartupOtherCtrl.text = _preferredStartupOther;
 
     _ownershipModels.clear();
@@ -471,10 +477,12 @@ class _P2TrainingNeedsSectionWidgetState
       'past_trainings': _pastTrainings,
       'preferred_training_modes': _preferredTrainingModes.toList(),
       'training_barrier': _trainingBarrier,
-      'training_barriers':
-          _trainingBarrier != null ? [_trainingBarrier!] : <String>[],
-      'training_barrier_other':
-          _trainingBarrier == 'Other' ? _trainingBarrierOther : '',
+      'training_barriers': _trainingBarrier != null
+          ? [_trainingBarrier!]
+          : <String>[],
+      'training_barrier_other': _trainingBarrier == 'Other'
+          ? _trainingBarrierOther
+          : '',
       'household_willing_to_train': _householdWillingToTrain,
       'willing_member_ids': _willingMemberIds.toList(),
       'interested_in_startup': _interestedInStartup,
@@ -483,8 +491,9 @@ class _P2TrainingNeedsSectionWidgetState
           ? _preferredStartupOther
           : '',
       'ownership_models': _ownershipModels.toList(),
-      'ownership_other':
-          _ownershipModels.contains('Other') ? _ownershipOther : '',
+      'ownership_other': _ownershipModels.contains('Other')
+          ? _ownershipOther
+          : '',
       'startup_support_required': _startupSupportRequired.toList(),
       'startup_support_other': _startupSupportRequired.contains('Other')
           ? _startupSupportOther
@@ -525,7 +534,10 @@ class _P2TrainingNeedsSectionWidgetState
   void didUpdateWidget(P2TrainingNeedsSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.answer != widget.answer ||
-        oldWidget.practicingEnterprises != widget.practicingEnterprises) {
+        !setEquals(
+          oldWidget.practicingEnterprises,
+          widget.practicingEnterprises,
+        )) {
       final newItems = _buildInitialItems();
       for (int i = 0; i < _items.length && i < newItems.length; i++) {
         final newItem = newItems[i];
@@ -622,8 +634,11 @@ class _P2TrainingNeedsSectionWidgetState
         _controllers[nameKey]!.text = displayName;
       }
     }
-    if (const ['crop_production', 'horticulture', 'livestock']
-        .contains(item.enterpriseCode)) {
+    if (const [
+      'crop_production',
+      'horticulture',
+      'livestock',
+    ].contains(item.enterpriseCode)) {
       final specKey = '${item.enterpriseCode}_specific_details';
       _controllers.putIfAbsent(specKey, () => TextEditingController());
       if (_controllers[specKey]!.text != item.specificDetails) {
@@ -833,121 +848,139 @@ class _P2TrainingNeedsSectionWidgetState
       child: Column(
         children: [
           // Header row (tap to expand/collapse)
-          InkWell(
-            onTap: () {
-              setState(() {
-                _expandedIndex = isExpanded ? null : index;
-              });
-            },
+          Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${index + 1}',
-                      style: GoogleFonts.manrope(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  _expandedIndex = isExpanded ? null : index;
+                });
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: badgeColor,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${index + 1}',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            displayName,
-                            style: GoogleFonts.manrope(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF1A2B4A),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (widget.practicingEnterprises?.contains(item.enterpriseCode) == true) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFA5D6A7)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 11,
-                                  color: Color(0xFF2E7D32),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'Practiced',
-                                  style: GoogleFonts.manrope(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF2E7D32),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (item.enterpriseCode == 'livestock' &&
-                            widget.allAnswers?['E-LIVESTOCK-MGMT'] is Map &&
-                            (widget.allAnswers!['E-LIVESTOCK-MGMT']
-                                    as Map)['interested_health_training'] ==
-                                true) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryContainer.withAlpha(80),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
                             child: Text(
-                              () {
-                                final mId =
-                                    (widget.allAnswers!['E-LIVESTOCK-MGMT']
-                                                as Map)['interested_training_member_id']
-                                            ?.toString() ??
-                                        '';
-                                return mId.isNotEmpty
-                                    ? 'E9: $mId'
-                                    : 'E9 Linked';
-                              }(),
+                              displayName,
                               style: GoogleFonts.manrope(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.primary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1A2B4A),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (widget.practicingEnterprises?.contains(
+                                item.enterpriseCode,
+                              ) ==
+                              true) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFA5D6A7),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 11,
+                                    color: Color(0xFF2E7D32),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Practiced',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF2E7D32),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
+                          ],
+                          if (item.enterpriseCode == 'livestock' &&
+                              widget.allAnswers?['E-LIVESTOCK-MGMT'] is Map &&
+                              (widget.allAnswers!['E-LIVESTOCK-MGMT']
+                                      as Map)['interested_health_training'] ==
+                                  true) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryContainer.withAlpha(80),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                () {
+                                  final mId =
+                                      (widget.allAnswers!['E-LIVESTOCK-MGMT']
+                                              as Map)['interested_training_member_id']
+                                          ?.toString() ??
+                                      '';
+                                  return mId.isNotEmpty
+                                      ? 'E9: $mId'
+                                      : 'E9 Linked';
+                                }(),
+                                style: GoogleFonts.manrope(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    isExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF6B7280),
-                    size: 22,
-                  ),
-                ],
+                    Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: const Color(0xFF6B7280),
+                      size: 22,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -964,8 +997,10 @@ class _P2TrainingNeedsSectionWidgetState
                     _buildLabel('Enterprise name (specify)'),
                     const SizedBox(height: 6),
                     _buildTextField(
-                      controller:
-                          _controllers['${item.enterpriseCode}_enterprise_name']!,
+                      controller: _controllers.putIfAbsent(
+                        '${item.enterpriseCode}_enterprise_name',
+                        () => TextEditingController(),
+                      ),
                       hint: 'Enter enterprise name',
                       onChanged: (v) {
                         _updateItem(index, (it) {
@@ -981,14 +1016,17 @@ class _P2TrainingNeedsSectionWidgetState
                   _buildLabel('Currently practising?'),
                   const SizedBox(height: 8),
                   _buildThreeOptionRow(
-                    options: const ['Yes', 'No','Interested in Starting'],
+                    options: const ['Yes', 'No', 'Interested in Starting'],
                     values: const ['yes', 'no', 'interested'],
                     selected: item.currentlyPracticing,
                     onChanged: (v) =>
                         _updateItem(index, (it) => it.currentlyPracticing = v),
                   ),
-                  if (const ['crop_production', 'horticulture', 'livestock']
-                          .contains(item.enterpriseCode) &&
+                  if (const [
+                        'crop_production',
+                        'horticulture',
+                        'livestock',
+                      ].contains(item.enterpriseCode) &&
                       (item.currentlyPracticing == 'yes' ||
                           item.currentlyPracticing == 'interested' ||
                           item.needTraining == 'yes')) ...[
@@ -1000,8 +1038,10 @@ class _P2TrainingNeedsSectionWidgetState
                     ),
                     const SizedBox(height: 6),
                     _buildTextField(
-                      controller: _controllers[
-                          '${item.enterpriseCode}_specific_details']!,
+                      controller: _controllers.putIfAbsent(
+                        '${item.enterpriseCode}_specific_details',
+                        () => TextEditingController(),
+                      ),
                       hint: item.enterpriseCode == 'livestock'
                           ? 'e.g. Dairy cow, backyard poultry, goat...'
                           : 'e.g. Paddy, maize, ginger, mandarin...',
@@ -1033,9 +1073,12 @@ class _P2TrainingNeedsSectionWidgetState
                     ),
                     const SizedBox(height: 6),
                     _buildTextField(
-                      controller: _controllers[
-                          '${item.enterpriseCode}_training_received_details']!,
-                      hint: 'e.g. SRI paddy cultivation, poultry vaccination...',
+                      controller: _controllers.putIfAbsent(
+                        '${item.enterpriseCode}_training_received_details',
+                        () => TextEditingController(),
+                      ),
+                      hint:
+                          'e.g. SRI paddy cultivation, poultry vaccination...',
                       onChanged: (v) => _updateItem(
                         index,
                         (it) => it.trainingReceivedDetails = v.trim(),
@@ -1059,99 +1102,113 @@ class _P2TrainingNeedsSectionWidgetState
                   const SizedBox(height: 8),
                   _buildYesNoRow(
                     value: item.needTraining,
-                    onChanged: (v) =>
-                        _updateItem(index, (it) => it.needTraining = v),
-                  ),
-                  const SizedBox(height: 14),
-                  // Priority level
-                  _buildLabel('Priority level'),
-                  const SizedBox(height: 8),
-                  _buildThreeOptionRow(
-                    options: const ['High', 'Medium', 'Low'],
-                    values: const ['high', 'medium', 'low'],
-                    selected: item.priorityLevel,
-                    onChanged: (v) =>
-                        _updateItem(index, (it) => it.priorityLevel = v),
-                  ),
-                  const SizedBox(height: 14),
-                  // Preferred training areas
-                  _buildLabel(
-                    'Preferred training area (select all that apply)',
-                  ),
-                  const SizedBox(height: 8),
-                  if (isOther) ...[
-                    // Free text for "other" enterprise
-                    _buildTextField(
-                      controller:
-                          _controllers['${item.enterpriseCode}_other_area']!,
-                      hint: 'Enter preferred training area(s)',
-                      onChanged: (v) {
-                        _updateItem(
-                          index,
-                          (it) => it.otherTrainingAreaText = v,
-                        );
-                      },
-                    ),
-                  ] else ...[
-                    // Multi-select checkboxes
-                    ...trainingAreas.map((area) {
-                      final areaCode = area['code'] as String;
-                      final areaLabel = area['label'] as String;
-                      final isChecked = item.preferredTrainingAreas.contains(
-                        areaCode,
-                      );
-                      return _buildCheckboxRow(
-                        label: areaLabel,
-                        checked: isChecked,
-                        onChanged: widget.isReadOnly
-                            ? null
-                            : (checked) {
-                                _updateItem(index, (it) {
-                                  if (checked == true) {
-                                    if (!it.preferredTrainingAreas.contains(
-                                      areaCode,
-                                    )) {
-                                      it.preferredTrainingAreas = [
-                                        ...it.preferredTrainingAreas,
-                                        areaCode,
-                                      ];
-                                    }
-                                  } else {
-                                    it.preferredTrainingAreas = it
-                                        .preferredTrainingAreas
-                                        .where((c) => c != areaCode)
-                                        .toList();
-                                  }
-                                });
-                              },
-                      );
+                    onChanged: (v) => _updateItem(index, (it) {
+                      it.needTraining = v;
+                      if (v != 'yes') {
+                        it.priorityLevel = '';
+                        it.preferredTrainingAreas = [];
+                        it.otherTrainingAreaText = '';
+                        it.otherTopic1 = '';
+                        it.otherTopic2 = '';
+                        _controllers['${item.enterpriseCode}_other_area']
+                            ?.clear();
+                      }
                     }),
-                    const SizedBox(height: 10),
-                    _buildLabel('Additional training topics (optional)'),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      initialValue: item.otherTopic1,
-                      readOnly: widget.isReadOnly,
-                      decoration: const InputDecoration(
-                        hintText: 'Other training topic 1',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
+                  ),
+                  if (item.needTraining == 'yes') ...[
+                    const SizedBox(height: 14),
+                    // Priority level
+                    _buildLabel('Priority level'),
+                    const SizedBox(height: 8),
+                    _buildThreeOptionRow(
+                      options: const ['High', 'Medium', 'Low'],
+                      values: const ['high', 'medium', 'low'],
+                      selected: item.priorityLevel,
                       onChanged: (v) =>
-                          _updateItem(index, (it) => it.otherTopic1 = v),
+                          _updateItem(index, (it) => it.priorityLevel = v),
+                    ),
+                    const SizedBox(height: 14),
+                    // Preferred training areas
+                    _buildLabel(
+                      'Preferred training area (select all that apply)',
                     ),
                     const SizedBox(height: 8),
-                    TextFormField(
-                      initialValue: item.otherTopic2,
-                      readOnly: widget.isReadOnly,
-                      decoration: const InputDecoration(
-                        hintText: 'Other training topic 2',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    if (isOther) ...[
+                      // Free text for "other" enterprise
+                      _buildTextField(
+                        controller: _controllers.putIfAbsent(
+                          '${item.enterpriseCode}_other_area',
+                          () => TextEditingController(),
+                        ),
+                        hint: 'Enter preferred training area(s)',
+                        onChanged: (v) {
+                          _updateItem(
+                            index,
+                            (it) => it.otherTrainingAreaText = v,
+                          );
+                        },
                       ),
-                      onChanged: (v) =>
-                          _updateItem(index, (it) => it.otherTopic2 = v),
-                    ),
+                    ] else ...[
+                      // Multi-select checkboxes
+                      ...trainingAreas.map((area) {
+                        final areaCode = area['code'] as String;
+                        final areaLabel = area['label'] as String;
+                        final isChecked = item.preferredTrainingAreas.contains(
+                          areaCode,
+                        );
+                        return _buildCheckboxRow(
+                          label: areaLabel,
+                          checked: isChecked,
+                          onChanged: widget.isReadOnly
+                              ? null
+                              : (checked) {
+                                  _updateItem(index, (it) {
+                                    if (checked == true) {
+                                      if (!it.preferredTrainingAreas.contains(
+                                        areaCode,
+                                      )) {
+                                        it.preferredTrainingAreas = [
+                                          ...it.preferredTrainingAreas,
+                                          areaCode,
+                                        ];
+                                      }
+                                    } else {
+                                      it.preferredTrainingAreas = it
+                                          .preferredTrainingAreas
+                                          .where((c) => c != areaCode)
+                                          .toList();
+                                    }
+                                  });
+                                },
+                        );
+                      }),
+                      const SizedBox(height: 10),
+                      _buildLabel('Additional training topics (optional)'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        initialValue: item.otherTopic1,
+                        readOnly: widget.isReadOnly,
+                        decoration: const InputDecoration(
+                          hintText: 'Other training topic 1',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (v) =>
+                            _updateItem(index, (it) => it.otherTopic1 = v),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        initialValue: item.otherTopic2,
+                        readOnly: widget.isReadOnly,
+                        decoration: const InputDecoration(
+                          hintText: 'Other training topic 2',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (v) =>
+                            _updateItem(index, (it) => it.otherTopic2 = v),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -1383,7 +1440,28 @@ class _P2TrainingNeedsSectionWidgetState
             ),
             ...List.generate(_pastTrainings.length, (idx) {
               final rec = _pastTrainings[idx];
+              final currentId = rec['member_id']?.toString() ?? '';
+              final usedByOthers = <String>{
+                for (int j = 0; j < _pastTrainings.length; j++)
+                  if (j != idx &&
+                      (_pastTrainings[j]['member_id']?.toString() ?? '')
+                          .isNotEmpty)
+                    _pastTrainings[j]['member_id']!.toString(),
+              };
+              final availableMembers = members
+                  .where(
+                    (m) =>
+                        m['id'] == currentId || !usedByOthers.contains(m['id']),
+                  )
+                  .toList();
+              final selectedMemberId =
+                  availableMembers.any((m) => m['id'] == currentId)
+                  ? currentId
+                  : (availableMembers.isNotEmpty
+                        ? availableMembers.first['id']
+                        : null);
               return Container(
+                key: ObjectKey(rec),
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -1399,24 +1477,25 @@ class _P2TrainingNeedsSectionWidgetState
                         Expanded(
                           child: members.isNotEmpty
                               ? DropdownButtonFormField<String>(
+                                  key: ValueKey(
+                                    'u1_member_${idx}_$selectedMemberId',
+                                  ),
                                   isExpanded: true,
-                                  initialValue: members.any(
-                                        (m) => m['id'] == rec['member_id'],
-                                      )
-                                      ? rec['member_id'] as String?
-                                      : members.first['id'],
+                                  initialValue: selectedMemberId,
                                   decoration: const InputDecoration(
                                     labelText: 'Select member ID',
                                     isDense: true,
                                     border: OutlineInputBorder(),
                                   ),
-                                  items: members
+                                  items: availableMembers
                                       .map(
                                         (m) => DropdownMenuItem(
                                           value: m['id'],
                                           child: Text(
                                             m['label']!,
-                                            style: const TextStyle(fontSize: 12),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
                                           ),
                                         ),
                                       )
@@ -1434,7 +1513,8 @@ class _P2TrainingNeedsSectionWidgetState
                                   readOnly: widget.isReadOnly,
                                   decoration: const InputDecoration(
                                     labelText: 'Select member ID',
-                                    hintText: 'Enter household member ID / name',
+                                    hintText:
+                                        'Enter household member ID / name',
                                     isDense: true,
                                     border: OutlineInputBorder(),
                                   ),
@@ -1513,17 +1593,27 @@ class _P2TrainingNeedsSectionWidgetState
                 ),
               );
             }),
-            if (!widget.isReadOnly) ...[
+            if (!widget.isReadOnly &&
+                (members.isEmpty ||
+                    _pastTrainings.length < members.length)) ...[
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () {
+                    final usedIds = _pastTrainings
+                        .map((r) => r['member_id']?.toString() ?? '')
+                        .where((id) => id.isNotEmpty)
+                        .toSet();
+                    final nextMemberId = members.isNotEmpty
+                        ? members.firstWhere(
+                            (m) => !usedIds.contains(m['id']),
+                            orElse: () => members.first,
+                          )['id']
+                        : '';
                     setState(() {
                       _pastTrainings.add({
-                        'member_id': members.isNotEmpty
-                            ? members.first['id']
-                            : '',
+                        'member_id': nextMemberId,
                         'topic': '',
                         'year': '',
                         'agency': '',
@@ -1554,23 +1644,23 @@ class _P2TrainingNeedsSectionWidgetState
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _uMultiChips(
-            'U3. Preferred mode of training:',
-            const [
-              'Online/offline',
-              'Off-campus at cluster level',
-              'Oncampus',
-            ],
-            _preferredTrainingModes,
-          ),
+          _uMultiChips('U3. Preferred mode of training:', const [
+            'Oncampus',
+            'Off-campus at cluster/Village',
+            'Online',
+            'Demonstration/Field based',
+            'Exposure Visit',
+          ], _preferredTrainingModes),
           const SizedBox(height: 12),
           _uChoiceChips(
-            'U4. What prevents household members from attending training programmes?',
+            'U4. Barriers to attending training',
             const [
               'Time constraint',
               'Distance',
               'Lack of awareness',
               'Financial issues',
+              'Hopishold Responsiblities',
+              'Language barrier',
               'Other',
             ],
             _trainingBarrier,
@@ -1609,7 +1699,10 @@ class _P2TrainingNeedsSectionWidgetState
             const SizedBox(height: 10),
             Text(
               'Select participating household members:',
-              style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -1618,7 +1711,10 @@ class _P2TrainingNeedsSectionWidgetState
               children: members.map((m) {
                 final id = m['id'] ?? '';
                 return FilterChip(
-                  label: Text(m['label'] ?? id, style: GoogleFonts.manrope(fontSize: 11)),
+                  label: Text(
+                    m['label'] ?? id,
+                    style: GoogleFonts.manrope(fontSize: 11),
+                  ),
                   selected: _willingMemberIds.contains(id),
                   selectedColor: AppTheme.primaryContainer,
                   onSelected: widget.isReadOnly
@@ -1662,30 +1758,26 @@ class _P2TrainingNeedsSectionWidgetState
           ),
           if (showStartupDetails) ...[
             const SizedBox(height: 12),
-            _uMultiChips(
-              'U7. Preferred enterprise/activity:',
-              const [
-                'Food processing',
-                'Millet processing',
-                'Horticulture',
-                'Nursery',
-                'Livestock',
-                'Poultry',
-                'Fishery',
-                'Mushroom',
-                'Honey/beekeeping',
-                'MAPs',
-                'NTFP processing',
-                'Handicraft',
-                'Weaving',
-                'Tourism/homestay',
-                'Digital service',
-                'Machinery/custom hiring',
-                'Transport',
-                'Other',
-              ],
-              _preferredStartupActivities,
-            ),
+            _uMultiChips('U7. Preferred enterprise/activity:', const [
+              'Food processing',
+              'Millet processing',
+              'Horticulture',
+              'Nursery',
+              'Livestock',
+              'Poultry',
+              'Fishery',
+              'Mushroom',
+              'Honey/beekeeping',
+              'MAPs',
+              'NTFP processing',
+              'Handicraft',
+              'Weaving',
+              'Tourism/homestay',
+              'Digital service',
+              'Machinery/custom hiring',
+              'Transport',
+              'Other',
+            ], _preferredStartupActivities),
             if (_preferredStartupActivities.contains('Other')) ...[
               const SizedBox(height: 8),
               TextField(
@@ -1703,19 +1795,15 @@ class _P2TrainingNeedsSectionWidgetState
               ),
             ],
             const SizedBox(height: 12),
-            _uMultiChips(
-              'U8. Preferred ownership model:',
-              const [
-                'Individual',
-                'Family',
-                'Women SHG',
-                'Youth group',
-                'FPO',
-                'Cooperative',
-                'Other',
-              ],
-              _ownershipModels,
-            ),
+            _uMultiChips('U8. Preferred ownership model:', const [
+              'Individual',
+              'Family',
+              'Women SHG',
+              'Youth group',
+              'FPO',
+              'Cooperative',
+              'Other',
+            ], _ownershipModels),
             if (_ownershipModels.contains('Other')) ...[
               const SizedBox(height: 8),
               TextField(
@@ -1733,25 +1821,21 @@ class _P2TrainingNeedsSectionWidgetState
               ),
             ],
             const SizedBox(height: 12),
-            _uMultiChips(
-              'U9. Support required:',
-              const [
-                'Training',
-                'Capital',
-                'Machinery',
-                'Land/workspace',
-                'Raw material',
-                'Market linkage',
-                'Packaging',
-                'Branding',
-                'Certification',
-                'Digital marketing',
-                'Business plan',
-                'Loan/credit',
-                'Other',
-              ],
-              _startupSupportRequired,
-            ),
+            _uMultiChips('U9. Support required:', const [
+              'Training',
+              'Capital',
+              'Machinery',
+              'Land/workspace',
+              'Raw material',
+              'Market linkage',
+              'Packaging',
+              'Branding',
+              'Certification',
+              'Digital marketing',
+              'Business plan',
+              'Loan/credit',
+              'Other',
+            ], _startupSupportRequired),
             if (_startupSupportRequired.contains('Other')) ...[
               const SizedBox(height: 8),
               TextField(
@@ -1780,11 +1864,11 @@ class _P2TrainingNeedsSectionWidgetState
               _uChoiceChips(
                 'U11. Approximate own investment possible:',
                 const [
-                  '<₹10,000',
+                  'Below ₹10,000',
                   '₹10,000–50,000',
                   '₹50,001–1 lakh',
                   '₹1–3 lakh',
-                  '>₹3 lakh',
+                  'Above ₹3 lakh',
                   'Not known',
                 ],
                 _investmentBudgetBracket,
@@ -1835,7 +1919,10 @@ class _P2TrainingNeedsSectionWidgetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -1872,7 +1959,10 @@ class _P2TrainingNeedsSectionWidgetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -1910,7 +2000,10 @@ class _P2TrainingNeedsSectionWidgetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
