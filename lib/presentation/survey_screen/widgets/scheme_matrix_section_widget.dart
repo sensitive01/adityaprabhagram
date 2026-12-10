@@ -22,10 +22,12 @@ class _SchemeItem {
   String utility;
   List<String> notAvailedReasons; // N9: structured reasons
   String reason;
-  String applicationStatus; // Pending / Under process | Approved | Rejected | Other / Not known
+  String
+  applicationStatus; // Pending / Under process | Approved | Rejected | Other / Not known
   String recipientMemberId;
   String financialYear;
-  List<String> assistingAgencies; // N11: structured agencies ('No one' exclusive)
+  List<String>
+  assistingAgencies; // N11: structured agencies ('No one' exclusive)
   String assistingAgency;
   List<String> assistanceNeeded; // N12: structured assistance needed
   String n12NeedsAssistance; // N12: "Yes" | "No" | "Maybe" | ""
@@ -87,7 +89,8 @@ class _SchemeItem {
     'n12_assistance_needed': assistanceNeeded,
     'n12_needs_assistance': n12NeedsAssistance,
     'apg_facilitation_requested': apgFacilitationRequested,
-    if (implementingDepartment.isNotEmpty) 'implementing_department': implementingDepartment,
+    if (implementingDepartment.isNotEmpty)
+      'implementing_department': implementingDepartment,
     if (schemeCategory.isNotEmpty) 'scheme_category': schemeCategory,
     if (n13BenefitText.isNotEmpty) 'n13_benefit_text': n13BenefitText,
   };
@@ -96,7 +99,8 @@ class _SchemeItem {
     // Reuse the persisted id if present; otherwise generate a new stable one.
     final persistedId = (json['id'] as String?)?.trim() ?? '';
     final code = (json['scheme_code'] as String?) ?? '';
-    final defaultSector = _kFixedSchemes
+    final defaultSector =
+        _kFixedSchemes
             .where((s) => s['code'] == code)
             .map((s) => s['sector'])
             .firstOrNull ??
@@ -139,7 +143,8 @@ class _SchemeItem {
       assistanceNeeded: _toStringList(json['n12_assistance_needed']),
       n12NeedsAssistance: (json['n12_needs_assistance'] as String?) ?? '',
       apgFacilitationRequested: json['apg_facilitation_requested'] as bool?,
-      implementingDepartment: (json['implementing_department'] as String?) ?? '',
+      implementingDepartment:
+          (json['implementing_department'] as String?) ?? '',
       schemeCategory: (json['scheme_category'] as String?) ?? '',
       n13BenefitText: (json['n13_benefit_text'] as String?) ?? '',
     );
@@ -180,11 +185,7 @@ const List<Map<String, String>> _kFixedSchemes = [
     'name': 'MIDH / State Horticulture',
     'sector': 'Horticulture',
   },
-  {
-    'code': 'pmksy',
-    'name': 'PMKSY / Irrigation',
-    'sector': 'Irrigation',
-  },
+  {'code': 'pmksy', 'name': 'PMKSY / Irrigation', 'sector': 'Irrigation'},
   {
     'code': 'soil_health_card',
     'name': 'Soil Health Card / Soil Testing',
@@ -249,15 +250,16 @@ const List<Map<String, String>> _kFixedSchemes = [
 ];
 
 const List<String> _kN8BenefitTypes = [
-  'DBT / Cash transfer',
-  'Input / Seed / Planting material',
+  'DBT',
+  'Input',
   'Subsidy',
-  'Equipment / Machinery',
+  'Equipment',
   'Training',
   'Wage employment',
-  'Credit / Loan',
+  'Credit',
   'Insurance',
   'Service / Infrastructure',
+  'Seed planting material',
   'Other',
 ];
 
@@ -471,47 +473,55 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         if (savedOthers.isNotEmpty) {
           result.addAll(savedOthers);
         } else {
-          result.add(_SchemeItem(
-            id: const Uuid().v4(),
-            schemeCode: 'other',
-            sector: sector,
-            schemeName: '',
-          ));
+          result.add(
+            _SchemeItem(
+              id: const Uuid().v4(),
+              schemeCode: 'other',
+              sector: sector,
+              schemeName: '',
+            ),
+          );
         }
         continue;
       }
       final saved = savedByCode[code];
       if (saved != null) {
-        result.add(_SchemeItem(
-          id: saved.id,
-          schemeCode: code,
-          sector: sector,
-          schemeName: saved.schemeName.isNotEmpty ? saved.schemeName : defaultName,
-          status: saved.status,
-          aware: saved.aware,
-          applied: saved.applied,
-          benefitReceived: saved.benefitReceived,
-          benefitTypes: List<String>.from(saved.benefitTypes),
-          benefitOtherText: saved.benefitOtherText,
-          utility: saved.utility,
-          notAvailedReasons: List<String>.from(saved.notAvailedReasons),
-          reason: saved.reason,
-          applicationStatus: saved.applicationStatus,
-          recipientMemberId: saved.recipientMemberId,
-          financialYear: saved.financialYear,
-          assistingAgencies: List<String>.from(saved.assistingAgencies),
-          assistingAgency: saved.assistingAgency,
-          assistanceNeeded: List<String>.from(saved.assistanceNeeded),
-          n12NeedsAssistance: saved.n12NeedsAssistance,
-          apgFacilitationRequested: saved.apgFacilitationRequested,
-        ));
+        result.add(
+          _SchemeItem(
+            id: saved.id,
+            schemeCode: code,
+            sector: sector,
+            schemeName: saved.schemeName.isNotEmpty
+                ? saved.schemeName
+                : defaultName,
+            status: saved.status,
+            aware: saved.aware,
+            applied: saved.applied,
+            benefitReceived: saved.benefitReceived,
+            benefitTypes: List<String>.from(saved.benefitTypes),
+            benefitOtherText: saved.benefitOtherText,
+            utility: saved.utility,
+            notAvailedReasons: List<String>.from(saved.notAvailedReasons),
+            reason: saved.reason,
+            applicationStatus: saved.applicationStatus,
+            recipientMemberId: saved.recipientMemberId,
+            financialYear: saved.financialYear,
+            assistingAgencies: List<String>.from(saved.assistingAgencies),
+            assistingAgency: saved.assistingAgency,
+            assistanceNeeded: List<String>.from(saved.assistanceNeeded),
+            n12NeedsAssistance: saved.n12NeedsAssistance,
+            apgFacilitationRequested: saved.apgFacilitationRequested,
+          ),
+        );
       } else {
-        result.add(_SchemeItem(
-          id: const Uuid().v4(),
-          schemeCode: code,
-          sector: sector,
-          schemeName: defaultName,
-        ));
+        result.add(
+          _SchemeItem(
+            id: const Uuid().v4(),
+            schemeCode: code,
+            sector: sector,
+            schemeName: defaultName,
+          ),
+        );
       }
     }
     return result;
@@ -525,7 +535,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   }
 
   List<Map<String, String>> _getHouseholdMembers() {
-    final raw = widget.allAnswers?['b1_members'];
+    final raw =
+        widget.allAnswers?['B8_members'] ??
+        widget.allAnswers?['household_members'] ??
+        widget.allAnswers?['b1_members'];
     final list = <Map<String, String>>[];
     if (raw is List) {
       for (final item in raw) {
@@ -829,7 +842,11 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                           ),
                           if (_n13Items.length > 1 && !widget.isReadOnly)
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                                size: 18,
+                              ),
                               onPressed: () {
                                 setState(() => _n13Items.removeAt(idx));
                                 _notifyChange();
@@ -848,7 +865,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       ),
                       const SizedBox(height: 8),
                       _buildTextField(
-                        controller: _ctrl('${rec.id}_n13_dept', rec.implementingDepartment),
+                        controller: _ctrl(
+                          '${rec.id}_n13_dept',
+                          rec.implementingDepartment,
+                        ),
                         hint: 'Implementing department (if known)',
                         onChanged: (v) {
                           rec.implementingDepartment = v;
@@ -867,7 +887,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       ),
                       const SizedBox(height: 10),
                       _buildTextField(
-                        controller: _ctrl('${rec.id}_n13_benefit', rec.n13BenefitText),
+                        controller: _ctrl(
+                          '${rec.id}_n13_benefit',
+                          rec.n13BenefitText,
+                        ),
                         hint: 'Benefit received / support provided',
                         maxLines: 2,
                         onChanged: (v) {
@@ -1143,7 +1166,9 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     final sectorOrder = <String>[];
     final sectorIndices = <String, List<int>>{};
     for (int i = 0; i < _items.length; i++) {
-      final sec = _items[i].sector.isNotEmpty ? _items[i].sector : 'Other Schemes';
+      final sec = _items[i].sector.isNotEmpty
+          ? _items[i].sector
+          : 'Other Schemes';
       if (!sectorIndices.containsKey(sec)) {
         sectorOrder.add(sec);
         sectorIndices[sec] = [];
@@ -1180,8 +1205,12 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
           child: Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              initiallyExpanded: containsExpanded || sectorOrder.first == sector,
-              tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              initiallyExpanded:
+                  containsExpanded || sectorOrder.first == sector,
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
+              ),
               childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
               title: Row(
                 children: [
@@ -1196,7 +1225,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryContainer,
                       borderRadius: BorderRadius.circular(12),
@@ -1449,7 +1481,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     ),
                     const SizedBox(height: 8),
                     _buildTextField(
-                      controller: _ctrl('${item.id}_other_name', item.schemeName),
+                      controller: _ctrl(
+                        '${item.id}_other_name',
+                        item.schemeName,
+                      ),
                       hint: 'Enter scheme or service name',
                       onChanged: (v) => _onOtherNameChanged(item, v),
                     ),
@@ -1584,7 +1619,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       children: _kN8BenefitTypes.map((opt) {
                         final selected = item.benefitTypes.contains(opt);
                         return FilterChip(
-                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            opt,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           selected: selected,
                           selectedColor: AppTheme.primaryContainer,
                           onSelected: widget.isReadOnly
@@ -1607,7 +1645,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     if (item.benefitTypes.contains('Other')) ...[
                       const SizedBox(height: 8),
                       _buildTextField(
-                        controller: _ctrl('${item.id}_benefit_other', item.benefitOtherText),
+                        controller: _ctrl(
+                          '${item.id}_benefit_other',
+                          item.benefitOtherText,
+                        ),
                         hint: 'Specify other benefit type',
                         onChanged: (v) {
                           item.benefitOtherText = v;
@@ -1653,7 +1694,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: _getHouseholdMembers().any((m) => m['id'] == item.recipientMemberId)
+                        initialValue:
+                            _getHouseholdMembers().any(
+                              (m) => m['id'] == item.recipientMemberId,
+                            )
                             ? item.recipientMemberId
                             : null,
                         decoration: const InputDecoration(
@@ -1662,12 +1706,22 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                           border: OutlineInputBorder(),
                         ),
                         items: _getHouseholdMembers()
-                            .map((m) => DropdownMenuItem(value: m['id'], child: Text(m['label']!, style: const TextStyle(fontSize: 12))))
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m['id'],
+                                child: Text(
+                                  m['label']!,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            )
                             .toList(),
                         onChanged: widget.isReadOnly
                             ? null
                             : (v) {
-                                setState(() => item.recipientMemberId = v ?? '');
+                                setState(
+                                  () => item.recipientMemberId = v ?? '',
+                                );
                                 _notifyChange();
                               },
                       ),
@@ -1694,14 +1748,19 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       children: _kN9ReasonOptions.map((opt) {
                         final selected = item.notAvailedReasons.contains(opt);
                         return FilterChip(
-                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            opt,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           selected: selected,
                           onSelected: widget.isReadOnly
                               ? null
                               : (val) {
                                   setState(() {
                                     if (val) {
-                                      if (!item.notAvailedReasons.contains(opt)) {
+                                      if (!item.notAvailedReasons.contains(
+                                        opt,
+                                      )) {
                                         item.notAvailedReasons.add(opt);
                                       }
                                     } else {
@@ -1743,7 +1802,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       children: _kN11AgencyOptions.map((opt) {
                         final selected = item.assistingAgencies.contains(opt);
                         return FilterChip(
-                          label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            opt,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           selected: selected,
                           selectedColor: AppTheme.primaryContainer,
                           onSelected: widget.isReadOnly
@@ -1751,11 +1813,15 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                               : (val) {
                                   setState(() {
                                     if (opt == 'No one') {
-                                      item.assistingAgencies = val ? ['No one'] : [];
+                                      item.assistingAgencies = val
+                                          ? ['No one']
+                                          : [];
                                     } else {
                                       item.assistingAgencies.remove('No one');
                                       if (val) {
-                                        if (!item.assistingAgencies.contains(opt)) {
+                                        if (!item.assistingAgencies.contains(
+                                          opt,
+                                        )) {
                                           item.assistingAgencies.add(opt);
                                         }
                                       } else {
@@ -1771,7 +1837,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                     if (item.assistingAgencies.contains('Other')) ...[
                       const SizedBox(height: 8),
                       _buildTextField(
-                        controller: _ctrl('${item.id}_agency', item.assistingAgency),
+                        controller: _ctrl(
+                          '${item.id}_agency',
+                          item.assistingAgency,
+                        ),
                         hint: 'Specify other person / agency',
                         onChanged: (v) {
                           item.assistingAgency = v;
@@ -1789,7 +1858,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                       item.apgFacilitationRequested == true) ...[
                     const SizedBox(height: 16),
                     _buildChoiceRow(
-                      label: 'N12. Does the household need assistance to access this scheme?',
+                      label:
+                          'N12. Does the household need assistance to access this scheme?',
                       options: const ['Yes', 'No', 'Maybe'],
                       selectedValue: item.n12NeedsAssistance,
                       onSelected: (v) {
@@ -1815,7 +1885,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                         children: _kN12AssistanceOptions.map((opt) {
                           final selected = item.assistanceNeeded.contains(opt);
                           return FilterChip(
-                            label: Text(opt, style: const TextStyle(fontSize: 11.5)),
+                            label: Text(
+                              opt,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
                             selected: selected,
                             selectedColor: AppTheme.primaryContainer,
                             onSelected: widget.isReadOnly
@@ -1823,11 +1896,15 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                                 : (val) {
                                     setState(() {
                                       if (opt == 'None') {
-                                        item.assistanceNeeded = val ? ['None'] : [];
+                                        item.assistanceNeeded = val
+                                            ? ['None']
+                                            : [];
                                       } else {
                                         item.assistanceNeeded.remove('None');
                                         if (val) {
-                                          if (!item.assistanceNeeded.contains(opt)) {
+                                          if (!item.assistanceNeeded.contains(
+                                            opt,
+                                          )) {
                                             item.assistanceNeeded.add(opt);
                                           }
                                         } else {

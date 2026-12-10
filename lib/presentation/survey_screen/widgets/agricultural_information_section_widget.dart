@@ -684,7 +684,10 @@ class AgriculturalInformationSectionWidgetState
   final TextEditingController _rotationInputCtrl = TextEditingController();
 
   List<Map<String, String>> _getHouseholdMembers() {
-    final raw = widget.initialAnswers['b1_members'];
+    final raw =
+        widget.initialAnswers['B8_members'] ??
+        widget.initialAnswers['household_members'] ??
+        widget.initialAnswers['b1_members'];
     if (raw is List && raw.isNotEmpty) {
       final list = <Map<String, String>>[];
       for (final item in raw) {

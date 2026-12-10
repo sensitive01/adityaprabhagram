@@ -17,7 +17,7 @@ const List<String> _kI2ProductOptions = [
   'Spices',
   'Honey products',
   'Mushroom products',
-  'Other',
+  'Other(Specify)',
 ];
 
 const List<String> _kI3FacilityOptions = [
@@ -37,7 +37,7 @@ const List<String> _kI4SupportOptions = [
   'Certification',
   'Market linkage',
   'Working capital',
-  'Other',
+  'Other(Specify)',
 ];
 
 class ProcessingValueAdditionSectionWidget extends StatefulWidget {
@@ -67,8 +67,17 @@ class ProcessingValueAdditionSectionWidgetState
   final Set<String> _i4Support = {};
   final TextEditingController _i4OtherCtrl = TextEditingController();
 
-  bool get _showDetails =>
-      _i1Interest == 'Yes' || _i1Interest == 'Not sure';
+  bool get _showDetails => _i1Interest == 'Yes' || _i1Interest == 'Not sure';
+
+  bool _isOtherOption(String opt) => opt.toLowerCase().contains('other');
+  bool _hasOther(Iterable<String> items) => items.any(_isOtherOption);
+
+  void _normalizeOtherSet(Set<String> target) {
+    if (_hasOther(target)) {
+      target.removeWhere(_isOtherOption);
+      target.add('Other(Specify)');
+    }
+  }
 
   @override
   void initState() {
@@ -86,14 +95,17 @@ class ProcessingValueAdditionSectionWidgetState
 
     if (map['I2_products'] is List) {
       _i2Products.addAll((map['I2_products'] as List).map((e) => e.toString()));
+      _normalizeOtherSet(_i2Products);
     }
     _i2OtherCtrl.text = map['I2_other']?.toString() ?? '';
 
     _i3Facility = map['I3_facility_preference']?.toString();
 
     if (map['I4_support_required'] is List) {
-      _i4Support
-          .addAll((map['I4_support_required'] as List).map((e) => e.toString()));
+      _i4Support.addAll(
+        (map['I4_support_required'] as List).map((e) => e.toString()),
+      );
+      _normalizeOtherSet(_i4Support);
     }
     _i4OtherCtrl.text = map['I4_other']?.toString() ?? '';
   }
@@ -109,19 +121,16 @@ class ProcessingValueAdditionSectionWidgetState
     final iData = <String, dynamic>{
       'I1_interest': _i1Interest,
       'I2_products': _showDetails ? _i2Products.toList() : <String>[],
-      'I2_other': _showDetails && _i2Products.contains('Other')
+      'I2_other': _showDetails && _hasOther(_i2Products)
           ? _i2OtherCtrl.text.trim()
           : '',
       'I3_facility_preference': _showDetails ? _i3Facility : null,
       'I4_support_required': _showDetails ? _i4Support.toList() : <String>[],
-      'I4_other': _showDetails && _i4Support.contains('Other')
+      'I4_other': _showDetails && _hasOther(_i4Support)
           ? _i4OtherCtrl.text.trim()
           : '',
     };
-    return {
-      kProcessingValueAdditionKey: iData,
-      ...iData,
-    };
+    return {kProcessingValueAdditionKey: iData, ...iData};
   }
 
   void saveData() {
@@ -180,7 +189,7 @@ class ProcessingValueAdditionSectionWidgetState
           ),
         ),
         _card(
-          title: 'I1–I4. Processing & Value-Addition Interest',
+          title: 'I1–I4. Processing & Value-Addition',
           icon: Icons.inventory_2_outlined,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,19 +235,25 @@ class ProcessingValueAdditionSectionWidgetState
                           _i2Products.add(opt);
                         } else {
                           _i2Products.remove(opt);
+                          if (_isOtherOption(opt)) {
+                            _i2Products.removeWhere(_isOtherOption);
+                            _i2OtherCtrl.clear();
+                          }
                         }
                       });
                       _emitChanged();
                     });
                   }).toList(),
                 ),
-                if (_i2Products.contains('Other')) ...[
+                if (_hasOther(_i2Products)) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _i2OtherCtrl,
                     readOnly: widget.isReadOnly,
-                    decoration:
-                        _inputDecoration(theme, 'Specify other product'),
+                    decoration: _inputDecoration(
+                      theme,
+                      'Specify other product',
+                    ),
                     onChanged: (_) => _emitChanged(),
                   ),
                 ],
@@ -291,13 +306,17 @@ class ProcessingValueAdditionSectionWidgetState
                           _i4Support.add(opt);
                         } else {
                           _i4Support.remove(opt);
+                          if (_isOtherOption(opt)) {
+                            _i4Support.removeWhere(_isOtherOption);
+                            _i4OtherCtrl.clear();
+                          }
                         }
                       });
                       _emitChanged();
                     });
                   }).toList(),
                 ),
-                if (_i4Support.contains('Other')) ...[
+                if (_hasOther(_i4Support)) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _i4OtherCtrl,

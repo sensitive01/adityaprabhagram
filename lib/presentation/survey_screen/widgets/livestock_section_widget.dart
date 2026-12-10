@@ -3165,7 +3165,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                 Builder(
                   builder: (context) {
                     final rawMembers =
-                        widget.initialAnswers?['b1_members'] as List? ?? [];
+                        (widget.initialAnswers?['B8_members'] ??
+                                widget.initialAnswers?['household_members'] ??
+                                widget.initialAnswers?['b1_members'])
+                            as List? ??
+                        [];
                     final memberOptions = rawMembers
                         .whereType<Map>()
                         .map((m) {

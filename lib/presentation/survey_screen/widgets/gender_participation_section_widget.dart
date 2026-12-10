@@ -289,7 +289,10 @@ class GenderParticipationSectionWidgetState
   }
 
   List<Map<String, String>> _getEligibleMembers({required bool isYouth}) {
-    final raw = widget.allAnswers['b1_members'];
+    final raw =
+        widget.allAnswers['B8_members'] ??
+        widget.allAnswers['household_members'] ??
+        widget.allAnswers['b1_members'];
     final list = <Map<String, String>>[];
     if (raw is List) {
       for (final item in raw) {
@@ -441,7 +444,10 @@ class GenderParticipationSectionWidgetState
   }
 
   bool get _hasEligibleYouth {
-    final raw = widget.allAnswers['b1_members'];
+    final raw =
+        widget.allAnswers['B8_members'] ??
+        widget.allAnswers['household_members'] ??
+        widget.allAnswers['b1_members'];
     if (raw is! List || raw.isEmpty) return true;
     for (final item in raw) {
       if (item is Map) {
@@ -455,7 +461,10 @@ class GenderParticipationSectionWidgetState
   }
 
   bool get _hasAdultWoman {
-    final raw = widget.allAnswers['b1_members'];
+    final raw =
+        widget.allAnswers['B8_members'] ??
+        widget.allAnswers['household_members'] ??
+        widget.allAnswers['b1_members'];
     if (raw is! List || raw.isEmpty) return true;
     for (final item in raw) {
       if (item is Map) {

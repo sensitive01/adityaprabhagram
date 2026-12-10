@@ -97,24 +97,7 @@ class _QuestionCardWidgetState extends State<QuestionCardWidget> {
                   ),
                 )
               else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'Optional',
-                    style: GoogleFonts.manrope(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+                Container(),
             ],
           ),
           const SizedBox(height: 14),
@@ -951,10 +934,7 @@ class _PhotoInput extends StatelessWidget {
           ),
         ),
         if (value != null && value!.isNotEmpty)
-          MediaCaptureHelper.buildPhotoPreview(
-            context,
-            path: value,
-          ),
+          MediaCaptureHelper.buildPhotoPreview(context, path: value),
       ],
     );
   }

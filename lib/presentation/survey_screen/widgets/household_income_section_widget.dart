@@ -26,7 +26,13 @@ const List<_IncomeCategoryDef> _kIncomeCategories = [
     key: 'agriculture_crops',
     title: 'Agriculture crops',
     icon: Icons.grass,
-    subcategories: ['Cereals', 'Millets', 'Pulses', 'Oilseeds', 'Commercial crops'],
+    subcategories: [
+      'Cereals',
+      'Millets',
+      'Pulses',
+      'Oilseeds',
+      'Commercial crops',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'horticulture',
@@ -44,68 +50,114 @@ const List<_IncomeCategoryDef> _kIncomeCategories = [
     key: 'fisheries',
     title: 'Fisheries',
     icon: Icons.set_meal,
-    subcategories: ['Pond fish farming', 'Trout farming', 'River / stream fishing', 'Fingerling production'],
+    subcategories: [
+      'Pond fish farming',
+      'Trout farming',
+      'River / stream fishing',
+      'Fingerling production',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'agroforestry_ntfp',
     title: 'Agroforestry & NTFP',
     icon: Icons.forest,
-    subcategories: ['Bamboo', 'Cane & rattan', 'Fuelwood / firewood', 'Forest produce / NTFP'],
+    subcategories: [
+      'Bamboo',
+      'Cane & rattan',
+      'Fuelwood / firewood',
+      'Forest produce / NTFP',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'maps',
-    title: 'Medicinal & Aromatic Plants (MAPs)',
+    title: 'MAPs-Cultivation collection',
     icon: Icons.spa,
-    subcategories: ['Cultivated medicinal herbs', 'Wild collected MAPs', 'Aromatic plants'],
+    subcategories: [
+      'Cultivated medicinal herbs',
+      'Wild collected MAPs',
+      'Aromatic plants',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'subsidiary',
     title: 'Subsidiary activities',
     icon: Icons.emoji_nature,
-    subcategories: ['Beekeeping / Honey', 'Mushroom cultivation', 'Plant nursery', 'Agro-tourism / homestay'],
+    subcategories: [
+      'Beekeeping / Honey',
+      'Mushroom cultivation',
+      'Plant nursery',
+      'Other Enterprises',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'food_processing',
     title: 'Food processing / value addition',
     icon: Icons.kitchen,
-    subcategories: ['Grain milling / flour', 'Drying / dehydrated foods', 'Pickles & preserves', 'Traditional food / beverage'],
+    subcategories: [
+      'Grain milling / flour',
+      'Drying / dehydrated foods',
+      'Pickles & preserves',
+      'Traditional food / beverage',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'wage_labour',
-    title: 'Wage labour',
+    title: 'Daily Wage labour',
     icon: Icons.handyman,
-    subcategories: ['Agricultural wage labour', 'Non-farm daily wage labour', 'VB–G RAM G (MGNREGA) employment'],
+    subcategories: [
+      'Agricultural wage labour',
+      'Non-farm daily wage labour',
+      'VB–G RAM G (MGNREGA) employment',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'salary',
-    title: 'Salary',
+    title: 'Government/Private Salary',
     icon: Icons.work,
-    subcategories: ['Government service', 'Private company salary', 'Contractual staff / honorarium'],
+    subcategories: [
+      'Government service',
+      'Private company salary',
+      'Contractual staff / honorarium',
+    ],
   ),
   _IncomeCategoryDef(
     key: 'business_other',
-    title: 'Business, Pension & Other income',
+    title: 'Self-employed Business',
     icon: Icons.storefront,
     subcategories: [
-      'Self-employed trade / shop',
-      'Carpentry / masonry / craft',
-      'Transport / vehicle services',
-      'Pension / retired',
+      'shop',
+      'Carpentry',
+      'Handicraft/Weaving',
+      'Tourism/homestay',
+      'Pension',
       'Rent from leased-out land',
-      'Property / house rent',
-      'Family remittances',
-      'Other income',
+      'Others',
     ],
   ),
 ];
 
 const List<String> _kAllMonths = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 const List<String> _kIncomeFrequencies = [
-  'Daily', 'Weekly', 'Monthly', 'Seasonal', 'Annual', 'Irregular',
+  'Daily',
+  'Weekly',
+  'Monthly',
+  'Seasonal',
+  'Annual',
+  'Irregular',
 ];
 
 const List<String> _kCopingActivities = [
@@ -119,7 +171,7 @@ const List<String> _kCopingActivities = [
   'Business',
   'Remittance',
   'Government assistance',
-  'Other',
+  'Other(Specify)',
 ];
 
 const List<String> _kIncomeControllers = [
@@ -221,7 +273,8 @@ class _HouseholdIncomeSectionWidgetState
     Map<String, dynamic> raw = {};
     if (widget.answer is Map) {
       raw = Map<String, dynamic>.from(widget.answer as Map);
-    } else if (widget.answer is String && (widget.answer as String).isNotEmpty) {
+    } else if (widget.answer is String &&
+        (widget.answer as String).isNotEmpty) {
       try {
         final decoded = jsonDecode(widget.answer as String);
         if (decoded is Map) raw = Map<String, dynamic>.from(decoded);
@@ -244,13 +297,20 @@ class _HouseholdIncomeSectionWidgetState
 
     _shortageMonths.clear();
     if (raw['shortage_months'] is List) {
-      _shortageMonths.addAll((raw['shortage_months'] as List).map((e) => e.toString()));
+      _shortageMonths.addAll(
+        (raw['shortage_months'] as List).map((e) => e.toString()),
+      );
     }
 
     _copingActivities.clear();
     if (raw['coping_activities'] is List) {
       _copingActivities.addAll(
-          (raw['coping_activities'] as List).map((e) => e.toString()));
+        (raw['coping_activities'] as List).map((e) => e.toString()),
+      );
+      if (_copingActivities.any((s) => s.toLowerCase().contains('other'))) {
+        _copingActivities.removeWhere((s) => s.toLowerCase().contains('other'));
+        _copingActivities.add('Other(Specify)');
+      }
     }
 
     _incomeController = raw['income_controller'] as String?;
@@ -258,8 +318,7 @@ class _HouseholdIncomeSectionWidgetState
     _incomeChangeReason = raw['income_change_reason'] as String?;
     _j6OtherCtrl.text = raw['coping_other']?.toString() ?? '';
     _j7OtherCtrl.text = raw['income_controller_other']?.toString() ?? '';
-    _reasonOtherCtrl.text =
-        raw['income_change_reason_other']?.toString() ?? '';
+    _reasonOtherCtrl.text = raw['income_change_reason_other']?.toString() ?? '';
 
     // Pre-populate controllers
     for (final def in _kIncomeCategories) {
@@ -277,26 +336,41 @@ class _HouseholdIncomeSectionWidgetState
   }
 
   List<Map<String, String>> _getHouseholdMembers() {
-    final raw = widget.allAnswers['b1_members'];
+    final raw =
+        widget.allAnswers['B8_members'] ??
+        widget.allAnswers['household_members'] ??
+        widget.allAnswers['b1_members'];
     if (raw is List && raw.isNotEmpty) {
       final list = <Map<String, String>>[];
       for (final item in raw) {
         if (item is Map) {
           final id = item['member_id']?.toString() ?? '';
-          final name = item['member_name']?.toString() ?? '';
-          final rel = item['relation_to_head']?.toString() ?? '';
+          final name = item['member_name']?.toString().trim() ?? '';
+          final rel = item['relation_to_head']?.toString().trim() ?? '';
+          final relSuffix = rel.isNotEmpty ? ' ($rel)' : '';
           final label = name.isNotEmpty
-              ? '$id – $name ($rel)'
-              : 'Member $id ($rel)';
+              ? '$id – $name$relSuffix'
+              : 'Member $id$relSuffix';
           list.add({'id': id, 'name': name, 'label': label});
         }
       }
-      if (list.isNotEmpty) return list;
+      if (list.isNotEmpty) {
+        list.add({
+          'id': 'all',
+          'name': 'Shared',
+          'label': 'Collective household activity',
+        });
+        return list;
+      }
     }
     return [
       {'id': '01', 'name': 'Head', 'label': 'Member 01 – Household Head'},
       {'id': '02', 'name': 'Spouse', 'label': 'Member 02 – Spouse'},
-      {'id': '03', 'name': 'Son/Daughter', 'label': 'Member 03 – Son / Daughter'},
+      {
+        'id': '03',
+        'name': 'Son/Daughter',
+        'label': 'Member 03 – Son / Daughter',
+      },
       {'id': 'all', 'name': 'Shared', 'label': 'Collective household activity'},
     ];
   }
@@ -345,21 +419,28 @@ class _HouseholdIncomeSectionWidgetState
       'categories': _categoryData,
       'total_annual_income': total,
       'contributing_earners_count': _getAllContributingMembers().length,
-      'main_income_source': topSources.isNotEmpty ? topSources[0]['title'] : null,
-      'second_income_source': topSources.length > 1 ? topSources[1]['title'] : null,
+      'main_income_source': topSources.isNotEmpty
+          ? topSources[0]['title']
+          : null,
+      'second_income_source': topSources.length > 1
+          ? topSources[1]['title']
+          : null,
       'peak_months': _peakMonths.toList(),
       'shortage_months': _shortageMonths.toList(),
       'coping_activities': _copingActivities.toList(),
-      'coping_other': _copingActivities.contains('Other')
+      'coping_other':
+          _copingActivities.any((s) => s.toLowerCase().contains('other'))
           ? _j6OtherCtrl.text.trim()
           : '',
       'income_controller': _incomeController,
-      'income_controller_other':
-          _incomeController == 'Other' ? _j7OtherCtrl.text.trim() : '',
+      'income_controller_other': _incomeController == 'Other'
+          ? _j7OtherCtrl.text.trim()
+          : '',
       'income_trend': _incomeTrend,
       'income_change_reason': _incomeChangeReason,
-      'income_change_reason_other':
-          _incomeChangeReason == 'Other' ? _reasonOtherCtrl.text.trim() : '',
+      'income_change_reason_other': _incomeChangeReason == 'Other'
+          ? _reasonOtherCtrl.text.trim()
+          : '',
     };
     widget.onAnswer(payload);
   }
@@ -402,7 +483,11 @@ class _HouseholdIncomeSectionWidgetState
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.account_balance_wallet, color: AppTheme.primary, size: 24),
+              const Icon(
+                Icons.account_balance_wallet,
+                color: AppTheme.primary,
+                size: 24,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -433,7 +518,9 @@ class _HouseholdIncomeSectionWidgetState
         const SizedBox(height: 16),
 
         // ── 11 Income Categories ──────────────────────────────────────────
-        ..._kIncomeCategories.map((def) => _buildCategoryCard(def, membersList)),
+        ..._kIncomeCategories.map(
+          (def) => _buildCategoryCard(def, membersList),
+        ),
 
         const SizedBox(height: 16),
 
@@ -472,7 +559,10 @@ class _HouseholdIncomeSectionWidgetState
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryContainer,
                       borderRadius: BorderRadius.circular(20),
@@ -555,7 +645,9 @@ class _HouseholdIncomeSectionWidgetState
   }
 
   Widget _buildCategoryCard(
-      _IncomeCategoryDef def, List<Map<String, String>> membersList) {
+    _IncomeCategoryDef def,
+    List<Map<String, String>> membersList,
+  ) {
     final theme = Theme.of(context);
     final data = _categoryData[def.key] ?? {};
     final isExpanded = _expandedCategories.contains(def.key);
@@ -593,19 +685,22 @@ class _HouseholdIncomeSectionWidgetState
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Icon(def.icon,
-                      color: hasSelection
-                          ? AppTheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                      size: 22),
+                  Icon(
+                    def.icon,
+                    color: hasSelection
+                        ? AppTheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                    size: 22,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       def.title,
                       style: GoogleFonts.manrope(
                         fontSize: 14,
-                        fontWeight:
-                            hasSelection ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: hasSelection
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -613,8 +708,10 @@ class _HouseholdIncomeSectionWidgetState
                   if (hasSelection)
                     Container(
                       margin: const EdgeInsets.only(right: 8),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryContainer,
                         borderRadius: BorderRadius.circular(12),
@@ -664,7 +761,9 @@ class _HouseholdIncomeSectionWidgetState
                         selected: isSelected,
                         labelStyle: GoogleFonts.manrope(
                           fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? AppTheme.primary
                               : theme.colorScheme.onSurface,
@@ -676,14 +775,17 @@ class _HouseholdIncomeSectionWidgetState
                             ? null
                             : (val) {
                                 setState(() {
-                                  final current = List<String>.from(selectedSubs);
+                                  final current = List<String>.from(
+                                    selectedSubs,
+                                  );
                                   if (val) {
                                     current.add(sub);
                                   } else {
                                     current.remove(sub);
                                   }
                                   final curMap = Map<String, dynamic>.from(
-                                      _categoryData[def.key] ?? {});
+                                    _categoryData[def.key] ?? {},
+                                  );
                                   curMap['subcategories'] = current;
                                   _categoryData[def.key] = curMap;
                                   _notifyChange();
@@ -712,7 +814,10 @@ class _HouseholdIncomeSectionWidgetState
                       inputFormatters: [IndianCommaInputFormatter()],
                       decoration: InputDecoration(
                         prefixIcon: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           child: Text(
                             '₹',
                             style: TextStyle(
@@ -729,7 +834,8 @@ class _HouseholdIncomeSectionWidgetState
                       ),
                       onChanged: (val) {
                         final curMap = Map<String, dynamic>.from(
-                            _categoryData[def.key] ?? {});
+                          _categoryData[def.key] ?? {},
+                        );
                         curMap['amount'] = stripIndianCommas(val);
                         _categoryData[def.key] = curMap;
                         _notifyChange();
@@ -762,7 +868,9 @@ class _HouseholdIncomeSectionWidgetState
                           selected: isSelected,
                           labelStyle: GoogleFonts.manrope(
                             fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isSelected
                                 ? AppTheme.primary
                                 : theme.colorScheme.onSurface,
@@ -773,14 +881,17 @@ class _HouseholdIncomeSectionWidgetState
                               ? null
                               : (val) {
                                   setState(() {
-                                    final updated = List<String>.from(curMembers);
+                                    final updated = List<String>.from(
+                                      curMembers,
+                                    );
                                     if (val) {
                                       updated.add(id);
                                     } else {
                                       updated.remove(id);
                                     }
                                     final curMap = Map<String, dynamic>.from(
-                                        _categoryData[def.key] ?? {});
+                                      _categoryData[def.key] ?? {},
+                                    );
                                     curMap['members'] = updated;
                                     _categoryData[def.key] = curMap;
                                     _notifyChange();
@@ -793,7 +904,7 @@ class _HouseholdIncomeSectionWidgetState
                     const SizedBox(height: 16),
                     // Income Frequency
                     Text(
-                      'J3.How frequently is income received from this source?',
+                      'J3. How frequently is income received from this source?',
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -809,9 +920,9 @@ class _HouseholdIncomeSectionWidgetState
                         final List<String> curFreqs = rawFreqs is List
                             ? rawFreqs.map((e) => e.toString()).toList()
                             : ((data['frequency'] is String &&
-                                    (data['frequency'] as String).isNotEmpty)
-                                ? [data['frequency'] as String]
-                                : <String>[]);
+                                      (data['frequency'] as String).isNotEmpty)
+                                  ? [data['frequency'] as String]
+                                  : <String>[]);
                         final isSelected = curFreqs.contains(freq);
 
                         return FilterChip(
@@ -819,7 +930,9 @@ class _HouseholdIncomeSectionWidgetState
                           selected: isSelected,
                           labelStyle: GoogleFonts.manrope(
                             fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isSelected
                                 ? AppTheme.primary
                                 : theme.colorScheme.onSurface,
@@ -839,7 +952,8 @@ class _HouseholdIncomeSectionWidgetState
                                       updated.remove(freq);
                                     }
                                     final curMap = Map<String, dynamic>.from(
-                                        _categoryData[def.key] ?? {});
+                                      _categoryData[def.key] ?? {},
+                                    );
                                     curMap['frequencies'] = updated;
                                     curMap['frequency'] = updated.isNotEmpty
                                         ? updated.join(', ')
@@ -1007,7 +1121,9 @@ class _HouseholdIncomeSectionWidgetState
                         if (val && _copingActivities.length >= 3) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('You can select up to 3 coping activities.'),
+                              content: Text(
+                                'You can select up to 3 coping activities.',
+                              ),
                               duration: Duration(seconds: 2),
                             ),
                           );
@@ -1018,6 +1134,12 @@ class _HouseholdIncomeSectionWidgetState
                             _copingActivities.add(act);
                           } else {
                             _copingActivities.remove(act);
+                            if (act.toLowerCase().contains('other')) {
+                              _copingActivities.removeWhere(
+                                (s) => s.toLowerCase().contains('other'),
+                              );
+                              _j6OtherCtrl.clear();
+                            }
                           }
                           _notifyChange();
                         });
@@ -1025,7 +1147,9 @@ class _HouseholdIncomeSectionWidgetState
               );
             }).toList(),
           ),
-          if (_copingActivities.contains('Other')) ...[
+          if (_copingActivities.any(
+            (s) => s.toLowerCase().contains('other'),
+          )) ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _j6OtherCtrl,
@@ -1080,7 +1204,9 @@ class _HouseholdIncomeSectionWidgetState
                 child: Row(
                   children: [
                     Icon(
-                      isSel ? Icons.radio_button_checked : Icons.radio_button_off,
+                      isSel
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
                       color: isSel ? AppTheme.primary : Colors.grey.shade500,
                       size: 20,
                     ),
@@ -1091,7 +1217,9 @@ class _HouseholdIncomeSectionWidgetState
                         style: GoogleFonts.manrope(
                           fontSize: 13,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                          color: isSel ? AppTheme.primary : theme.colorScheme.onSurface,
+                          color: isSel
+                              ? AppTheme.primary
+                              : theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
