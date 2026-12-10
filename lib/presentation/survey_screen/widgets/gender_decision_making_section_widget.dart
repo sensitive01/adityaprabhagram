@@ -465,9 +465,7 @@ class _GenderDecisionMakingSectionWidgetState
         ),
         const SizedBox(height: 8),
         // Male / Female / Joint / Other radio buttons
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        Row(
           children: [
             _buildCompactRadio(
               theme: theme,
@@ -481,6 +479,7 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
+            const SizedBox(width: 6),
             _buildCompactRadio(
               theme: theme,
               value: 'female',
@@ -493,6 +492,7 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
+            const SizedBox(width: 6),
             _buildCompactRadio(
               theme: theme,
               value: 'joint',
@@ -505,6 +505,7 @@ class _GenderDecisionMakingSectionWidgetState
                       _notify();
                     },
             ),
+            const SizedBox(width: 6),
             _buildCompactRadio(
               theme: theme,
               value: 'other',

@@ -6099,10 +6099,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   Future<void> _submitSurvey() async {
+    final customHandledSectionIds = <String?>{
+      if (_hasASection) _aSectionId,
+      if (_hasBSection) _bSectionId,
+      if (_hasCSection || _hasAssetMatrixSection) _cSectionId,
+      if (_hasDSection || _hasCroppingPatternSection) _dSectionId,
+      if (_hasFSection || _hasPestSection) _eSectionId,
+      _fSectionId,
+      _gSectionId,
+      _hSectionId,
+      _iSectionId,
+      _kSectionId,
+      _lSectionId,
+      _mSectionId,
+      _marketingSectionId,
+      if (_hasPSection) _pSectionId,
+      _qSectionId,
+      _extSectionId,
+      _finSectionId,
+      _opGapSectionId,
+      if (_hasRSection) _rSectionId,
+      if (_hasSSSection) _sSectionId,
+      if (_hasTSection) _tSectionId,
+      if (_hasXSection) _xSectionId,
+      if (_hasYSection) _ySectionId,
+      if (_hasZSection) _zSectionId,
+    }.whereType<String>().toSet();
+
     final unanswered = _questions.where((q) {
       // Hidden conditional questions must not count as unanswered required questions
       if (!_isQuestionVisible(q)) return false;
       if (!q.isRequired) return false;
+      if (customHandledSectionIds.contains(q.sectionId)) return false;
       if (_hasASection &&
           (q.sectionTitle.toLowerCase().contains('respondent') ||
            q.sectionTitle.startsWith('A:') ||

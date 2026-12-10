@@ -309,44 +309,6 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
       sections.putIfAbsent(q.sectionTitle, () => []).add(q);
     }
 
-    final unansweredQuestions = visibleQuestions.where((q) {
-      if (!q.isRequired) return false;
-      if (respondentDetailsWidget != null &&
-          (q.sectionTitle.toLowerCase().contains('respondent') ||
-           q.sectionTitle.startsWith('A:') ||
-           q.sectionTitle.startsWith('A -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
-        return false;
-      }
-      if (householdProfileWidget != null &&
-          (q.sectionTitle.toLowerCase().contains('household profile') ||
-           q.sectionTitle.startsWith('B:') ||
-           q.sectionTitle.startsWith('B -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
-           q.id.startsWith('B1_'))) {
-        return false;
-      }
-      final ans = answers[q.id];
-      if (ans == null) return true;
-      if (ans is String) return ans.trim().isEmpty;
-      if (ans is List) return ans.isEmpty;
-      // Map format used by multipleChoice questions with an "Other" option
-      if (ans is Map && ans.containsKey('selections')) {
-        final selections = (ans['selections'] as List?) ?? [];
-        if (selections.isEmpty) return true;
-        final otherSelected = selections.any(
-          (s) => s.toString().trim().toLowerCase().startsWith('other'),
-        );
-        if (otherSelected) {
-          final specifyText = (ans['specifyText'] as String?) ?? '';
-          return specifyText.trim().isEmpty;
-        }
-        return false;
-      }
-      return false;
-    }).toList();
-    final unansweredRequired = unansweredQuestions.length;
-
     // Build the ordered list of section slivers, inserting pestWidget at the
     // correct position according to orderedSections display_order.
     //
@@ -779,6 +741,45 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
         addToGroup('E', 'Livestock', livestockWidget);
       }
     }
+
+    final unansweredQuestions = visibleQuestions.where((q) {
+      if (!q.isRequired) return false;
+      if (handledTitles.contains(q.sectionTitle)) return false;
+      if (respondentDetailsWidget != null &&
+          (q.sectionTitle.toLowerCase().contains('respondent') ||
+           q.sectionTitle.startsWith('A:') ||
+           q.sectionTitle.startsWith('A -') ||
+           (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
+        return false;
+      }
+      if (householdProfileWidget != null &&
+          (q.sectionTitle.toLowerCase().contains('household profile') ||
+           q.sectionTitle.startsWith('B:') ||
+           q.sectionTitle.startsWith('B -') ||
+           (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
+           q.id.startsWith('B1_'))) {
+        return false;
+      }
+      final ans = answers[q.id];
+      if (ans == null) return true;
+      if (ans is String) return ans.trim().isEmpty;
+      if (ans is List) return ans.isEmpty;
+      // Map format used by multipleChoice questions with an "Other" option
+      if (ans is Map && ans.containsKey('selections')) {
+        final selections = (ans['selections'] as List?) ?? [];
+        if (selections.isEmpty) return true;
+        final otherSelected = selections.any(
+          (s) => s.toString().trim().toLowerCase().startsWith('other'),
+        );
+        if (otherSelected) {
+          final specifyText = (ans['specifyText'] as String?) ?? '';
+          return specifyText.trim().isEmpty;
+        }
+        return false;
+      }
+      return false;
+    }).toList();
+    final unansweredRequired = unansweredQuestions.length;
 
     const groupDefs = <Map<String, String>>[
       {'id': 'A-C', 'label': 'A–C: Household profile and assets'},
